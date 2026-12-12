@@ -16,7 +16,7 @@ from env.stripe import env as stripe_env
 from env.video import env as video_env
 
 from api import calendar as cal
-from api import mail, payments
+from api import espocrm, mail, payments
 from ._session import get_session
 
 router = APIRouter()
@@ -228,6 +228,15 @@ async def create_booking(
             answers=payload.answers,
             video_url=booking.video_url,
         )
+    # EspoCRM (epic #24): best-effort sync of contact + opportunity; never fails the booking.
+    await espocrm.sync_booking_created(
+        guest_name=booking.guest_name,
+        guest_email=booking.guest_email,
+        event_title=event_type.title,
+        start=booking.start,
+        price_cents=event_type.price_cents if booking.payment_status == "paid" else None,
+        notes=description,
+    )
     return _to_public(booking, checkout_url)
 
 
@@ -267,6 +276,15 @@ async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
         cancel_token=booking.cancel_token,
         cancelled=True,
         answers=booking.answers,
+    )
+    # EspoCRM (epic #24): close the matching opportunity as lost.
+    event_type = (
+        await session.execute(select(EventType).where(EventType.id == booking.event_type_id))
+    ).scalar_one()
+    await espocrm.sync_booking_cancelled(
+        guest_email=booking.guest_email,
+        event_title=event_type.title,
+        start=booking.start,
     )
 
 
