@@ -1,5 +1,7 @@
 # PLAN.md — kalenda: tiefe Ausarbeitung der Epics
 
+**Scope-Hinweis:** Der private Solo-Business-Usecase (Daniel als Coach) ist NICHT der ganze Scope — kalenda ist primär als an Firmen anbietbare Software gedacht (B2B/Self-Hosting, Multi-Trainer, Whitelabel). Bei Feature-Entscheidungen Firmen-Tauglichkeit mitdenken.
+
 Stand: 2026-12-12. Epics: nimmdaniel/kalenda #5–#23. Reihenfolge: #5 (TZ) → #6 (Regeln) → #7 (Intake) → #23 (Admin-UI) → #17 (Video) → #18 (Reminder) → Rest.
 
 ---
