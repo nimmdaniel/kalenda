@@ -209,22 +209,11 @@ async def get_booking(
     return _to_public(booking)
 
 
-@router.post(
-    "/{cancel_token}/cancel",
-    operation_id="cancel_booking",
-    summary="Cancel a booking and delete its calendar event",
-)
-async def cancel_booking(
-    cancel_token: str,
-    session: Annotated[AsyncSession, Depends(get_session)],
-) -> BookingPublic:
-    result = await session.execute(select(Booking).where(Booking.cancel_token == cancel_token))
-    booking = result.scalar_one_or_none()
-    if booking is None:
-        raise HTTPException(status_code=404, detail="booking not found")
-    if booking.status == "cancelled":
-        return _to_public(booking)
+async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
+    """Cancel a booking: delete its calendar event, mark it, notify the guest.
 
+    Shared by the public cancel-token endpoint and the admin cancel endpoint.
+    """
     if booking.gcal_event_id:
         try:
             await cal.delete_event(booking.gcal_event_id)
@@ -241,4 +230,23 @@ async def cancel_booking(
         cancelled=True,
         answers=booking.answers,
     )
+
+
+@router.post(
+    "/{cancel_token}/cancel",
+    operation_id="cancel_booking",
+    summary="Cancel a booking and delete its calendar event",
+)
+async def cancel_booking(
+    cancel_token: str,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> BookingPublic:
+    result = await session.execute(select(Booking).where(Booking.cancel_token == cancel_token))
+    booking = result.scalar_one_or_none()
+    if booking is None:
+        raise HTTPException(status_code=404, detail="booking not found")
+    if booking.status == "cancelled":
+        return _to_public(booking)
+
+    await cancel_booking_row(booking, session)
     return _to_public(booking)
