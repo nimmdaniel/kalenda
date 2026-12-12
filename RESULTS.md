@@ -57,3 +57,12 @@ Lokales Ergebnislog, nicht getrackt. Stand: 2026-12-11/12.
 - Migration 0004: `booking.reminder_sent` JSON-Flag-Map. Env `env/reminders.py`: REMINDERS_ENABLED, REMINDER_OFFSETS_MINUTES (default 1440,60), REMINDER_POLL_SECONDS (900).
 - `api/reminders.py`: asyncio-Scan (kein APScheduler nötig), Fenster [now+offset, now+offset+poll], De-Dup via Flag; Mail via gog (`send_reminder_mail`, inkl. video_url), Fehler geloggt nie geworfen. Start/Stop über Lifespan-Hooks (startup/reminders.py, shutdown/reminders.py vor DB-Dispose).
 - Verifiziert: Buchung +24h -> scan sent=1, Flag gesetzt, zweiter Scan sent=0 (De-Dup), Cleanup via cancel.
+
+## Epic #19 — Stripe-Zahlung (2026-12-12)
+- `event_type.price_cents` (null/0 = gratis) + `booking.payment_status` (none|pending|paid|failed|expired), `stripe_session_id`, `stripe_payment_intent` — Migration 0005.
+- Env `env/stripe.py`: STRIPE_SECRET_KEY/PUBLIC_KEY/WEBHOOK_SECRET, STRIPE_CURRENCY=eur, APP_BASE_URL. Sandbox-Keys aus ~/.env/coach.env in .env.
+- Kein Stripe-SDK: Checkout Session per httpx POST an api.stripe.com; Webhook-Signatur (HMAC-SHA256 "t.payload", 300s Toleranz) selbst in `api/payments.py`.
+- Bezahlte Buchung: Session wird angelegt, `payment_status=pending`, Response enthält `checkout_url`; Bestätigungsmails werden bis zum Webhook zurückgehalten. Gratis: unverändert, Mail sofort.
+- Webhook `POST /api/payments/webhook`: `checkout.session.completed` → paid + Mails (idempotent), `checkout.session.expired` → expired. Fehlende Signatur/Secret → 400/503 (fail closed).
+- Reminder-Scan überspringt `pending`-Buchungen. Web: Preisanzeige, Redirect auf `checkout_url`, Success via `?paid=1`.
+- Test (Sandbox): Buchung coaching (49 €) → `cs_test_…` Checkout-URL, pending; signiertes `checkout.session.completed` → 200 paid, DB `paid`/`pi_test_123`; Bad-Sig → 400, Stale-Ts → 400; Gratis-Buchung → `none`, kein checkout_url.

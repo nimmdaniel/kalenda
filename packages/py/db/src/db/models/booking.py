@@ -34,6 +34,8 @@ class EventType(SQLModel, table=True):
     intake_fields: list[dict] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     # Video (epic #17): static meeting link for this event type ("" = use global provider/default).
     video_link: str = ""
+    # Payment (epic #19): price in cents; null/0 = free booking.
+    price_cents: int | None = None
     active: bool = True
     created_at: datetime = Field(default_factory=_utcnow)
 
@@ -55,6 +57,10 @@ class Booking(SQLModel, table=True):
     video_url: str | None = None
     # Reminder de-dup (epic #18): {"<offset_minutes>": iso timestamp of when the mail was sent}.
     reminder_sent: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    # Payment (epic #19): none | pending | paid | failed | expired, plus the Stripe references.
+    payment_status: str = Field(default="none", index=True)
+    stripe_session_id: str | None = None
+    stripe_payment_intent: str | None = None
     cancel_token: str = Field(default_factory=lambda: secrets.token_urlsafe(24), unique=True, index=True)
     status: str = Field(default="confirmed", index=True)  # confirmed | cancelled | no_show
     created_at: datetime = Field(default_factory=_utcnow)

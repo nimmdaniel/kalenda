@@ -40,6 +40,7 @@ class EventTypeIn(BaseModel):
     max_bookings_per_day: int | None = Field(default=None, ge=1)
     intake_fields: list[IntakeField] = Field(default_factory=list)
     video_link: str = ""
+    price_cents: int | None = Field(default=None, ge=0)  # epic #19: null/0 = free
     active: bool = True
 
 

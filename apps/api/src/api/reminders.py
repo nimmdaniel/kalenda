@@ -34,6 +34,7 @@ async def scan_once() -> int:
             result = await session.execute(
                 select(Booking).where(
                     Booking.status == "confirmed",
+                    Booking.payment_status != "pending",  # epic #19: no reminders before payment
                     Booking.start >= window_start,
                     Booking.start < window_end,
                 )

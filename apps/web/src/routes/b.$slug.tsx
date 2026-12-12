@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 
 type Slot = { start: string; end: string };
 type IntakeField = { key: string; label: string; type: "text" | "textarea" | "select"; required: boolean; options?: string[] };
-type EventType = { slug: string; title: string; description: string; duration_minutes: number; intake_fields: IntakeField[] };
+type EventType = { slug: string; title: string; description: string; duration_minutes: number; intake_fields: IntakeField[]; price_cents?: number | null };
 type Booking = {
   id: string;
   start: string;
@@ -12,6 +12,8 @@ type Booking = {
   status: string;
   cancel_token: string;
   video_url?: string | null;
+  payment_status?: string;
+  checkout_url?: string | null;
 };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -36,6 +38,7 @@ export const Route = createFileRoute("/b/$slug")({
 
 function BookingPage() {
   const { slug } = Route.useParams();
+  const search = useSearch({ strict: false }) as { paid?: string };
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Slot | null>(null);
@@ -91,6 +94,11 @@ function BookingPage() {
         }),
       });
       setBooking(created);
+      // Paid booking (epic #19): hand the guest over to Stripe Checkout.
+      if (created.checkout_url) {
+        window.location.href = created.checkout_url;
+        return;
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       void load();
@@ -109,10 +117,16 @@ function BookingPage() {
     <main className="mx-auto flex min-h-full max-w-2xl flex-col gap-6 p-8">
       <h1 className="text-3xl font-semibold">{eventType ? `Termin buchen — ${eventType.title}` : `Termin buchen — ${slug}`}</h1>
       {eventType?.description && <p className="text-sm">{eventType.description}</p>}
+      {eventType?.price_cents ? (
+        <p className="text-sm font-medium">{(eventType.price_cents / 100).toFixed(2)} € — Zahlung nach der Buchung via Stripe</p>
+      ) : null}
 
       {booking ? (
         <div className="rounded-lg border p-6">
-          <h2 className="text-xl font-semibold">Bestätigt ✅</h2>
+          <h2 className="text-xl font-semibold">{search.paid === "1" ? "Zahlung erfolgreich — bestätigt ✅" : "Bestätigt ✅"}</h2>
+          {booking.payment_status === "pending" && (
+            <p className="mt-2 text-sm">Zahlung ausstehend — du wirst zur Stripe-Kasse weitergeleitet …</p>
+          )}
           <p>
             {new Date(booking.start).toLocaleString("de-AT", { timeZone: GUEST_TZ })} Uhr
           </p>

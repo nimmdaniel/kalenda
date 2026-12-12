@@ -12,10 +12,11 @@ from sqlmodel import select
 
 from db.models.booking import Booking, EventType
 from env.gcal import env as gcal_env
+from env.stripe import env as stripe_env
 from env.video import env as video_env
 
 from api import calendar as cal
-from api import mail
+from api import mail, payments
 from ._session import get_session
 
 router = APIRouter()
@@ -40,9 +41,11 @@ class BookingPublic(BaseModel):
     status: str
     cancel_token: str
     video_url: str | None = None
+    payment_status: str = "none"
+    checkout_url: str | None = None  # set for paid bookings: the guest pays via Stripe Checkout
 
 
-def _to_public(booking: Booking) -> BookingPublic:
+def _to_public(booking: Booking, checkout_url: str | None = None) -> BookingPublic:
     return BookingPublic(
         id=str(booking.id),
         start=booking.start,
@@ -52,6 +55,8 @@ def _to_public(booking: Booking) -> BookingPublic:
         status=booking.status,
         cancel_token=booking.cancel_token,
         video_url=booking.video_url,
+        payment_status=booking.payment_status,
+        checkout_url=checkout_url,
     )
 
 
@@ -194,18 +199,36 @@ async def create_booking(
         await session.rollback()
         raise HTTPException(status_code=502, detail="could not create calendar event")
 
+    # Payment (epic #19): paid event types create a Stripe Checkout Session; the confirmation
+    # mails are held back until the webhook marks the booking paid.
+    checkout_url: str | None = None
+    if event_type.price_cents:
+        if not stripe_env.stripe_enabled:
+            await session.rollback()
+            raise HTTPException(status_code=503, detail="payments not configured (STRIPE_SECRET_KEY missing)")
+        session_id, checkout_url = await payments.create_checkout_session(
+            booking_id=str(booking.id),
+            event_type_slug=event_type.slug,
+            title=event_type.title,
+            price_cents=event_type.price_cents,
+            guest_email=payload.guest_email,
+        )
+        booking.payment_status = "pending"
+        booking.stripe_session_id = session_id
+
     await session.commit()
-    await mail.send_booking_mails(
-        guest_name=booking.guest_name,
-        guest_email=booking.guest_email,
-        start_iso=booking.start.isoformat(),
-        end_iso=booking.end.isoformat(),
-        cancel_token=booking.cancel_token,
-        cancelled=False,
-        answers=payload.answers,
-        video_url=booking.video_url,
-    )
-    return _to_public(booking)
+    if checkout_url is None:
+        await mail.send_booking_mails(
+            guest_name=booking.guest_name,
+            guest_email=booking.guest_email,
+            start_iso=booking.start.isoformat(),
+            end_iso=booking.end.isoformat(),
+            cancel_token=booking.cancel_token,
+            cancelled=False,
+            answers=payload.answers,
+            video_url=booking.video_url,
+        )
+    return _to_public(booking, checkout_url)
 
 
 @router.get(
