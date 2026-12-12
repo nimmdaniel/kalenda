@@ -135,7 +135,11 @@ export default defineConfig(async ({ mode }) => ({
   },
   plugins: [
     tailwindcss(),
-    tanstackStart(),
+    tanstackStart({
+      // Firebase Hosting serves static files only: prerender the SPA shell so an index.html
+      // exists; client-side routing + API calls happen in the browser afterwards.
+      prerender: { enabled: true, crawlLinks: true },
+    }),
     routeChunksThroughRouteError(),
     nitro({
       // Brotli and gzip copies of each compressible build asset over 1 KB, which the server sends

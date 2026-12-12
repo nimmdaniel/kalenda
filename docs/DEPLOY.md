@@ -20,3 +20,12 @@ docker compose --profile espocrm up --build   # zusätzlich EspoCRM (:8082) + Ma
 - DB → Supabase (nur `DATABASE_URL` auf asyncpg-Supabase-URL umstellen)
 - Stripe-Webhook-Endpunkt in der Stripe-Konsole auf `https://<api>/api/payments/webhook`
 - EspoCRM produktiv als eigener Container/VM mit `ESPOCRM_BASE_URL` + API-Key (Administration → API)
+
+## Cloudflare Pages (Web-Preview) — 2026-12-12
+
+Web-Deploy als statische SPA auf Cloudflare Pages, Projekt `kalenda` (Account-ID via `CLOUDFLARE_ACCOUNT_ID`):
+
+    cd apps/web && bun run build          # prerendered Shell -> .output/public (/, /admin)
+    CLOUDFLARE_ACCOUNT_ID=<id> wrangler pages deploy apps/web/.output/public --project-name kalenda --branch main
+
+Live: https://kalenda-6d7.pages.dev (Production = Branch `main`). SPA-Fallback via `apps/web/public/_redirects` (`/* /index.html 200`). API-Aufrufe gehen an `VITE_API_URL` (Default same-origin) — produktiv zeigt das auf die API (Cloud Run, Epic #4), lokal auf http://127.0.0.1:3000.
