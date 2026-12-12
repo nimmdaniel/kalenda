@@ -71,7 +71,7 @@ export const Route = createFileRoute("/admin")({
 
 function AdminPage() {
   const [token, setToken] = useState<string | null>(getToken());
-  const [tab, setTab] = useState<"eventtypes" | "bookings">("eventtypes");
+  const [tab, setTab] = useState<"eventtypes" | "bookings" | "analytics">("eventtypes");
 
   if (!token) {
     return (
@@ -106,6 +106,7 @@ function AdminPage() {
           [
             ["eventtypes", "Event-Typen"],
             ["bookings", "Buchungen"],
+            ["analytics", "Analytics"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -119,8 +120,10 @@ function AdminPage() {
       </nav>
       {tab === "eventtypes" ? (
         <EventTypesAdmin token={token} />
-      ) : (
+      ) : tab === "bookings" ? (
         <BookingsAdmin token={token} onUnauthorized={() => setToken(null)} />
+      ) : (
+        <AnalyticsAdmin token={token} onUnauthorized={() => setToken(null)} />
       )}
     </main>
   );
@@ -493,6 +496,104 @@ function BookingsAdmin({ token, onUnauthorized }: { token: string; onUnauthorize
           </tbody>
         </table>
       )}
+    </section>
+  );
+}
+
+type EventTypeStats = {
+  slug: string;
+  title: string;
+  views: number;
+  confirmed: number;
+  cancelled: number;
+  no_show: number;
+  pending_payment: number;
+  revenue_cents_paid: number;
+  conversion: number;
+};
+type AnalyticsSummary = {
+  date_from: string;
+  date_to: string;
+  total_views: number;
+  total_confirmed: number;
+  total_cancelled: number;
+  total_no_show: number;
+  total_pending_payment: number;
+  revenue_cents_paid: number;
+  conversion: number;
+  per_event_type: EventTypeStats[];
+};
+
+function AnalyticsAdmin({ token, onUnauthorized }: { token: string; onUnauthorized: () => void }) {
+  const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setSummary(await api<AnalyticsSummary>("/admin/analytics/summary", token));
+      setError(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) onUnauthorized();
+      else setError(err instanceof Error ? err.message : String(err));
+    }
+  }, [token, onUnauthorized]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (error) return <p className="text-sm text-red-600">{error}</p>;
+  if (!summary) return <p className="text-sm">Lade…</p>;
+  const pct = (x: number) => `${(x * 100).toFixed(1)} %`;
+  return (
+    <section className="flex flex-col gap-4">
+      <p className="text-sm">
+        Zeitraum: {summary.date_from} bis {summary.date_to}
+      </p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {(
+          [
+            ["Aufrufe", summary.total_views],
+            ["Bestätigt", summary.total_confirmed],
+            ["Storniert", summary.total_cancelled],
+            ["No-Shows", summary.total_no_show],
+            ["Zahlung offen", summary.total_pending_payment],
+            ["Umsatz (bezahlt)", `${(summary.revenue_cents_paid / 100).toFixed(2)} €`],
+            ["Conversion", pct(summary.conversion)],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label} className="rounded-lg border p-3">
+            <p className="text-xs text-gray-500">{label}</p>
+            <p className="text-xl font-semibold">{value}</p>
+          </div>
+        ))}
+      </div>
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b">
+            <th className="py-1">Event-Typ</th>
+            <th className="py-1">Aufrufe</th>
+            <th className="py-1">Bestätigt</th>
+            <th className="py-1">Storno</th>
+            <th className="py-1">No-Show</th>
+            <th className="py-1">Conversion</th>
+            <th className="py-1">Umsatz</th>
+          </tr>
+        </thead>
+        <tbody>
+          {summary.per_event_type.map((et) => (
+            <tr key={et.slug} className="border-b">
+              <td className="py-1">{et.title}</td>
+              <td className="py-1">{et.views}</td>
+              <td className="py-1">{et.confirmed}</td>
+              <td className="py-1">{et.cancelled}</td>
+              <td className="py-1">{et.no_show}</td>
+              <td className="py-1">{pct(et.conversion)}</td>
+              <td className="py-1">{(et.revenue_cents_paid / 100).toFixed(2)} €</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

@@ -66,3 +66,9 @@ Lokales Ergebnislog, nicht getrackt. Stand: 2026-12-11/12.
 - Webhook `POST /api/payments/webhook`: `checkout.session.completed` → paid + Mails (idempotent), `checkout.session.expired` → expired. Fehlende Signatur/Secret → 400/503 (fail closed).
 - Reminder-Scan überspringt `pending`-Buchungen. Web: Preisanzeige, Redirect auf `checkout_url`, Success via `?paid=1`.
 - Test (Sandbox): Buchung coaching (49 €) → `cs_test_…` Checkout-URL, pending; signiertes `checkout.session.completed` → 200 paid, DB `paid`/`pi_test_123`; Bad-Sig → 400, Stale-Ts → 400; Gratis-Buchung → `none`, kein checkout_url.
+
+## Epic #20 — Analytics/No-Shows (2026-12-12)
+- `pageview`-Tabelle (Migration 0006): jeder Availability-Aufruf wird als `availability_view` geloggt.
+- `GET /api/admin/analytics/summary?date_from&date_to` (default letzte 30 Tage, nach Buchungs-Start): Counts pro Status, pending-Zahlungen, Umsatz (paid), Aufrufe, Conversion gesamt + pro Event-Typ.
+- Admin-Web: neuer Tab „Analytics" mit KPI-Kacheln + Tabelle pro Event-Typ.
+- Test: Availability-Aufruf zählt als View; Zeitraum 13.–20.12. zeigt 2 confirmed / 5 cancelled / 1 no_show / 4900 Cent Umsatz; ohne Token 401.

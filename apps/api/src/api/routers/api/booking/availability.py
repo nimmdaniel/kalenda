@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
-from db.models.booking import Booking, EventType
+from db.models.booking import Booking, EventType, Pageview
 from env.gcal import env as gcal_env
 
 from api import calendar as cal
@@ -57,6 +57,9 @@ async def get_availability(
     event_type = result.scalar_one_or_none()
     if event_type is None:
         raise HTTPException(status_code=404, detail=f"unknown event type {slug!r}")
+
+    # Analytics (epic #20): count each availability lookup for the conversion rate.
+    session.add(Pageview(kind="availability_view", event_type_id=event_type.id))
 
     tz = ZoneInfo(gcal_env.gcal_timezone)
     utc = ZoneInfo("UTC")
@@ -106,4 +109,5 @@ async def get_availability(
                     slots.append(Slot(start=slot_start.astimezone(guest_tz), end=slot_end.astimezone(guest_tz)))
                 slot_start += step
         day += timedelta(days=1)
+    await session.commit()
     return slots

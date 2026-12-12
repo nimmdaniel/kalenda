@@ -64,3 +64,14 @@ class Booking(SQLModel, table=True):
     cancel_token: str = Field(default_factory=lambda: secrets.token_urlsafe(24), unique=True, index=True)
     status: str = Field(default="confirmed", index=True)  # confirmed | cancelled | no_show
     created_at: datetime = Field(default_factory=_utcnow)
+
+
+class Pageview(SQLModel, table=True):
+    """Analytics events (epic #20): one row per public availability lookup, for conversion stats."""
+
+    __tablename__ = "pageview"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    kind: str = Field(default="availability_view", index=True)
+    event_type_id: uuid.UUID | None = Field(default=None, foreign_key="event_type.id", index=True)
+    created_at: datetime = Field(default_factory=_utcnow, index=True)
