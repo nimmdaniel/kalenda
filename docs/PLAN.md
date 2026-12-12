@@ -63,6 +63,10 @@ Tabelle `waitlist` (event_type_id, guest_email, slot_date, created_at); `POST /b
 
 Neu: `trainer` (org, gog-account/calcurse-dir), `event_type.trainer_ids`; Round-Robin wählt Trainer mit wenigsten Buchungen heute; Multi-Tenant via Supabase RLS; Organisations-Modell.
 
+## Epic #24 — CRM-Integration (EspoCRM, optional)
+
+Self-Hosting per Docker (offizielle `espocrm/espocrm`-Images). Kopplung: Stripe-paid/neue Buchung → Webhook an EspoCRM (Deal/Contact anlegen); umgekehrt CRM-Kontakt bucht über kalenda. Details bei Umsetzung.
+
 ## später: #2 gcal produktiv, #4 Deploy
 
-#2: nur `CALENDAR_BACKEND=gcal` in `.env` + Test. #4: Web→Firebase Hosting, API→Cloud Run, DB→Supabase (`DATABASE_URL`), Funnel-Pfad.
+#2: nur `CALENDAR_BACKEND=gcal` in `.env` + Test. #4: Web→Firebase Hosting, API→Cloud Run, DB→Supabase (`DATABASE_URL`), Funnel-Pfad — plus `docker-compose.yml` für Self-Hosting (API + Postgres + Web + optional EspoCRM), damit das Bundle mit einem Compose-File läuft.
