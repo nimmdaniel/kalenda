@@ -9,8 +9,9 @@ from env._base import BaseEnv
 
 
 class Env(BaseEnv):
-    # "calcurse" (default) writes events to the local calcurse; "gcal" uses Google Calendar via a
-    # service account and still reads calcurse for busy times.
+    # "calcurse" (default) writes events to the local calcurse; "gcal" uses Google Calendar — via
+    # the gog CLI (existing login) when no service account file is set, else via the service
+    # account — and still reads calcurse for busy times.
     calendar_backend: str = "calcurse"
     calcurse_data_dir: str = ""
     gcal_service_account_file: str = ""

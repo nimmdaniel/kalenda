@@ -9,7 +9,7 @@ from datetime import datetime
 
 from env.gcal import env as cal_env
 
-from . import calcurse_backend, gcal
+from . import calcurse_backend, gcal, gog_backend
 
 
 class BusySlot:
@@ -20,7 +20,9 @@ class BusySlot:
 
 def _backend():
     if cal_env.calendar_backend == "gcal":
-        return gcal
+        # With a service account file, talk to the API directly; otherwise use the gog CLI
+        # (the user's existing Google login).
+        return gcal if cal_env.gcal_service_account_file else gog_backend
     return calcurse_backend
 
 
