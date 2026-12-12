@@ -36,6 +36,8 @@ class EventType(SQLModel, table=True):
     video_link: str = ""
     # Payment (epic #19): price in cents; null/0 = free booking.
     price_cents: int | None = None
+    # Round-robin (epic #22): trainer ids eligible for this event type; empty = all active trainers.
+    assigned_trainer_ids: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     active: bool = True
     created_at: datetime = Field(default_factory=_utcnow)
 
@@ -62,6 +64,8 @@ class Booking(SQLModel, table=True):
     stripe_session_id: str | None = None
     stripe_payment_intent: str | None = None
     cancel_token: str = Field(default_factory=lambda: secrets.token_urlsafe(24), unique=True, index=True)
+    # Round-robin (epic #22): the trainer this booking was assigned to; null = solo/instance calendar.
+    trainer_id: uuid.UUID | None = Field(default=None, foreign_key="trainer.id", index=True)
     status: str = Field(default="confirmed", index=True)  # confirmed | cancelled | no_show
     created_at: datetime = Field(default_factory=_utcnow)
 

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from db.models.booking import Booking, EventType
+from db.models.trainer import Trainer
 
 from ..booking._session import get_session
 from ..booking.bookings import cancel_booking_row
@@ -28,6 +29,7 @@ class AdminBooking(BaseModel):
     notes: str
     answers: dict
     status: str
+    trainer_name: str | None = None
     created_at: datetime
 
 
@@ -50,6 +52,11 @@ async def list_bookings(
         query = query.where(Booking.start < datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=timezone.utc))
     query = query.order_by(Booking.start.desc())
     rows = (await session.execute(query)).all()
+    trainer_names: dict[str, str] = {}
+    trainer_ids = {b.trainer_id for b, _ in rows if b.trainer_id is not None}
+    if trainer_ids:
+        trainers = (await session.execute(select(Trainer).where(Trainer.id.in_(trainer_ids)))).scalars().all()
+        trainer_names = {str(t.id): t.name for t in trainers}
     return [
         AdminBooking(
             id=str(b.id),
@@ -58,6 +65,7 @@ async def list_bookings(
             start=b.start,
             end=b.end,
             guest_name=b.guest_name,
+            trainer_name=trainer_names.get(str(b.trainer_id)) if b.trainer_id else None,
             guest_email=b.guest_email,
             notes=b.notes,
             answers=b.answers,

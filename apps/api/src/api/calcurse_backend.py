@@ -21,13 +21,14 @@ class BusySlot(BaseModel):
     end: datetime
 
 
-def _data_dir() -> str:
-    return cal_env.calcurse_data_dir or str(Path.home() / ".calcurse")
+def _data_dir(override: str = "") -> str:
+    # Epic #22: a trainer can own a separate calcurse data dir; empty falls back to the instance dir.
+    return override or cal_env.calcurse_data_dir or str(Path.home() / ".calcurse")
 
 
-async def _run(*args: str) -> str:
+async def _run(data_dir: str, *args: str) -> str:
     proc = await asyncio.create_subprocess_exec(
-        "calcurse", "-D", _data_dir(), *args,
+        "calcurse", "-D", data_dir, *args,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -41,14 +42,14 @@ def _fmt_date(d: datetime) -> str:
     return d.strftime("%m/%d/%Y")
 
 
-async def freebusy(time_min: datetime, time_max: datetime) -> list[BusySlot]:
+async def freebusy(time_min: datetime, time_max: datetime, data_dir: str = "") -> list[BusySlot]:
     """Busy intervals from calcurse between ``time_min`` and ``time_max`` (UTC-aware).
 
     ``-Q --format-apt "%s|%e|%m"`` prints one ``start_epoch|end_epoch|message`` line per appointment;
     epochs are local time, converted here to aware datetimes.
     """
     out = await _run(
-        "-Q", "--from", _fmt_date(time_min), "--to", _fmt_date(time_max), "--format-apt", "%s|%e|%m"
+        _data_dir(data_dir), "-Q", "--from", _fmt_date(time_min), "--to", _fmt_date(time_max), "--format-apt", "%s|%e|%m"
     )
     slots: list[BusySlot] = []
     for line in out.splitlines():
@@ -66,12 +67,13 @@ async def freebusy(time_min: datetime, time_max: datetime) -> list[BusySlot]:
 
 async def create_event(
     summary: str, description: str, start: datetime, end: datetime, guest_email: str,
-    video_provider: str = "none", video_link: str = "",
+    video_provider: str = "none", video_link: str = "", data_dir: str = "",
 ) -> tuple[str, str | None]:
     """Import an appointment into calcurse; returns (UID marker, video url).
 
     calcurse has no conference support, so only a static ``video_link`` (provider "link") is
-    appended to the description; meet/zoom need the gcal backend.
+    appended to the description; meet/zoom need the gcal backend. ``data_dir`` overrides the
+    instance calcurse dir (epic #22, per-trainer calendar).
     """
     video_url: str | None = None
     if video_provider == "link" and video_link:
@@ -96,11 +98,11 @@ async def create_event(
     with tempfile.NamedTemporaryFile("w", suffix=".ics", delete=False) as f:
         f.write(ics)
         path = f.name
-    await _run("-i", path, "-q")
+    await _run(_data_dir(data_dir), "-i", path, "-q")
     Path(path).unlink(missing_ok=True)
     return uid, video_url
 
 
-async def delete_event(event_id: str) -> None:
+async def delete_event(event_id: str, data_dir: str = "") -> None:
     """Remove the appointment whose UID/summary marker matches ``event_id``."""
-    await _run("-P", "--filter-pattern", re.escape(event_id), "-q")
+    await _run(_data_dir(data_dir), "-P", "--filter-pattern", re.escape(event_id), "-q")

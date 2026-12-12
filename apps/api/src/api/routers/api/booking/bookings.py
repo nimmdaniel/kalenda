@@ -11,12 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from db.models.booking import Booking, EventType, WaitlistEntry
+from db.models.trainer import Trainer
 from env.gcal import env as gcal_env
 from env.stripe import env as stripe_env
 from env.video import env as video_env
 
 from api import calendar as cal
-from api import espocrm, mail, payments
+from api import espocrm, mail, payments, roundrobin
 from ._session import get_session
 
 router = APIRouter()
@@ -43,9 +44,10 @@ class BookingPublic(BaseModel):
     video_url: str | None = None
     payment_status: str = "none"
     checkout_url: str | None = None  # set for paid bookings: the guest pays via Stripe Checkout
+    trainer_name: str | None = None  # epic #22: assigned trainer, if any
 
 
-def _to_public(booking: Booking, checkout_url: str | None = None) -> BookingPublic:
+def _to_public(booking: Booking, checkout_url: str | None = None, trainer_name: str | None = None) -> BookingPublic:
     return BookingPublic(
         id=str(booking.id),
         start=booking.start,
@@ -57,7 +59,15 @@ def _to_public(booking: Booking, checkout_url: str | None = None) -> BookingPubl
         video_url=booking.video_url,
         payment_status=booking.payment_status,
         checkout_url=checkout_url,
+        trainer_name=trainer_name,
     )
+
+
+async def _trainer_name(session: AsyncSession, booking: Booking) -> str | None:
+    if booking.trainer_id is None:
+        return None
+    trainer = (await session.execute(select(Trainer).where(Trainer.id == booking.trainer_id))).scalar_one_or_none()
+    return trainer.name if trainer else None
 
 
 @router.post(
@@ -120,39 +130,44 @@ async def create_booking(
     earliest = datetime.now(timezone.utc) + timedelta(hours=event_type.min_lead_hours)
     if start < earliest:
         raise HTTPException(status_code=422, detail=f"slot is too soon; earliest bookable is {earliest.isoformat()}")
+
+    # Round-robin (epic #22): pick the eligible trainer with the fewest bookings today; None in
+    # solo setups (no trainers configured), which keeps the shared-calendar behavior.
+    buffer = timedelta(minutes=event_type.buffer_minutes)
+    trainer = await roundrobin.pick_trainer(session, event_type, start, end, buffer)
+
     if event_type.max_bookings_per_day is not None:
         day_start = local_start.replace(hour=0, minute=0, second=0, microsecond=0)
         day_end = day_start + timedelta(days=1)
-        count = (
-            await session.execute(
-                select(Booking).where(
-                    Booking.event_type_id == event_type.id,
-                    Booking.status == "confirmed",
-                    Booking.start >= day_start,
-                    Booking.start < day_end,
-                )
-            )
-        ).scalars().all()
+        cap_query = select(Booking).where(
+            Booking.status == "confirmed",
+            Booking.start >= day_start,
+            Booking.start < day_end,
+        )
+        # Per-trainer cap once a trainer is assigned; otherwise the event type's global cap.
+        if trainer is not None:
+            cap_query = cap_query.where(Booking.trainer_id == trainer.id)
+        else:
+            cap_query = cap_query.where(Booking.event_type_id == event_type.id)
+        count = (await session.execute(cap_query)).scalars().all()
         if len(count) >= event_type.max_bookings_per_day:
             raise HTTPException(status_code=409, detail="daily booking limit reached for this event type")
 
-    # Overlap check against confirmed bookings (with buffer), then lock the event type row
-    # so two concurrent bookings for the same slot cannot both pass the check.
-    buffer = timedelta(minutes=event_type.buffer_minutes)
-    overlap = (
-        await session.execute(
-            select(Booking).where(
-                Booking.status == "confirmed",
-                Booking.start < end + buffer,
-                Booking.end > start - buffer,
-            )
-        )
-    ).scalars().first()
+    # Overlap check against confirmed bookings (with buffer): trainer-scoped when a trainer is
+    # assigned (other trainers may book the same slot), global otherwise.
+    overlap_query = select(Booking).where(
+        Booking.status == "confirmed",
+        Booking.start < end + buffer,
+        Booking.end > start - buffer,
+    )
+    if trainer is not None:
+        overlap_query = overlap_query.where(Booking.trainer_id == trainer.id)
+    overlap = (await session.execute(overlap_query)).scalars().first()
     if overlap is not None:
         raise HTTPException(status_code=409, detail="slot already taken")
 
     try:
-        busy = await cal.freebusy(start, end)
+        busy = await cal.freebusy(start, end, trainer)
     except Exception:
         raise HTTPException(status_code=502, detail="calendar unavailable")
     for slot in busy:
@@ -167,6 +182,7 @@ async def create_booking(
         guest_email=payload.guest_email,
         notes=payload.notes,
         answers=payload.answers,
+        trainer_id=trainer.id if trainer else None,
     )
     session.add(booking)
     await session.flush()
@@ -185,15 +201,19 @@ async def create_booking(
     if provider in ("meet", "zoom") and cal_env.calendar_backend != "gcal":
         provider = "link" if video_link else "none"
 
+    summary = f"{event_type.title} — {payload.guest_name}"
+    if trainer is not None:
+        summary = f"{summary} ({trainer.name})"
     try:
         booking.gcal_event_id, booking.video_url = await cal.create_event(
-            summary=f"{event_type.title} — {payload.guest_name}",
+            summary=summary,
             description=description,
             start=start,
             end=end,
             guest_email=payload.guest_email,
             video_provider=provider,
             video_link=video_link,
+            trainer=trainer,
         )
     except Exception:
         await session.rollback()
@@ -227,6 +247,7 @@ async def create_booking(
             cancelled=False,
             answers=payload.answers,
             video_url=booking.video_url,
+            trainer_name=trainer.name if trainer else None,
         )
     # EspoCRM (epic #24): best-effort sync of contact + opportunity; never fails the booking.
     await espocrm.sync_booking_created(
@@ -237,7 +258,7 @@ async def create_booking(
         price_cents=event_type.price_cents if booking.payment_status == "paid" else None,
         notes=description,
     )
-    return _to_public(booking, checkout_url)
+    return _to_public(booking, checkout_url, trainer.name if trainer else None)
 
 
 class WaitlistCreate(BaseModel):
@@ -302,7 +323,7 @@ async def get_booking(
     booking = result.scalar_one_or_none()
     if booking is None:
         raise HTTPException(status_code=404, detail="booking not found")
-    return _to_public(booking)
+    return _to_public(booking, trainer_name=await _trainer_name(session, booking))
 
 
 async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
@@ -310,9 +331,12 @@ async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
 
     Shared by the public cancel-token endpoint and the admin cancel endpoint.
     """
+    trainer = None
+    if booking.trainer_id is not None:
+        trainer = (await session.execute(select(Trainer).where(Trainer.id == booking.trainer_id))).scalar_one_or_none()
     if booking.gcal_event_id:
         try:
-            await cal.delete_event(booking.gcal_event_id)
+            await cal.delete_event(booking.gcal_event_id, trainer)
         except Exception:
             raise HTTPException(status_code=502, detail="could not delete calendar event")
     booking.status = "cancelled"
@@ -325,6 +349,7 @@ async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
         cancel_token=booking.cancel_token,
         cancelled=True,
         answers=booking.answers,
+        trainer_name=trainer.name if trainer else None,
     )
     # EspoCRM (epic #24): close the matching opportunity as lost.
     event_type = (
@@ -371,7 +396,7 @@ async def cancel_booking(
     if booking is None:
         raise HTTPException(status_code=404, detail="booking not found")
     if booking.status == "cancelled":
-        return _to_public(booking)
+        return _to_public(booking, trainer_name=await _trainer_name(session, booking))
 
     await cancel_booking_row(booking, session)
-    return _to_public(booking)
+    return _to_public(booking, trainer_name=await _trainer_name(session, booking))

@@ -23,7 +23,7 @@ async def _send(to: str, subject: str, body: str) -> None:
         raise RuntimeError(f"gog mail send failed: {err.decode().strip()}")
 
 
-async def send_booking_mails(guest_name: str, guest_email: str, start_iso: str, end_iso: str, cancel_token: str, cancelled: bool = False, answers: dict | None = None, video_url: str | None = None) -> None:
+async def send_booking_mails(guest_name: str, guest_email: str, start_iso: str, end_iso: str, cancel_token: str, cancelled: bool = False, answers: dict | None = None, video_url: str | None = None, trainer_name: str | None = None) -> None:
     """Confirmation to the guest + notification to Daniel. Failures are logged, never raised:
     a mail problem must not break the booking itself."""
     state = "STORNIERT" if cancelled else "BESTAETIGT"
@@ -33,9 +33,11 @@ async def send_booking_mails(guest_name: str, guest_email: str, start_iso: str, 
         lines = "\n".join(f"- {k}: {v}" for k, v in answers.items())
         answers_block = f"\nAngaben des Gasts:\n{lines}\n"
     video_block = f"\nVideo-Call: {video_url}\n" if video_url and not cancelled else ""
+    trainer_block = f"\nDein Trainer: {trainer_name}\n" if trainer_name and not cancelled else ""
     body = (
         f"Hallo {guest_name},\n\n"
         f"dein Termin ist {state}: {start_iso} bis {end_iso}.\n"
+        f"{trainer_block}"
         f"{answers_block}"
         f"{video_block}"
         f"Storno-Link: /api/booking/bookings/{cancel_token}/cancel\n"

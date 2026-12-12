@@ -61,9 +61,9 @@ APScheduler im API-Lifespan (oder externer Cron): alle 15 min bestätigte Buchun
 
 Tabelle `waitlist` (event_type_id, guest_email, slot_date, created_at); `POST /bookings/waitlist`; bei Storno: Mail an Waitlist des Tages.
 
-## Epic #22 — Round-Robin / Multi-Trainer (B2B)
+## Epic #22 — Round-Robin / Multi-Trainer (B2B) ✅ (0008_trainers)
 
-Neu: `trainer` (org, gog-account/calcurse-dir), `event_type.trainer_ids`; Round-Robin wählt Trainer mit wenigsten Buchungen heute; Multi-Tenant via Supabase RLS; Organisations-Modell.
+Implementiert: `trainer`-Tabelle (name, email, active, optional eigener `calcurse_data_dir`/`gcal_calendar_id` — leer = instanzweiter Kalender), `event_type.assigned_trainer_ids` (leer = alle aktiven Trainer), `booking.trainer_id`. Round-Robin wählt den Trainer mit den wenigsten bestätigten Buchungen heute (Business-TZ), Tie-Break: wenigste in 7 Tagen, dann am längsten nicht zugewiesen, dann Name; Trainer deren eigener Kalender im Slot busy ist, werden übersprungen (409 wenn alle busy). Overlap-/Tageslimit-Checks sind trainer-scoped. `GET /availability?trainer_id=…` filtert auf einen Trainer. Admin: CRUD `/api/admin/trainers` (DELETE = deaktivieren), Trainer-Tab im Admin-Web, Zuweisung per Checkbox im Event-Typ-Formular, Trainer-Spalte in der Buchungsliste, Trainer-Name in Buchungs-Mails und Public-API. Offen: Multi-Tenant/Org-Modell + Supabase RLS (kommt mit #4 Deploy).
 
 ## Epic #24 — CRM-Integration (EspoCRM, optional)
 

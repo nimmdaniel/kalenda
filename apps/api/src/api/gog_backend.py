@@ -30,9 +30,11 @@ async def _run(*args: str) -> str:
     return out.decode()
 
 
-async def freebusy(time_min: datetime, time_max: datetime) -> list[BusySlot]:
+async def freebusy(time_min: datetime, time_max: datetime, calendar_id: str = "") -> list[BusySlot]:
+    # Epic #22: per-trainer calendar id; empty falls back to the instance calendar.
+    cid = calendar_id or cal_env.gcal_calendar_id
     out = await _run(
-        "events", "list", cal_env.gcal_calendar_id,
+        "events", "list", cid,
         "--from", time_min.isoformat(), "--to", time_max.isoformat(),
         "-j", "--results-only",
     )
@@ -48,7 +50,7 @@ async def freebusy(time_min: datetime, time_max: datetime) -> list[BusySlot]:
 
 async def create_event(
     summary: str, description: str, start: datetime, end: datetime, guest_email: str,
-    video_provider: str = "none", video_link: str = "",
+    video_provider: str = "none", video_link: str = "", calendar_id: str = "",
 ) -> tuple[str, str | None]:
     """Create the gcal event; returns (event id, video url).
 
@@ -62,8 +64,9 @@ async def create_event(
         extra.append("--with-zoom")
     if video_provider == "link" and video_link:
         description = f"{description}\n\nVideo: {video_link}"
+    cid = calendar_id or cal_env.gcal_calendar_id
     out = await _run(
-        "create", cal_env.gcal_calendar_id,
+        "create", cid,
         "--summary", summary,
         "--description", description,
         "--from", start.isoformat(),
@@ -88,5 +91,5 @@ async def create_event(
     return event.get("id", ""), video_url
 
 
-async def delete_event(event_id: str) -> None:
-    await _run("delete", cal_env.gcal_calendar_id, event_id, "-y", "--no-input")
+async def delete_event(event_id: str, calendar_id: str = "") -> None:
+    await _run("delete", calendar_id or cal_env.gcal_calendar_id, event_id, "-y", "--no-input")

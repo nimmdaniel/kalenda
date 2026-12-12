@@ -4,6 +4,7 @@ Booking rules (epic #6) applied here: buffer between slots and busy times, and m
 lead time before a slot can be booked.
 """
 
+import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -14,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from db.models.booking import Booking, EventType, Pageview
+from db.models.trainer import Trainer
 from env.gcal import env as gcal_env
 
 from api import calendar as cal
@@ -42,6 +44,7 @@ async def get_availability(
     start_date: date = Query(default_factory=date.today),
     end_date: date | None = Query(default=None, description="Defaults to start_date + 14 days"),
     tz: str | None = Query(default=None, description="Guest IANA timezone; slots are returned in this tz"),
+    trainer_id: str | None = Query(default=None, description="Restrict slots to one trainer's calendar (epic #22)"),
 ) -> list[Slot]:
     if end_date is None:
         end_date = start_date + timedelta(days=14)
@@ -61,21 +64,36 @@ async def get_availability(
     # Analytics (epic #20): count each availability lookup for the conversion rate.
     session.add(Pageview(kind="availability_view", event_type_id=event_type.id))
 
+    # Epic #22: optionally restrict to a single trainer (their calendar + their bookings only).
+    trainer = None
+    if trainer_id:
+        try:
+            tid = uuid.UUID(trainer_id)
+        except ValueError:
+            raise HTTPException(status_code=422, detail=f"invalid trainer_id {trainer_id!r}")
+        trainer = (await session.execute(select(Trainer).where(Trainer.id == tid, Trainer.active.is_(True)))).scalar_one_or_none()
+        if trainer is None:
+            raise HTTPException(status_code=404, detail=f"unknown trainer {trainer_id!r}")
+        assigned = [str(t) for t in (event_type.assigned_trainer_ids or [])]
+        if assigned and str(trainer.id) not in assigned:
+            raise HTTPException(status_code=422, detail="trainer is not eligible for this event type")
+
     tz = ZoneInfo(gcal_env.gcal_timezone)
     utc = ZoneInfo("UTC")
     day_start = datetime.combine(start_date, time.min, tzinfo=tz).astimezone(utc)
     range_end = datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=tz).astimezone(utc)
 
     try:
-        busy = await cal.freebusy(day_start, range_end)
+        busy = await cal.freebusy(day_start, range_end, trainer)
     except Exception:
         raise HTTPException(status_code=502, detail="calendar unavailable")
 
-    booking_rows = (
-        await session.execute(
-            select(Booking).where(Booking.status == "confirmed", Booking.start < range_end, Booking.end > day_start)
-        )
-    ).scalars().all()
+    booking_query = select(Booking).where(
+        Booking.status == "confirmed", Booking.start < range_end, Booking.end > day_start
+    )
+    if trainer is not None:
+        booking_query = booking_query.where(Booking.trainer_id == trainer.id)
+    booking_rows = (await session.execute(booking_query)).scalars().all()
     busy_intervals = [(b.start, b.end) for b in busy] + [(b.start, b.end) for b in booking_rows]
 
     duration = timedelta(minutes=event_type.duration_minutes)

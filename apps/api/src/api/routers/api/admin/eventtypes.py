@@ -41,6 +41,8 @@ class EventTypeIn(BaseModel):
     intake_fields: list[IntakeField] = Field(default_factory=list)
     video_link: str = ""
     price_cents: int | None = Field(default=None, ge=0)  # epic #19: null/0 = free
+    # Epic #22: trainer ids eligible for this event type; empty = all active trainers (round-robin).
+    assigned_trainer_ids: list[uuid.UUID] = Field(default_factory=list)
     active: bool = True
 
 
@@ -73,6 +75,7 @@ async def create_event_type(
         max_bookings_per_day=payload.max_bookings_per_day,
         intake_fields=[f.model_dump() for f in payload.intake_fields],
         video_link=payload.video_link,
+        assigned_trainer_ids=[str(t) for t in payload.assigned_trainer_ids],
         active=payload.active,
     )
     session.add(et)
@@ -95,6 +98,8 @@ async def update_event_type(
             value = [w.model_dump() for w in payload.weekly_windows]
         elif field == "intake_fields":
             value = [f.model_dump() for f in payload.intake_fields]
+        elif field == "assigned_trainer_ids":
+            value = [str(t) for t in payload.assigned_trainer_ids]
         setattr(et, field, value)
     await session.commit()
     return EventTypeOut(id=et.id, **et.model_dump(exclude={"id", "created_at"}))

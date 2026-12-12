@@ -15,7 +15,16 @@ type EventType = {
   max_bookings_per_day: number | null;
   intake_fields: IntakeField[];
   video_link: string;
+  assigned_trainer_ids: string[];
   active: boolean;
+};
+type Trainer = {
+  id: string;
+  name: string;
+  email: string;
+  active: boolean;
+  calcurse_data_dir: string;
+  gcal_calendar_id: string;
 };
 type Booking = {
   id: string;
@@ -28,6 +37,7 @@ type Booking = {
   notes: string;
   answers: Record<string, string>;
   status: string;
+  trainer_name: string | null;
   created_at: string;
 };
 
@@ -71,7 +81,7 @@ export const Route = createFileRoute("/admin")({
 
 function AdminPage() {
   const [token, setToken] = useState<string | null>(getToken());
-  const [tab, setTab] = useState<"eventtypes" | "bookings" | "analytics">("eventtypes");
+  const [tab, setTab] = useState<"eventtypes" | "bookings" | "analytics" | "trainers">("eventtypes");
 
   if (!token) {
     return (
@@ -107,6 +117,7 @@ function AdminPage() {
             ["eventtypes", "Event-Typen"],
             ["bookings", "Buchungen"],
             ["analytics", "Analytics"],
+            ["trainers", "Trainer"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -122,8 +133,10 @@ function AdminPage() {
         <EventTypesAdmin token={token} />
       ) : tab === "bookings" ? (
         <BookingsAdmin token={token} onUnauthorized={() => setToken(null)} />
-      ) : (
+      ) : tab === "analytics" ? (
         <AnalyticsAdmin token={token} onUnauthorized={() => setToken(null)} />
+      ) : (
+        <TrainersAdmin token={token} />
       )}
     </main>
   );
@@ -179,18 +192,25 @@ const EMPTY_FORM: Omit<EventType, "id"> = {
   max_bookings_per_day: null,
   intake_fields: [],
   video_link: "",
+  assigned_trainer_ids: [],
   active: true,
 };
 
 function EventTypesAdmin({ token }: { token: string }) {
   const [items, setItems] = useState<EventType[] | null>(null);
+  const [trainers, setTrainers] = useState<Trainer[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<EventType | null>(null);
   const [form, setForm] = useState<Omit<EventType, "id">>(EMPTY_FORM);
 
   const load = useCallback(async () => {
     try {
-      setItems(await api<EventType[]>("/admin/eventtypes", token));
+      const [ets, trs] = await Promise.all([
+        api<EventType[]>("/admin/eventtypes", token),
+        api<Trainer[]>("/admin/trainers", token).catch(() => [] as Trainer[]),
+      ]);
+      setItems(ets);
+      setTrainers(trs.filter((t) => t.active));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -370,6 +390,29 @@ function EventTypesAdmin({ token }: { token: string }) {
             placeholder="https://meet.google.com/… oder wa.me/…"
           />
         </label>
+        <div className="flex flex-col gap-1 text-sm">
+          Trainer (leer = alle aktiven, Round-Robin)
+          <div className="flex flex-wrap gap-3">
+            {trainers.map((t) => (
+              <label key={t.id} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={form.assigned_trainer_ids.includes(t.id)}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      assigned_trainer_ids: e.target.checked
+                        ? [...form.assigned_trainer_ids, t.id]
+                        : form.assigned_trainer_ids.filter((id) => id !== t.id),
+                    })
+                  }
+                />
+                {t.name}
+              </label>
+            ))}
+            {trainers.length === 0 && <span className="text-xs opacity-60">Noch keine Trainer angelegt (Tab „Trainer“)</span>}
+          </div>
+        </div>
         <label className="flex flex-col gap-1 text-sm">
           Intake-Fragen (JSON)
           <textarea
@@ -466,6 +509,7 @@ function BookingsAdmin({ token, onUnauthorized }: { token: string; onUnauthorize
               <th className="py-1">Start</th>
               <th className="py-1">Typ</th>
               <th className="py-1">Gast</th>
+              <th className="py-1">Trainer</th>
               <th className="py-1">Status</th>
               <th className="py-1"></th>
             </tr>
@@ -478,6 +522,7 @@ function BookingsAdmin({ token, onUnauthorized }: { token: string; onUnauthorize
                 <td className="py-1">
                   {b.guest_name} <span className="text-gray-500">({b.guest_email})</span>
                 </td>
+                <td className="py-1">{b.trainer_name ?? "—"}</td>
                 <td className="py-1">{b.status}</td>
                 <td className="py-1 text-right">
                   {b.status === "confirmed" && (
@@ -594,6 +639,174 @@ function AnalyticsAdmin({ token, onUnauthorized }: { token: string; onUnauthoriz
           ))}
         </tbody>
       </table>
+    </section>
+  );
+}
+
+const EMPTY_TRAINER_FORM: Omit<Trainer, "id"> = {
+  name: "",
+  email: "",
+  active: true,
+  calcurse_data_dir: "",
+  gcal_calendar_id: "",
+};
+
+function TrainersAdmin({ token }: { token: string }) {
+  const [items, setItems] = useState<Trainer[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Trainer | null>(null);
+  const [form, setForm] = useState<Omit<Trainer, "id">>(EMPTY_TRAINER_FORM);
+
+  const load = useCallback(async () => {
+    try {
+      setItems(await api<Trainer[]>("/admin/trainers", token));
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function startCreate() {
+    setEditing(null);
+    setForm(EMPTY_TRAINER_FORM);
+  }
+
+  function startEdit(t: Trainer) {
+    setEditing(t);
+    const { id: _id, ...rest } = t;
+    setForm(rest);
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      if (editing) {
+        await api<Trainer>(`/admin/trainers/${editing.id}`, token, { method: "PATCH", body: JSON.stringify(form) });
+      } else {
+        await api<Trainer>("/admin/trainers", token, { method: "POST", body: JSON.stringify(form) });
+      }
+      startCreate();
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function toggleActive(t: Trainer) {
+    try {
+      if (t.active) {
+        await api<Trainer>(`/admin/trainers/${t.id}`, token, { method: "DELETE" });
+      } else {
+        const { id: _id, ...rest } = t;
+        await api<Trainer>(`/admin/trainers/${t.id}`, token, { method: "PATCH", body: JSON.stringify({ ...rest, active: true }) });
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-6">
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <div className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">Trainer (Round-Robin)</h2>
+        {items === null ? (
+          <p className="text-sm">Lade…</p>
+        ) : (
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b">
+                <th className="py-1">Name</th>
+                <th className="py-1">E-Mail</th>
+                <th className="py-1">Kalender</th>
+                <th className="py-1">Status</th>
+                <th className="py-1"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((t) => (
+                <tr key={t.id} className="border-b">
+                  <td className="py-1">{t.name}</td>
+                  <td className="py-1">{t.email}</td>
+                  <td className="py-1 font-mono text-xs">
+                    {t.calcurse_data_dir || t.gcal_calendar_id
+                      ? [t.calcurse_data_dir && `calcurse: ${t.calcurse_data_dir}`, t.gcal_calendar_id && `gcal: ${t.gcal_calendar_id}`]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : "instanzweit"}
+                  </td>
+                  <td className="py-1">{t.active ? "aktiv" : "inaktiv"}</td>
+                  <td className="py-1 text-right">
+                    <button className="mr-2 text-sm underline" onClick={() => startEdit(t)}>
+                      Bearbeiten
+                    </button>
+                    <button className="text-sm underline" onClick={() => void toggleActive(t)}>
+                      {t.active ? "Deaktivieren" : "Aktivieren"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <form onSubmit={save} className="flex flex-col gap-3 rounded-lg border p-4">
+        <h2 className="text-lg font-semibold">{editing ? `Bearbeiten: ${editing.name}` : "Neuer Trainer"}</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1 text-sm">
+            Name
+            <input
+              className="rounded border px-2 py-1"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            E-Mail
+            <input
+              type="email"
+              className="rounded border px-2 py-1"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            calcurse-Datenordner (leer = instanzweit)
+            <input
+              className="rounded border px-2 py-1 font-mono text-xs"
+              value={form.calcurse_data_dir}
+              onChange={(e) => setForm({ ...form, calcurse_data_dir: e.target.value })}
+              placeholder="~/.calcurse-trainer1"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            GCal-Kalender-ID (leer = instanzweit)
+            <input
+              className="rounded border px-2 py-1 font-mono text-xs"
+              value={form.gcal_calendar_id}
+              onChange={(e) => setForm({ ...form, gcal_calendar_id: e.target.value })}
+              placeholder="primary oder Kalender-ID"
+            />
+          </label>
+        </div>
+        <div className="flex gap-2">
+          <button type="submit" className="rounded bg-black px-3 py-2 text-sm text-white">
+            {editing ? "Speichern" : "Anlegen"}
+          </button>
+          {editing && (
+            <button type="button" className="rounded border px-3 py-2 text-sm" onClick={startCreate}>
+              Abbrechen
+            </button>
+          )}
+        </div>
+      </form>
     </section>
   );
 }
