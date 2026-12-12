@@ -21,6 +21,14 @@ class WeeklyWindow(BaseModel):
     end: str = Field(pattern=r"^\d{2}:\d{2}$")
 
 
+class IntakeField(BaseModel):
+    key: str
+    label: str
+    type: str = Field(default="text", pattern="^(text|textarea|select)$")
+    required: bool = False
+    options: list[str] = Field(default_factory=list)
+
+
 class EventTypeIn(BaseModel):
     slug: str
     title: str
@@ -28,6 +36,9 @@ class EventTypeIn(BaseModel):
     duration_minutes: int = 60
     buffer_minutes: int = 0
     weekly_windows: list[WeeklyWindow] = Field(default_factory=list)
+    min_lead_hours: int = Field(default=0, ge=0)
+    max_bookings_per_day: int | None = Field(default=None, ge=1)
+    intake_fields: list[IntakeField] = Field(default_factory=list)
     active: bool = True
 
 
@@ -56,6 +67,9 @@ async def create_event_type(
         duration_minutes=payload.duration_minutes,
         buffer_minutes=payload.buffer_minutes,
         weekly_windows=[w.model_dump() for w in payload.weekly_windows],
+        min_lead_hours=payload.min_lead_hours,
+        max_bookings_per_day=payload.max_bookings_per_day,
+        intake_fields=[f.model_dump() for f in payload.intake_fields],
         active=payload.active,
     )
     session.add(et)
@@ -76,6 +90,8 @@ async def update_event_type(
     for field, value in payload.model_dump(exclude={"slug"}).items():
         if field == "weekly_windows":
             value = [w.model_dump() for w in payload.weekly_windows]
+        elif field == "intake_fields":
+            value = [f.model_dump() for f in payload.intake_fields]
         setattr(et, field, value)
     await session.commit()
     return EventTypeOut(id=et.id, **et.model_dump(exclude={"id", "created_at"}))

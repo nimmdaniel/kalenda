@@ -1,11 +1,12 @@
 """Create and cancel bookings. Creating a booking also creates the Google Calendar event."""
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta, timezone
 from typing import Annotated
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -25,6 +26,8 @@ class BookingCreate(BaseModel):
     guest_name: str
     guest_email: EmailStr
     notes: str = ""
+    tz: str = "Europe/Vienna"  # guest IANA timezone, validated; windows stay in business tz
+    answers: dict[str, str] = Field(default_factory=dict)  # intake answers, keyed by field key
 
 
 class BookingPublic(BaseModel):
@@ -66,19 +69,74 @@ async def create_booking(
     if event_type is None:
         raise HTTPException(status_code=404, detail=f"unknown event type {payload.event_type_slug!r}")
 
+    try:
+        ZoneInfo(payload.tz)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(status_code=422, detail=f"invalid timezone {payload.tz!r}")
+
     start = payload.start
     end = start + timedelta(minutes=event_type.duration_minutes)
     if end <= start:
         raise HTTPException(status_code=422, detail="slot end must be after start")
 
-    # Overlap check against confirmed bookings, then lock the event type row so two
-    # concurrent bookings for the same slot cannot both pass the check.
+    # The slot must fit inside a weekly window of the event type, evaluated in the
+    # business timezone (windows are defined there).
+    business_tz = ZoneInfo(gcal_env.gcal_timezone)
+    local_start = start.astimezone(business_tz)
+    local_end = end.astimezone(business_tz)
+    in_window = any(
+        int(w["day"]) == local_start.weekday()
+        and time.fromisoformat(w["start"]) <= local_start.time()
+        and local_end.time() <= time.fromisoformat(w["end"])
+        for w in event_type.weekly_windows
+    )
+    if not in_window:
+        raise HTTPException(status_code=422, detail="slot is outside the event type's weekly windows")
+
+    # Intake validation (epic #7): required fields must be answered; selects must pick an option.
+    missing: list[str] = []
+    invalid: list[str] = []
+    for f in event_type.intake_fields:
+        value = (payload.answers.get(f["key"]) or "").strip()
+        if f.get("required") and not value:
+            missing.append(f["key"])
+        elif value and f.get("type") == "select" and f.get("options") and value not in f["options"]:
+            invalid.append(f["key"])
+    if missing or invalid:
+        raise HTTPException(
+            status_code=422,
+            detail={"missing_required": missing, "invalid_options": invalid},
+        )
+
+    # Booking rules (epic #6): minimum lead time and per-day cap.
+    earliest = datetime.now(timezone.utc) + timedelta(hours=event_type.min_lead_hours)
+    if start < earliest:
+        raise HTTPException(status_code=422, detail=f"slot is too soon; earliest bookable is {earliest.isoformat()}")
+    if event_type.max_bookings_per_day is not None:
+        day_start = local_start.replace(hour=0, minute=0, second=0, microsecond=0)
+        day_end = day_start + timedelta(days=1)
+        count = (
+            await session.execute(
+                select(Booking).where(
+                    Booking.event_type_id == event_type.id,
+                    Booking.status == "confirmed",
+                    Booking.start >= day_start,
+                    Booking.start < day_end,
+                )
+            )
+        ).scalars().all()
+        if len(count) >= event_type.max_bookings_per_day:
+            raise HTTPException(status_code=409, detail="daily booking limit reached for this event type")
+
+    # Overlap check against confirmed bookings (with buffer), then lock the event type row
+    # so two concurrent bookings for the same slot cannot both pass the check.
+    buffer = timedelta(minutes=event_type.buffer_minutes)
     overlap = (
         await session.execute(
             select(Booking).where(
                 Booking.status == "confirmed",
-                Booking.start < end,
-                Booking.end > start,
+                Booking.start < end + buffer,
+                Booking.end > start - buffer,
             )
         )
     ).scalars().first()
@@ -90,7 +148,7 @@ async def create_booking(
     except Exception:
         raise HTTPException(status_code=502, detail="calendar unavailable")
     for slot in busy:
-        if start < slot.end and slot.start < end:
+        if start - buffer < slot.end and slot.start < end + buffer:
             raise HTTPException(status_code=409, detail="slot overlaps a calendar event")
 
     booking = Booking(
@@ -100,14 +158,20 @@ async def create_booking(
         guest_name=payload.guest_name,
         guest_email=payload.guest_email,
         notes=payload.notes,
+        answers=payload.answers,
     )
     session.add(booking)
     await session.flush()
 
+    description = payload.notes
+    if payload.answers:
+        answers_text = "\n".join(f"{k}: {v}" for k, v in payload.answers.items())
+        description = f"{description}\n\nAngaben:\n{answers_text}".strip()
+
     try:
         booking.gcal_event_id = await cal.create_event(
             summary=f"{event_type.title} — {payload.guest_name}",
-            description=payload.notes,
+            description=description,
             start=start,
             end=end,
             guest_email=payload.guest_email,
@@ -117,6 +181,15 @@ async def create_booking(
         raise HTTPException(status_code=502, detail="could not create calendar event")
 
     await session.commit()
+    await mail.send_booking_mails(
+        guest_name=booking.guest_name,
+        guest_email=booking.guest_email,
+        start_iso=booking.start.isoformat(),
+        end_iso=booking.end.isoformat(),
+        cancel_token=booking.cancel_token,
+        cancelled=False,
+        answers=payload.answers,
+    )
     return _to_public(booking)
 
 
@@ -166,5 +239,6 @@ async def cancel_booking(
         end_iso=booking.end.isoformat(),
         cancel_token=booking.cancel_token,
         cancelled=True,
+        answers=booking.answers,
     )
     return _to_public(booking)

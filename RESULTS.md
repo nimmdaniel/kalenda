@@ -34,3 +34,9 @@ Lokales Ergebnislog, nicht getrackt. Stand: 2026-12-11/12.
 
 - **Mail-Versand** (`apps/api/src/api/mail.py`, via `gog mail send`): Bestätigung an Gast + `BOOKING_NOTIFY_EMAIL` bei Buchung und Storno; Fehler werden geloggt, nie geworfen. Verifiziert: POST bookings → 201, cancel → 200.
 - **Admin-API** `/api/admin/eventtypes` (Bearer `ADMIN_TOKEN`, fail-closed): GET list, POST create, PATCH /{slug}. Verifiziert: ohne Token 401, mit Token 201, neuer Typ auf `/api/booking/eventtypes` sichtbar.
+
+## 2026-12-12 — Epics #5 #6 #7 implementiert
+- #5 Timezone: `tz` Query-Param in /availability (ZoneInfo-validiert, 422) und `tz` im POST /bookings; Slots werden in Gast-TZ zurückgegeben, Fenster bleiben in Business-TZ; Buchung validiert gegen Weekly Windows in Europe/Vienna; Frontend sendet Browser-TZ und rendert mit timeZone.
+- #6 Regeln: Migration 0002 (min_lead_hours, max_bookings_per_day auf event_type); Buffer in availability + Buchungs-Check (beidseitig), Lead-Time 422, Tageslimit 409. Admin-API exponiert die Felder.
+- #7 Intake: intake_fields auf event_type, answers auf booking (Migration 0002); Validierung Pflicht/Select-Optionen -> 422 mit Feldliste; Antworten in calcurse-Description + Mail; Frontend rendert dynamische Felder. Zusaetzlich: Bestaetigungsmail bei Buchung (fehlte bisher).
+- Verifiziert gegen laufende API: bad tz 422, NY-Slots mit -05:00, Buffer 409, Tageslimit 409, Intake 422, 201 mit Antworten, calcurse enthaelt Events.

@@ -27,6 +27,11 @@ class EventType(SQLModel, table=True):
     duration_minutes: int = 60
     buffer_minutes: int = 0
     weekly_windows: list[dict] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # Booking rules (epic #6): earliest bookable lead time and per-day cap.
+    min_lead_hours: int = 0
+    max_bookings_per_day: int | None = None
+    # Intake questions (epic #7): JSON list of {"key","label","type","required","options"}.
+    intake_fields: list[dict] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     active: bool = True
     created_at: datetime = Field(default_factory=_utcnow)
 
@@ -41,6 +46,8 @@ class Booking(SQLModel, table=True):
     guest_name: str
     guest_email: str = Field(index=True)
     notes: str = ""
+    # Answers to the event type's intake fields (epic #7): {"key": "value"}.
+    answers: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     gcal_event_id: str | None = None
     cancel_token: str = Field(default_factory=lambda: secrets.token_urlsafe(24), unique=True, index=True)
     status: str = Field(default="confirmed", index=True)  # confirmed | cancelled

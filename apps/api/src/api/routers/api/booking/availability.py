@@ -1,8 +1,12 @@
-"""Slot computation: weekly windows minus Google Calendar busy times minus existing bookings."""
+"""Slot computation: weekly windows minus calendar busy times minus existing bookings.
 
-from datetime import date, datetime, time, timedelta
+Booking rules (epic #6) applied here: buffer between slots and busy times, and minimum
+lead time before a slot can be booked.
+"""
+
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Annotated
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -37,11 +41,17 @@ async def get_availability(
     slug: str = Query(..., description="Event type slug"),
     start_date: date = Query(default_factory=date.today),
     end_date: date | None = Query(default=None, description="Defaults to start_date + 14 days"),
+    tz: str | None = Query(default=None, description="Guest IANA timezone; slots are returned in this tz"),
 ) -> list[Slot]:
     if end_date is None:
         end_date = start_date + timedelta(days=14)
     if end_date < start_date:
         raise HTTPException(status_code=422, detail="end_date must not be before start_date")
+
+    try:
+        guest_tz = ZoneInfo(tz) if tz else ZoneInfo(gcal_env.gcal_timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(status_code=422, detail=f"invalid timezone {tz!r}")
 
     result = await session.execute(select(EventType).where(EventType.slug == slug, EventType.active.is_(True)))
     event_type = result.scalar_one_or_none()
@@ -67,6 +77,8 @@ async def get_availability(
 
     duration = timedelta(minutes=event_type.duration_minutes)
     step = timedelta(minutes=gcal_env.booking_slot_step_minutes)
+    buffer = timedelta(minutes=event_type.buffer_minutes)
+    earliest = datetime.now(timezone.utc) + timedelta(hours=event_type.min_lead_hours)
     windows_by_day: dict[int, list[tuple[time, time]]] = {}
     for window in event_type.weekly_windows:
         windows_by_day.setdefault(int(window["day"]), []).append(
@@ -81,11 +93,17 @@ async def get_availability(
             window_end_dt = datetime.combine(day, window_end, tzinfo=tz)
             while slot_start + duration <= window_end_dt:
                 slot_end = slot_start + duration
+                slot_start_utc = slot_start.astimezone(utc)
+                slot_end_utc = slot_end.astimezone(utc)
+                if slot_start_utc < earliest:
+                    slot_start += step
+                    continue
                 if not any(
-                    _overlaps(slot_start.astimezone(utc), slot_end.astimezone(utc), b_start, b_end)
+                    _overlaps(slot_start_utc - buffer, slot_end_utc + buffer, b_start, b_end)
                     for b_start, b_end in busy_intervals
                 ):
-                    slots.append(Slot(start=slot_start, end=slot_end))
+                    # Return slots in the guest's timezone; windows stay in the business tz.
+                    slots.append(Slot(start=slot_start.astimezone(guest_tz), end=slot_end.astimezone(guest_tz)))
                 slot_start += step
         day += timedelta(days=1)
     return slots

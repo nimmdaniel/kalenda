@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
@@ -21,6 +21,19 @@ class EventTypePublic(BaseModel):
     description: str
     duration_minutes: int
     buffer_minutes: int
+    intake_fields: list[dict] = []
+
+
+def _to_public(et: EventType) -> EventTypePublic:
+    return EventTypePublic(
+        id=str(et.id),
+        slug=et.slug,
+        title=et.title,
+        description=et.description,
+        duration_minutes=et.duration_minutes,
+        buffer_minutes=et.buffer_minutes,
+        intake_fields=et.intake_fields or [],
+    )
 
 
 @router.get(
@@ -30,14 +43,19 @@ class EventTypePublic(BaseModel):
 )
 async def list_event_types(session: Annotated[AsyncSession, Depends(get_session)]) -> list[EventTypePublic]:
     result = await session.execute(select(EventType).where(EventType.active.is_(True)))
-    return [
-        EventTypePublic(
-            id=str(et.id),
-            slug=et.slug,
-            title=et.title,
-            description=et.description,
-            duration_minutes=et.duration_minutes,
-            buffer_minutes=et.buffer_minutes,
-        )
-        for et in result.scalars()
-    ]
+    return [_to_public(et) for et in result.scalars()]
+
+
+@router.get(
+    "/{slug}",
+    operation_id="get_event_type",
+    summary="One active event type by slug, incl. intake fields",
+)
+async def get_event_type(
+    slug: str, session: Annotated[AsyncSession, Depends(get_session)]
+) -> EventTypePublic:
+    result = await session.execute(select(EventType).where(EventType.slug == slug, EventType.active.is_(True)))
+    et = result.scalar_one_or_none()
+    if et is None:
+        raise HTTPException(status_code=404, detail=f"unknown event type {slug!r}")
+    return _to_public(et)

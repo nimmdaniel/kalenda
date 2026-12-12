@@ -23,14 +23,19 @@ async def _send(to: str, subject: str, body: str) -> None:
         raise RuntimeError(f"gog mail send failed: {err.decode().strip()}")
 
 
-async def send_booking_mails(guest_name: str, guest_email: str, start_iso: str, end_iso: str, cancel_token: str, cancelled: bool = False) -> None:
+async def send_booking_mails(guest_name: str, guest_email: str, start_iso: str, end_iso: str, cancel_token: str, cancelled: bool = False, answers: dict | None = None) -> None:
     """Confirmation to the guest + notification to Daniel. Failures are logged, never raised:
     a mail problem must not break the booking itself."""
     state = "STORNIERT" if cancelled else "BESTAETIGT"
     subject = f"[{state}] Termin: {guest_name} — {start_iso}"
+    answers_block = ""
+    if answers:
+        lines = "\n".join(f"- {k}: {v}" for k, v in answers.items())
+        answers_block = f"\nAngaben des Gasts:\n{lines}\n"
     body = (
         f"Hallo {guest_name},\n\n"
-        f"dein Termin ist {state}: {start_iso} bis {end_iso}.\n\n"
+        f"dein Termin ist {state}: {start_iso} bis {end_iso}.\n"
+        f"{answers_block}\n"
         f"Storno-Link: /api/booking/bookings/{cancel_token}/cancel\n"
     )
     try:

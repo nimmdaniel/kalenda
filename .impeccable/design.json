@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T00:00:00Z",
+  "title": "Design System: kalenda",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Warm Sand Gold", "canonical": "#b8422e", "note": "Direction confirmed (warm sand/gold); final hex to be resolved during implementation. Incumbent accent is ink black #0a0a0a." },
+      "neutral-bg": { "role": "neutral", "displayName": "Pure White", "canonical": "#ffffff" },
+      "neutral-text": { "role": "neutral", "displayName": "Ink", "canonical": "#0a0a0a" },
+      "neutral-border": { "role": "neutral", "displayName": "Light Border Grey", "canonical": "#e5e5e5" },
+      "danger": { "role": "danger", "displayName": "Error Red", "canonical": "#dc2626" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page title (booking page heading)." },
+      "body": { "displayName": "Body", "purpose": "All running text." },
+      "label": { "displayName": "Label", "purpose": "Secondary text, hints, cancel-link note." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "ease-standard", "value": "ease", "purpose": "Default for hover/state transitions; disabled under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Form submit and primary actions. Accent background, white text, flat.",
+      "html": "<button class=\"ds-btn-primary\">Termin fixieren</button>",
+      "css": ".ds-btn-primary { background: #0a0a0a; color: #ffffff; border: none; border-radius: 4px; padding: 8px 16px; font: inherit; cursor: pointer; transition: background 0.15s ease; } .ds-btn-primary:hover { background: #333333; } .ds-btn-primary:disabled { opacity: 0.5; cursor: default; }"
+    },
+    {
+      "name": "Slot Chip",
+      "kind": "chip",
+      "refersTo": "slot-button",
+      "description": "One bookable time slot. Selected state inverts to accent.",
+      "html": "<button class=\"ds-slot\">10:30</button><button class=\"ds-slot ds-slot-selected\">11:00</button>",
+      "css": ".ds-slot { background: #ffffff; color: #0a0a0a; border: 1px solid #e5e5e5; border-radius: 4px; padding: 4px 12px; font: inherit; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; } .ds-slot:hover { border-color: #0a0a0a; } .ds-slot-selected, .ds-slot-selected:hover { background: #0a0a0a; color: #ffffff; border-color: #0a0a0a; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Text, email and textarea fields inside the booking form.",
+      "html": "<input class=\"ds-input\" placeholder=\"Dein Name\" />",
+      "css": ".ds-input { background: #ffffff; color: #0a0a0a; border: 1px solid #e5e5e5; border-radius: 4px; padding: 8px 12px; font: inherit; width: 100%; } .ds-input:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 1px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat container for confirmation state and booking form. Border only, no shadow at rest.",
+      "html": "<div class=\"ds-card\"><h2>Bestätigt ✅</h2><p>Donnerstag, 10:30 Uhr</p></div>",
+      "css": ".ds-card { background: #ffffff; color: #0a0a0a; border: 1px solid #e5e5e5; border-radius: 8px; padding: 24px; }"
+    },
+    {
+      "name": "Error Text",
+      "kind": "custom",
+      "refersTo": "danger",
+      "description": "Plain-text error above the form; never color-only.",
+      "html": "<p class=\"ds-error\">Dieser Termin ist leider nicht mehr verfügbar.</p>",
+      "css": ".ds-error { color: #dc2626; font-size: 1rem; margin: 0; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Desk",
+    "overview": "kalenda ist eine ruhige, aufgeräumte Buchungsfläche: Der Gast soll einen Termin buchen können, ohne abgelenkt zu werden. Vertrauen entsteht durch Klarheit — freie Zeiten auf einen Blick, ein Formular ohne Ballast, eine sofortige Bestätigung. Das System tritt hinter die Buchung zurück. Key Characteristics: maximale Reduktion (eine Spalte, eine Aufgabe pro Zustand), freie Slots als Zeit-Chips statt Kalender-Grid, Deutsch (de-AT), flat by default.",
+    "keyCharacteristics": [
+      "Einspaltig, eine Aufgabe pro Bildschirmzustand",
+      "Freie Slots als ruhige Zeit-Chips pro Tag",
+      "Deutsch (de-AT) in der gesamten UI",
+      "Flat by default, Schatten nur als Zustandsreaktion"
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "Genau eine Akzentfarbe pro Screen, nur auf primären Aktionen und dem ausgewählten Zustand — nie als Dekoration.", "section": "colors" }
+    ],
+    "dos": [
+      "Do die Buchungsseite einspaltig und fokussiert halten",
+      "Do Zeiten und Daten de-AT formatiert anzeigen",
+      "Do Fehler als Klartext melden",
+      "Do genau einen Akzent pro Screen verwenden"
+    ],
+    "donts": [
+      "Don't Schatten als Dekoration im Ruhezustand einsetzen",
+      "Don't mehr als eine Akzentfarbe einführen",
+      "Don't Webfonts laden, die die Ladezeit erhöhen",
+      "Don't den Kalender als dichtes Grid darstellen"
+    ]
+  }
+}

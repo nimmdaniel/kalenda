@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 type Slot = { start: string; end: string };
+type IntakeField = { key: string; label: string; type: "text" | "textarea" | "select"; required: boolean; options?: string[] };
+type EventType = { slug: string; title: string; description: string; duration_minutes: number; intake_fields: IntakeField[] };
 type Booking = {
   id: string;
   start: string;
@@ -24,6 +26,9 @@ function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** Guest timezone sent to the API so slots render in local time. */
+const GUEST_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Vienna";
+
 export const Route = createFileRoute("/b/$slug")({
   component: BookingPage,
 });
@@ -38,12 +43,18 @@ function BookingPage() {
   const [notes, setNotes] = useState("");
   const [booking, setBooking] = useState<Booking | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [eventType, setEventType] = useState<EventType | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
 
   async function load() {
     setError(null);
     try {
       const end = new Date(Date.now() + 14 * 86400e3).toISOString().slice(0, 10);
-      setSlots(await api<Slot[]>(`/availability?slug=${slug}&start_date=${today()}&end_date=${end}`));
+      setSlots(
+        await api<Slot[]>(
+          `/availability?slug=${slug}&start_date=${today()}&end_date=${end}&tz=${encodeURIComponent(GUEST_TZ)}`,
+        ),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -51,6 +62,12 @@ function BookingPage() {
 
   if (!slots && !error) {
     void load();
+  }
+
+  if (!eventType) {
+    void api<EventType>(`/eventtypes/${slug}`)
+      .then(setEventType)
+      .catch(() => setError("Unbekannter Event-Typ"));
   }
 
   async function submit(e: React.FormEvent) {
@@ -68,6 +85,8 @@ function BookingPage() {
           guest_name: guestName,
           guest_email: guestEmail,
           notes,
+          tz: GUEST_TZ,
+          answers,
         }),
       });
       setBooking(created);
@@ -87,13 +106,14 @@ function BookingPage() {
 
   return (
     <main className="mx-auto flex min-h-full max-w-2xl flex-col gap-6 p-8">
-      <h1 className="text-3xl font-semibold">Termin buchen — {slug}</h1>
+      <h1 className="text-3xl font-semibold">{eventType ? `Termin buchen — ${eventType.title}` : `Termin buchen — ${slug}`}</h1>
+      {eventType?.description && <p className="text-sm">{eventType.description}</p>}
 
       {booking ? (
         <div className="rounded-lg border p-6">
           <h2 className="text-xl font-semibold">Bestätigt ✅</h2>
           <p>
-            {new Date(booking.start).toLocaleString("de-AT")} Uhr
+            {new Date(booking.start).toLocaleString("de-AT", { timeZone: GUEST_TZ })} Uhr
           </p>
           <p className="mt-2 text-sm">
             Storno-Link (sicher aufbewahren):{" "}
@@ -117,7 +137,7 @@ function BookingPage() {
                     onClick={() => setSelected(s)}
                     className={`rounded border px-3 py-1 ${selected?.start === s.start ? "bg-black text-white" : ""}`}
                   >
-                    {new Date(s.start).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })}
+                    {new Date(s.start).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit", timeZone: GUEST_TZ })}
                   </button>
                 ))}
               </div>
@@ -127,7 +147,7 @@ function BookingPage() {
           {selected && (
             <form onSubmit={submit} className="flex flex-col gap-3 rounded-lg border p-6">
               <h2 className="text-xl font-semibold">
-                {new Date(selected.start).toLocaleString("de-AT")} Uhr
+                {new Date(selected.start).toLocaleString("de-AT", { timeZone: GUEST_TZ })} Uhr
               </h2>
               <input
                 required
@@ -150,6 +170,40 @@ function BookingPage() {
                 onChange={(e) => setNotes(e.target.value)}
                 className="rounded border px-3 py-2"
               />
+              {(eventType?.intake_fields ?? []).map((f) =>
+                f.type === "textarea" ? (
+                  <textarea
+                    key={f.key}
+                    required={f.required}
+                    placeholder={`${f.label}${f.required ? " *" : ""}`}
+                    value={answers[f.key] ?? ""}
+                    onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
+                    className="rounded border px-3 py-2"
+                  />
+                ) : f.type === "select" ? (
+                  <select
+                    key={f.key}
+                    required={f.required}
+                    value={answers[f.key] ?? ""}
+                    onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
+                    className="rounded border px-3 py-2"
+                  >
+                    <option value="">{f.label}{f.required ? " *" : ""}</option>
+                    {(f.options ?? []).map((o) => (
+                      <option key={o} value={o}>{o}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    key={f.key}
+                    required={f.required}
+                    placeholder={`${f.label}${f.required ? " *" : ""}`}
+                    value={answers[f.key] ?? ""}
+                    onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
+                    className="rounded border px-3 py-2"
+                  />
+                ),
+              )}
               <button
                 disabled={submitting}
                 className="rounded bg-black px-4 py-2 text-white disabled:opacity-50"
