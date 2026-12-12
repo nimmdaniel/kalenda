@@ -9,7 +9,7 @@ from datetime import datetime
 
 from env.gcal import env as cal_env
 
-from . import calcurse_backend, gcal, gog_backend
+from . import calcurse_backend, gog_backend
 
 
 class BusySlot:
@@ -19,11 +19,8 @@ class BusySlot:
 
 
 def _backend():
-    if cal_env.calendar_backend == "gcal":
-        # With a service account file, talk to the API directly; otherwise use the gog CLI
-        # (the user's existing Google login).
-        return gcal if cal_env.gcal_service_account_file else gog_backend
-    return calcurse_backend
+    # "gcal" goes through the gog CLI (the user's existing Google login); "calcurse" is default.
+    return gog_backend if cal_env.calendar_backend == "gcal" else calcurse_backend
 
 
 async def freebusy(time_min: datetime, time_max: datetime) -> list:
