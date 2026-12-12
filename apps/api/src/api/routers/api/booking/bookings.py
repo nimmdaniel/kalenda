@@ -12,6 +12,7 @@ from sqlmodel import select
 
 from db.models.booking import Booking, EventType
 from env.gcal import env as gcal_env
+from env.video import env as video_env
 
 from api import calendar as cal
 from api import mail
@@ -38,6 +39,7 @@ class BookingPublic(BaseModel):
     guest_email: str
     status: str
     cancel_token: str
+    video_url: str | None = None
 
 
 def _to_public(booking: Booking) -> BookingPublic:
@@ -49,6 +51,7 @@ def _to_public(booking: Booking) -> BookingPublic:
         guest_email=booking.guest_email,
         status=booking.status,
         cancel_token=booking.cancel_token,
+        video_url=booking.video_url,
     )
 
 
@@ -168,13 +171,24 @@ async def create_booking(
         answers_text = "\n".join(f"{k}: {v}" for k, v in payload.answers.items())
         description = f"{description}\n\nAngaben:\n{answers_text}".strip()
 
+    # Video (epic #17): provider from env; meet/zoom need the gcal backend, with calcurse a
+    # static link is used instead when one is configured.
+    provider = video_env.video_provider
+    if provider not in ("none", "meet", "zoom", "link"):
+        provider = "none"
+    video_link = event_type.video_link or video_env.default_video_link
+    if provider in ("meet", "zoom") and cal_env.calendar_backend != "gcal":
+        provider = "link" if video_link else "none"
+
     try:
-        booking.gcal_event_id = await cal.create_event(
+        booking.gcal_event_id, booking.video_url = await cal.create_event(
             summary=f"{event_type.title} — {payload.guest_name}",
             description=description,
             start=start,
             end=end,
             guest_email=payload.guest_email,
+            video_provider=provider,
+            video_link=video_link,
         )
     except Exception:
         await session.rollback()
@@ -189,6 +203,7 @@ async def create_booking(
         cancel_token=booking.cancel_token,
         cancelled=False,
         answers=payload.answers,
+        video_url=booking.video_url,
     )
     return _to_public(booking)
 

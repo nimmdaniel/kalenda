@@ -32,8 +32,13 @@ async def freebusy(time_min: datetime, time_max: datetime) -> list:
     return slots
 
 
-async def create_event(summary: str, description: str, start: datetime, end: datetime, guest_email: str) -> str:
-    return await _backend().create_event(summary, description, start, end, guest_email)
+async def create_event(
+    summary: str, description: str, start: datetime, end: datetime, guest_email: str,
+    video_provider: str = "none", video_link: str = "",
+) -> tuple[str, str | None]:
+    """Create the event; returns (event_id, video_url). ``video_url`` is the conference link for
+    meet/zoom (gcal backend) or the static ``video_link`` (provider "link")."""
+    return await _backend().create_event(summary, description, start, end, guest_email, video_provider, video_link)
 
 
 async def delete_event(event_id: str) -> None:

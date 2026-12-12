@@ -39,6 +39,7 @@ class EventTypeIn(BaseModel):
     min_lead_hours: int = Field(default=0, ge=0)
     max_bookings_per_day: int | None = Field(default=None, ge=1)
     intake_fields: list[IntakeField] = Field(default_factory=list)
+    video_link: str = ""
     active: bool = True
 
 
@@ -70,6 +71,7 @@ async def create_event_type(
         min_lead_hours=payload.min_lead_hours,
         max_bookings_per_day=payload.max_bookings_per_day,
         intake_fields=[f.model_dump() for f in payload.intake_fields],
+        video_link=payload.video_link,
         active=payload.active,
     )
     session.add(et)

@@ -64,8 +64,19 @@ async def freebusy(time_min: datetime, time_max: datetime) -> list[BusySlot]:
     return slots
 
 
-async def create_event(summary: str, description: str, start: datetime, end: datetime, guest_email: str) -> str:
-    """Import an appointment into calcurse; returns the UID (booking marker) to delete it later."""
+async def create_event(
+    summary: str, description: str, start: datetime, end: datetime, guest_email: str,
+    video_provider: str = "none", video_link: str = "",
+) -> tuple[str, str | None]:
+    """Import an appointment into calcurse; returns (UID marker, video url).
+
+    calcurse has no conference support, so only a static ``video_link`` (provider "link") is
+    appended to the description; meet/zoom need the gcal backend.
+    """
+    video_url: str | None = None
+    if video_provider == "link" and video_link:
+        description = f"{description}\\nVideo: {video_link}"
+        video_url = video_link
     uid = f"kalenda-{uuid.uuid4()}"
     # Local floating times: calcurse stores them in its own local timezone.
     local = start.replace(tzinfo=None)
@@ -87,7 +98,7 @@ async def create_event(summary: str, description: str, start: datetime, end: dat
         path = f.name
     await _run("-i", path, "-q")
     Path(path).unlink(missing_ok=True)
-    return uid
+    return uid, video_url
 
 
 async def delete_event(event_id: str) -> None:

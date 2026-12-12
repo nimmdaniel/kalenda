@@ -45,3 +45,10 @@ Lokales Ergebnislog, nicht getrackt. Stand: 2026-12-11/12.
 - API: neues `apps/api/src/api/routers/api/admin/bookings.py` — `GET /api/admin/bookings` (Filter status/date_from/date_to/event_type_slug, mit Event-Typ), `POST /{id}/cancel` (teilt Logik mit oeffentlichem Cancel via `cancel_booking_row`), `POST /{id}/no-show` (409 bei storniert). Booking-Status um `no_show` erweitert.
 - Web: neue Route `/admin` (`apps/web/src/routes/admin.tsx`): Token-Login (sessionStorage, 401 cleart), Event-Typen CRUD (Liste/Anlegen/Bearbeiten/Aktivieren), Buchungsliste mit Status-/Datumsfilter + Storno/No-Show. routeTree.gen.ts manuell ergaenzt (Dev-Server generiert hier nicht).
 - Verifiziert: ohne/falschem Token 401; Liste mit Filter; no-show -> no_show, repeat 200, no-show auf cancelled 409; admin-cancel -> cancelled + calcurse-Event geloescht. `tsc --noEmit`: nur pre-existing Fehler in client-config.ts.
+
+## 2026-12-12 — Epic #17 Video-Link implementiert
+- Env `env/video.py`: `VIDEO_PROVIDER` (none|meet|zoom|link, default none) + `DEFAULT_VIDEO_LINK`.
+- Migration 0003: `event_type.video_link`, `booking.video_url`. Admin-API + /admin-Feld dafür.
+- Backends: gog create mit `--with-meet`/`--with-zoom` (gcal), hangoutLink/conferenceData wird als video_url gespeichert; calcurse hängt statischen Link an die Description. meet/zoom mit calcurse-Backend falten auf `link` zurück (sonst none).
+- Mail + BookingPublic enthalten video_url; Bestätigungsseite zeigt den Link.
+- Verifiziert: PATCH video_link ok; calcurse create_event mit link -> video_url gesetzt + Event angelegt/geloescht; Buchung mit provider=none -> 201, video_url null. gog --with-meet/--with-zoom existieren (gcal-Pfad ungetestet, da lokal calcurse aktiv).

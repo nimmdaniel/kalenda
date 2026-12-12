@@ -14,6 +14,7 @@ type EventType = {
   min_lead_hours: number;
   max_bookings_per_day: number | null;
   intake_fields: IntakeField[];
+  video_link: string;
   active: boolean;
 };
 type Booking = {
@@ -174,6 +175,7 @@ const EMPTY_FORM: Omit<EventType, "id"> = {
   min_lead_hours: 0,
   max_bookings_per_day: null,
   intake_fields: [],
+  video_link: "",
   active: true,
 };
 
@@ -354,6 +356,15 @@ function EventTypesAdmin({ token }: { token: string }) {
                 /* keep last valid */
               }
             }}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Video-Link (leer = globaler Provider aus .env)
+          <input
+            className="rounded border px-2 py-1"
+            value={form.video_link}
+            onChange={(e) => setForm({ ...form, video_link: e.target.value })}
+            placeholder="https://meet.google.com/… oder wa.me/…"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">

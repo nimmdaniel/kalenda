@@ -46,7 +46,22 @@ async def freebusy(time_min: datetime, time_max: datetime) -> list[BusySlot]:
     return slots
 
 
-async def create_event(summary: str, description: str, start: datetime, end: datetime, guest_email: str) -> str:
+async def create_event(
+    summary: str, description: str, start: datetime, end: datetime, guest_email: str,
+    video_provider: str = "none", video_link: str = "",
+) -> tuple[str, str | None]:
+    """Create the gcal event; returns (event id, video url).
+
+    ``meet``/``zoom`` attach a conference via ``gog --with-meet``/``--with-zoom``; ``link`` appends
+    the static ``video_link`` to the description.
+    """
+    extra: list[str] = []
+    if video_provider == "meet":
+        extra.append("--with-meet")
+    elif video_provider == "zoom":
+        extra.append("--with-zoom")
+    if video_provider == "link" and video_link:
+        description = f"{description}\n\nVideo: {video_link}"
     out = await _run(
         "create", cal_env.gcal_calendar_id,
         "--summary", summary,
@@ -56,10 +71,21 @@ async def create_event(summary: str, description: str, start: datetime, end: dat
         "--attendees", guest_email,
         "--start-timezone", cal_env.gcal_timezone,
         "--end-timezone", cal_env.gcal_timezone,
+        *extra,
         "-j", "--results-only", "-y",
     )
     event = json.loads(out) if out.strip() else {}
-    return event.get("id", "")
+    video_url: str | None = None
+    if video_provider == "link" and video_link:
+        video_url = video_link
+    elif video_provider in ("meet", "zoom"):
+        video_url = event.get("hangoutLink")
+        if not video_url:
+            for ep in (event.get("conferenceData") or {}).get("entryPoints") or []:
+                if ep.get("entryPointType") == "video":
+                    video_url = ep.get("uri")
+                    break
+    return event.get("id", ""), video_url
 
 
 async def delete_event(event_id: str) -> None:

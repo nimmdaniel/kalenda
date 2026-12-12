@@ -11,6 +11,7 @@ type Booking = {
   guest_name: string;
   status: string;
   cancel_token: string;
+  video_url?: string | null;
 };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -115,6 +116,14 @@ function BookingPage() {
           <p>
             {new Date(booking.start).toLocaleString("de-AT", { timeZone: GUEST_TZ })} Uhr
           </p>
+          {booking.video_url && (
+            <p className="mt-2 text-sm">
+              Video-Call:{" "}
+              <a className="break-all underline" href={booking.video_url}>
+                {booking.video_url}
+              </a>
+            </p>
+          )}
           <p className="mt-2 text-sm">
             Storno-Link (sicher aufbewahren):{" "}
             <code className="break-all">/api/booking/bookings/{booking.cancel_token}</code>
