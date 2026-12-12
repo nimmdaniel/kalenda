@@ -33,3 +33,4 @@ Lokales Ergebnislog, nicht getrackt. Stand: 2026-12-11/12.
 - DB später Supabase statt lokalem Postgres (nur `DATABASE_URL` tauschen).
 
 - **Mail-Versand** (`apps/api/src/api/mail.py`, via `gog mail send`): Bestätigung an Gast + `BOOKING_NOTIFY_EMAIL` bei Buchung und Storno; Fehler werden geloggt, nie geworfen. Verifiziert: POST bookings → 201, cancel → 200.
+- **Admin-API** `/api/admin/eventtypes` (Bearer `ADMIN_TOKEN`, fail-closed): GET list, POST create, PATCH /{slug}. Verifiziert: ohne Token 401, mit Token 201, neuer Typ auf `/api/booking/eventtypes` sichtbar.
