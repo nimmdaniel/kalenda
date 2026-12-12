@@ -52,3 +52,8 @@ Lokales Ergebnislog, nicht getrackt. Stand: 2026-12-11/12.
 - Backends: gog create mit `--with-meet`/`--with-zoom` (gcal), hangoutLink/conferenceData wird als video_url gespeichert; calcurse hängt statischen Link an die Description. meet/zoom mit calcurse-Backend falten auf `link` zurück (sonst none).
 - Mail + BookingPublic enthalten video_url; Bestätigungsseite zeigt den Link.
 - Verifiziert: PATCH video_link ok; calcurse create_event mit link -> video_url gesetzt + Event angelegt/geloescht; Buchung mit provider=none -> 201, video_url null. gog --with-meet/--with-zoom existieren (gcal-Pfad ungetestet, da lokal calcurse aktiv).
+
+## 2026-12-12 — Epic #18 Reminders implementiert
+- Migration 0004: `booking.reminder_sent` JSON-Flag-Map. Env `env/reminders.py`: REMINDERS_ENABLED, REMINDER_OFFSETS_MINUTES (default 1440,60), REMINDER_POLL_SECONDS (900).
+- `api/reminders.py`: asyncio-Scan (kein APScheduler nötig), Fenster [now+offset, now+offset+poll], De-Dup via Flag; Mail via gog (`send_reminder_mail`, inkl. video_url), Fehler geloggt nie geworfen. Start/Stop über Lifespan-Hooks (startup/reminders.py, shutdown/reminders.py vor DB-Dispose).
+- Verifiziert: Buchung +24h -> scan sent=1, Flag gesetzt, zweiter Scan sent=0 (De-Dup), Cleanup via cancel.

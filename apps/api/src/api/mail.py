@@ -46,3 +46,18 @@ async def send_booking_mails(guest_name: str, guest_email: str, start_iso: str, 
             await _send(cal_env.booking_notify_email, subject, body)
     except Exception:
         logger.exception("booking mail failed", extra={"guest": guest_email, "cancelled": cancelled})
+
+
+async def send_reminder_mail(guest_name: str, guest_email: str, start_iso: str, end_iso: str, hours_before: int, video_url: str | None = None) -> None:
+    """Reminder mail to the guest (epic #18). Failures are logged, never raised."""
+    subject = f"[ERINNERUNG] Termin in {hours_before} h: {start_iso}"
+    video_block = f"\nVideo-Call: {video_url}\n" if video_url else ""
+    body = (
+        f"Hallo {guest_name},\n\n"
+        f"dein Termin ist in {hours_before} Stunden: {start_iso} bis {end_iso}.\n"
+        f"{video_block}"
+    )
+    try:
+        await _send(guest_email, subject, body)
+    except Exception:
+        logger.exception("reminder mail failed", extra={"guest": guest_email, "start": start_iso})

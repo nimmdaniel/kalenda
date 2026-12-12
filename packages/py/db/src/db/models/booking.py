@@ -53,6 +53,8 @@ class Booking(SQLModel, table=True):
     gcal_event_id: str | None = None
     # Resolved video-conference URL for this booking (epic #17), e.g. the Meet link.
     video_url: str | None = None
+    # Reminder de-dup (epic #18): {"<offset_minutes>": iso timestamp of when the mail was sent}.
+    reminder_sent: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     cancel_token: str = Field(default_factory=lambda: secrets.token_urlsafe(24), unique=True, index=True)
     status: str = Field(default="confirmed", index=True)  # confirmed | cancelled | no_show
     created_at: datetime = Field(default_factory=_utcnow)
