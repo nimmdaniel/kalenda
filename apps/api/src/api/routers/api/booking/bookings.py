@@ -10,7 +10,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
-from db.models.booking import Booking, EventType
+from db.models.booking import Booking, EventType, WaitlistEntry
 from env.gcal import env as gcal_env
 from env.stripe import env as stripe_env
 from env.video import env as video_env
@@ -240,6 +240,55 @@ async def create_booking(
     return _to_public(booking, checkout_url)
 
 
+class WaitlistCreate(BaseModel):
+    event_type_slug: str
+    guest_email: EmailStr
+    guest_name: str = ""
+    slot_date: str  # YYYY-MM-DD, in the calendar timezone
+
+
+@router.post(
+    "/waitlist",
+    operation_id="join_waitlist",
+    summary="Join the waitlist for an event type on a given day; notified by mail when a slot frees up",
+    status_code=201,
+)
+async def join_waitlist(
+    payload: WaitlistCreate,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> dict:
+    result = await session.execute(
+        select(EventType).where(EventType.slug == payload.event_type_slug, EventType.active.is_(True))
+    )
+    event_type = result.scalar_one_or_none()
+    if event_type is None:
+        raise HTTPException(status_code=404, detail=f"unknown event type {payload.event_type_slug!r}")
+    try:
+        datetime.strptime(payload.slot_date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="slot_date must be YYYY-MM-DD")
+    existing = (
+        await session.execute(
+            select(WaitlistEntry).where(
+                WaitlistEntry.event_type_id == event_type.id,
+                WaitlistEntry.guest_email == payload.guest_email,
+                WaitlistEntry.slot_date == payload.slot_date,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return {"id": str(existing.id), "already_on_list": True}
+    entry = WaitlistEntry(
+        event_type_id=event_type.id,
+        guest_email=payload.guest_email,
+        guest_name=payload.guest_name,
+        slot_date=payload.slot_date,
+    )
+    session.add(entry)
+    await session.commit()
+    return {"id": str(entry.id), "already_on_list": False}
+
+
 @router.get(
     "/{cancel_token}",
     operation_id="get_booking",
@@ -286,6 +335,26 @@ async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
         event_title=event_type.title,
         start=booking.start,
     )
+    # Waitlist (epic #21): notify everyone waiting for this event type on the freed day.
+    business_tz = ZoneInfo(gcal_env.gcal_timezone)
+    slot_date = booking.start.astimezone(business_tz).date().isoformat()
+    waiting = (
+        await session.execute(
+            select(WaitlistEntry).where(
+                WaitlistEntry.event_type_id == event_type.id,
+                WaitlistEntry.slot_date == slot_date,
+            )
+        )
+    ).scalars().all()
+    booking_url = f"{stripe_env.app_base_url}/{event_type.slug}"
+    for entry in waiting:
+        await mail.send_waitlist_mail(
+            guest_email=entry.guest_email,
+            guest_name=entry.guest_name,
+            event_title=event_type.title,
+            slot_date=slot_date,
+            booking_url=booking_url,
+        )
 
 
 @router.post(

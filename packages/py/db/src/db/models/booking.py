@@ -66,6 +66,20 @@ class Booking(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utcnow)
 
 
+class WaitlistEntry(SQLModel, table=True):
+    """Waitlist (epic #21): guests waiting for a slot of an event type on a given day."""
+
+    __tablename__ = "waitlist_entry"
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    event_type_id: uuid.UUID = Field(foreign_key="event_type.id", index=True)
+    guest_email: str = Field(index=True)
+    guest_name: str = ""
+    # Day (YYYY-MM-DD) the guest is waiting for, in the calendar timezone.
+    slot_date: str = Field(index=True)
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
 class Pageview(SQLModel, table=True):
     """Analytics events (epic #20): one row per public availability lookup, for conversion stats."""
 

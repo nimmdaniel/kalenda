@@ -48,6 +48,20 @@ async def send_booking_mails(guest_name: str, guest_email: str, start_iso: str, 
         logger.exception("booking mail failed", extra={"guest": guest_email, "cancelled": cancelled})
 
 
+async def send_waitlist_mail(guest_email: str, guest_name: str, event_title: str, slot_date: str, booking_url: str) -> None:
+    """Notify a waitlisted guest that a slot freed up (epic #21). Logged, never raised."""
+    subject = f"Freier Termin: {event_title} am {slot_date}"
+    body = (
+        f"Hallo {guest_name or guest_email},\n\n"
+        f"ein Termin ({event_title}) am {slot_date} ist soeben freigeworden.\n"
+        f"Schnell sein: {booking_url}\n"
+    )
+    try:
+        await _send(guest_email, subject, body)
+    except Exception:
+        logger.exception("waitlist mail failed", extra={"guest": guest_email})
+
+
 async def send_reminder_mail(guest_name: str, guest_email: str, start_iso: str, end_iso: str, hours_before: int, video_url: str | None = None) -> None:
     """Reminder mail to the guest (epic #18). Failures are logged, never raised."""
     subject = f"[ERINNERUNG] Termin in {hours_before} h: {start_iso}"
