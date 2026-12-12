@@ -13,6 +13,7 @@ from db.models.booking import Booking, EventType
 from env.gcal import env as gcal_env
 
 from api import calendar as cal
+from api import mail
 from ._session import get_session
 
 router = APIRouter()
@@ -158,4 +159,12 @@ async def cancel_booking(
             raise HTTPException(status_code=502, detail="could not delete calendar event")
     booking.status = "cancelled"
     await session.commit()
+    await mail.send_booking_mails(
+        guest_name=booking.guest_name,
+        guest_email=booking.guest_email,
+        start_iso=booking.start.isoformat(),
+        end_iso=booking.end.isoformat(),
+        cancel_token=booking.cancel_token,
+        cancelled=True,
+    )
     return _to_public(booking)

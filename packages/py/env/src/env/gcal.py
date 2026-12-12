@@ -18,6 +18,8 @@ class Env(BaseEnv):
     gcal_calendar_id: str = "primary"
     gcal_timezone: str = "Europe/Vienna"
     booking_slot_step_minutes: int = 30
+    # Where booking notifications are sent in addition to the guest (empty = guest only).
+    booking_notify_email: str = ""
 
 
 env = Env()

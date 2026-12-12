@@ -31,3 +31,5 @@ Lokales Ergebnislog, nicht getrackt. Stand: 2026-12-11/12.
 - Web (TanStack Start) → Firebase Hosting (neben der Business-Landingpage).
 - API → Cloud Run (Mistral-Apps-Dockerfile; coach-api läuft eh schon dort); vorerst lokal + Tailscale-Funnel.
 - DB später Supabase statt lokalem Postgres (nur `DATABASE_URL` tauschen).
+
+- **Mail-Versand** (`apps/api/src/api/mail.py`, via `gog mail send`): Bestätigung an Gast + `BOOKING_NOTIFY_EMAIL` bei Buchung und Storno; Fehler werden geloggt, nie geworfen. Verifiziert: POST bookings → 201, cancel → 200.
