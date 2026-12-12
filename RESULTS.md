@@ -1,0 +1,33 @@
+# RESULTS.md — my-app (kalenda) Worklog
+
+Lokales Ergebnislog, nicht getrackt. Stand: 2026-12-11/12.
+
+## Setup
+- App via `mistral apps init my-app` in `~/.local/dev-kalenda/my-app`: TanStack Start (`apps/web`, :3001) + FastAPI (`apps/api`, :3000, `/api`) + managed Postgres.
+- Dev-Postgres lokal als System-Postgres (`/tmp/pgdata`, Port 5432, trust + Passwort `postgres`), weil der Docker-Pull von timescaledb-ha zu lange brauchte. Migration per `python -m cli migrations` applied.
+
+## Implementiert (Buchungs-API, Calendly-Ersatz)
+- DB-Modelle `event_type` + `booking` (`packages/py/db/src/db/models/booking.py`), Alembic-Migration `0001_booking`.
+- Env `packages/py/env/src/env/gcal.py`: `CALENDAR_BACKEND` (default `calcurse`), `CALCURSE_DATA_DIR`, `GCAL_SERVICE_ACCOUNT_FILE`, `GCAL_CALENDAR_ID`, `GCAL_TIMEZONE`, `BOOKING_SLOT_STEP_MINUTES`; deklariert in `.env.example`.
+- Kalender-Backends:
+  - `apps/api/src/api/calcurse_backend.py` — default. Create via `calcurse -i` (iCal, UID `kalenda-<uuid>`), freebusy via `calcurse -Q --from --to --format-apt "%s|%e|%m"`, Delete via `calcurse -P --filter-pattern <uid>`.
+  - `apps/api/src/api/gcal.py` — optional addon (`CALENDAR_BACKEND=gcal` + Service-Account-JSON); ohne Key Dry-Run. Bei gcal wird calcurse zusätzlich als Busy-Quelle konsultiert.
+  - `apps/api/src/api/calendar.py` — Dispatcher.
+- Router-Gruppe `api/routers/api/booking/` (public, `segment="booking"`):
+  - `GET /api/booking/eventtypes`
+  - `GET /api/booking/availability?slug=&start_date=&end_date=` (Wochenfenster − calcurse/gcal busy − confirmed bookings)
+  - `POST /api/booking/bookings` (409 bei Doppelbuchung, legt Kalender-Event an, `cancel_token`)
+  - `GET /api/booking/bookings/{cancel_token}`, `POST /api/booking/bookings/{cancel_token}/cancel` (löscht Kalender-Event)
+- Deps: `google-auth`, `httpx` via `tools/uv.sh add --package api-app`.
+
+## Verifiziert (curl gegen localhost:3000)
+- Migration applied; `event_type`/`booking` in Postgres.
+- Event-Type `erstgespraech` (30 min, Mo 09–12 / Mi 14–17) angelegt.
+- Buchung 15.12.2026 10:00 → 201, Event in `calcurse -d 12/15/2026` sichtbar, Slot aus Availability entfernt, Doppelbuchung → 409, Storno → 200 + calcurse-Event gelöscht + Slot wieder frei.
+
+- **Buchungsseite** `apps/web/src/routes/b.$slug.tsx` (`/b/<slug>`): lädt Slots aus `/api/booking/availability`, Slot-Klick → Formular → `POST /api/booking/bookings`, Bestätigungsseite mit Cancel-Token. Verifiziert: `GET /b/erstgespraech` → 200, Proxy `/api/*` → :3000 funktioniert (Dev-Server :3001, API :3000, beides laufend).
+
+## Deployment-Plan (beschlossen, noch nicht umgesetzt)
+- Web (TanStack Start) → Firebase Hosting (neben der Business-Landingpage).
+- API → Cloud Run (Mistral-Apps-Dockerfile; coach-api läuft eh schon dort); vorerst lokal + Tailscale-Funnel.
+- DB später Supabase statt lokalem Postgres (nur `DATABASE_URL` tauschen).

@@ -20,6 +20,8 @@ dependencies = [
     # Mirrors the toolkit's `[fastapi]` extra: the CLI installs toolkits without extras.
     "pydantic>=2.14.1",
     "uvicorn[standard]>=0.54",
+    "google-auth>=2.63.4",
+    "httpx>=0.29.0",
 ]
 
 [build-system]
