@@ -79,7 +79,13 @@ services:
         condition: service_healthy
     ports:
       - "8082:80"
+      - "8080:8080" # WebSocket server (websocket.php), exposed for the tailscale funnel
+    volumes:
+      - espocrm-data:/var/www/html/data
+    # Run the WS server next to apache; config (webSocketUrl/Port) lives in data/config.php.
+    command: ["sh", "-c", "php /var/www/html/websocket.php >/dev/null 2>&1 & exec apache2-foreground"]
 
 volumes:
   pgdata:
   espocrm-db:
+  espocrm-data:
