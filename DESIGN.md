@@ -2,8 +2,8 @@
 name: kalenda
 description: Self-hostbares Termin-Buchungssystem — ruhige, klare Buchungsseite für 1:1-Termine
 colors:
-  primary: "#b8422e"
-  primary-hover: "#9a3625"
+  primary: "#B8956C"
+  primary-hover: "#9A7A55"
   neutral-bg: "#ffffff"
   neutral-text: "#0a0a0a"
   neutral-border: "#e5e5e5"
@@ -83,7 +83,7 @@ kalenda ist eine ruhige, aufgeräumte Buchungsfläche: Der Gast soll einen Termi
 Die Palette ist bewusst schlank: ein einzelner Akzent auf neutralem Grund. Die incumbent Implementierung nutzt Schwarz als Akzent; die bestätigte Richtung ist ein **warmes Sand/Gold** als primärer Akzent (exakter Hex-Wert bei Implementierung auflösen — `[to be resolved during implementation]`).
 
 ### Primary
-- **Warm Sand / Gold** (`[hex to be resolved]`): Akzent für Primär-Buttons, ausgewählte Slots, Bestätigungszustand. Darf auf ≤10 % einer Fläche stehen — seine Seltenheit ist der Punkt.
+- **Warm Sand / Gold** (`#B8956C`, Hover `#9A7A55`): Akzent für Primär-Buttons, ausgewählte Slots, Bestätigungszustand. Darf auf ≤10 % einer Fläche stehen — seine Seltenheit ist der Punkt. Aufgelöst 2026-12-13.
 
 ### Neutral
 - **Reines Weiß** (#ffffff): Seiten- und Kartenhintergrund.

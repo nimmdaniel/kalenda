@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./design/tokens.css";
+@import "./design/kit.css";
 
 @layer base {
   html,
@@ -8,6 +10,14 @@
 
   body {
     @apply antialiased;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-bg);
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 35%, white);
+    color: var(--color-ink);
   }
 }
 

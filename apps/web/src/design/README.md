@@ -1,0 +1,38 @@
+# kalenda design kit
+
+**Creative North Star: "The Quiet Desk"** — ruhige Buchungsfläche, eine Aufgabe pro Schritt.
+
+## Jobs map (Gast)
+
+| Job (Gast-Worte) | Screen | Eine Frage | Primäraktion |
+| --- | --- | --- | --- |
+| Welchen Termin brauche ich? | `/` Event-Liste | Welcher Typ passt? | Typ öffnen |
+| Wann passt es mir? | `/b/$slug` Schritt Tag | An welchem Tag? | Tag wählen |
+| Zu welcher Uhrzeit? | `/b/$slug` Schritt Slot | Welche Uhrzeit? | Slot wählen |
+| Wer bin ich für die Buchung? | `/b/$slug` Schritt Formular | Name und E-Mail? | Termin fixieren |
+| Ist der Termin fix? | `/b/$slug` Bestätigung | Was muss ich behalten? | Fertig |
+
+Admin-Jobs gehören nicht in dieses Kit-Release; siehe Epic #70.
+
+## Direction
+
+- Operate-Modus: Scanbarkeit und bekannte Calendly-Struktur (Tag → Slot → Formular → Bestätigung).
+- Einspaltig, de-AT, flat by default.
+- **Eine** Akzentfarbe: warmes Sand/Gold `#B8956C` (Hover `#9A7A55`). YAML-Altstand `#b8422e` ersetzt.
+- Typografie: System-Sans (kein Webfont — DESIGN.md Do/Don't). Display und Body dieselbe Familie, nur Größe/Gewicht unterscheiden.
+- Button-Ecken in der App: 4px (Slot/Controls) bzw. 8px (Karten) — Quiet Desk, nicht 8px-App-Default der ui-design-Owner-Prefs, weil DESIGN.md spezifiziert.
+
+## Theme
+
+Ein Token-Set (hell). Kein Dark-Mode in v1.
+
+## Files
+
+- `tokens.css` — einzige Rohwerte
+- `kit.css` — Primitives nur aus Tokens
+- Screens und Komponenten importieren Tokens/Kit und nutzen Klassen/`kalenda-*`, keine Hex-Literale in JSX
+
+## Departures from method
+
+- Kein zweites Theme (v1).
+- System-Sans statt eigener Display-Face: bewusste Ladezeit-Entscheidung der Buchungsseite (DESIGN.md).
