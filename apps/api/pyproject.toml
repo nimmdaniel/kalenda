@@ -39,3 +39,8 @@ env = { workspace = true }
 [tool.uv.build-backend]
 # The distribution is `api-app`, so the default module path would be `src/api_app`.
 module-name = "api"
+
+[tool.vercel]
+# Vercel's FastAPI detection only looks in default locations (api/index.py, main.py, ...);
+# this app lives at src/api/main.py.
+entrypoint = "src.api.main:app"
