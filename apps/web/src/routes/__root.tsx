@@ -4,6 +4,7 @@ import {
   Scripts,
   createRootRouteWithContext,
 } from "@tanstack/react-router";
+import { Analytics } from "@vercel/analytics/react";
 import type { ReactNode } from "react";
 
 import { DEFAULT_APP_NAME } from "../app-name";
@@ -39,6 +40,7 @@ const RootDocument = ({ children }: { children: ReactNode }) => {
       </head>
       <body>
         {children}
+        <Analytics />
         <Scripts />
       </body>
     </html>
