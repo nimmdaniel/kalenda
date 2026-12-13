@@ -42,13 +42,19 @@ class BookingPublic(BaseModel):
     guest_email: str
     status: str
     cancel_token: str
+    event_type_slug: str = ""
     video_url: str | None = None
     payment_status: str = "none"
     checkout_url: str | None = None  # set for paid bookings: the guest pays via Stripe Checkout
     trainer_name: str | None = None  # epic #22: assigned trainer, if any
 
 
-def _to_public(booking: Booking, checkout_url: str | None = None, trainer_name: str | None = None) -> BookingPublic:
+def _to_public(
+    booking: Booking,
+    checkout_url: str | None = None,
+    trainer_name: str | None = None,
+    event_type_slug: str = "",
+) -> BookingPublic:
     return BookingPublic(
         id=str(booking.id),
         start=booking.start,
@@ -57,11 +63,19 @@ def _to_public(booking: Booking, checkout_url: str | None = None, trainer_name: 
         guest_email=booking.guest_email,
         status=booking.status,
         cancel_token=booking.cancel_token,
+        event_type_slug=event_type_slug,
         video_url=booking.video_url,
         payment_status=booking.payment_status,
         checkout_url=checkout_url,
         trainer_name=trainer_name,
     )
+
+
+async def _event_type_slug(session: AsyncSession, booking: Booking) -> str:
+    et = (
+        await session.execute(select(EventType).where(EventType.id == booking.event_type_id))
+    ).scalar_one_or_none()
+    return et.slug if et else ""
 
 
 async def _trainer_name(session: AsyncSession, booking: Booking) -> str | None:
@@ -261,7 +275,12 @@ async def create_booking(
     )
     # Live availability feed: wake subscribers of this event type so slots refresh.
     await booking_ws.publish_availability(event_type.slug)
-    return _to_public(booking, checkout_url, trainer.name if trainer else None)
+    return _to_public(
+        booking,
+        checkout_url,
+        trainer.name if trainer else None,
+        event_type.slug,
+    )
 
 
 class WaitlistCreate(BaseModel):
@@ -326,7 +345,11 @@ async def get_booking(
     booking = result.scalar_one_or_none()
     if booking is None:
         raise HTTPException(status_code=404, detail="booking not found")
-    return _to_public(booking, trainer_name=await _trainer_name(session, booking))
+    return _to_public(
+        booking,
+        trainer_name=await _trainer_name(session, booking),
+        event_type_slug=await _event_type_slug(session, booking),
+    )
 
 
 async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
@@ -398,8 +421,17 @@ async def cancel_booking(
     booking = result.scalar_one_or_none()
     if booking is None:
         raise HTTPException(status_code=404, detail="booking not found")
+    slug = await _event_type_slug(session, booking)
     if booking.status == "cancelled":
-        return _to_public(booking, trainer_name=await _trainer_name(session, booking))
+        return _to_public(
+            booking,
+            trainer_name=await _trainer_name(session, booking),
+            event_type_slug=slug,
+        )
 
     await cancel_booking_row(booking, session)
-    return _to_public(booking, trainer_name=await _trainer_name(session, booking))
+    return _to_public(
+        booking,
+        trainer_name=await _trainer_name(session, booking),
+        event_type_slug=slug,
+    )

@@ -149,6 +149,16 @@
   box-shadow: var(--shadow-hover);
 }
 
+.kalenda-btn-danger {
+  background: var(--color-bg);
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.kalenda-btn-danger:hover:not(:disabled) {
+  background: var(--color-danger-wash);
+}
+
 .kalenda-slot {
   display: inline-flex;
   align-items: center;

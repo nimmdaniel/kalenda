@@ -1,10 +1,12 @@
 import { env } from "../env";
 
 import {
+  cancelFixtureBooking,
   fixtureBooking,
   fixtureEventType,
   fixtureEventTypes,
   fixtureSlots,
+  getFixtureBooking,
 } from "./fixtures";
 import type {
   Booking,
@@ -13,6 +15,7 @@ import type {
   EventTypePublic,
   Slot,
 } from "./types";
+import { BookingApiError } from "./types";
 
 type Result<T> = { data: T; source: BookingSource };
 
@@ -24,7 +27,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${apiBase()}/api/booking${path}`, init);
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { detail?: string };
-    throw new Error(body.detail ?? `Anfrage fehlgeschlagen (${res.status})`);
+    throw new BookingApiError(
+      res.status,
+      body.detail ?? `Anfrage fehlgeschlagen (${res.status})`,
+    );
   }
   return res.json() as Promise<T>;
 }
@@ -78,6 +84,35 @@ export async function createBooking(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
+  });
+  return { data, source: "api" };
+}
+
+export async function getBookingByToken(token: string): Promise<Result<Booking>> {
+  try {
+    const data = await apiFetch<Booking>(`/bookings/${encodeURIComponent(token)}`);
+    return { data, source: "api" };
+  } catch (err) {
+    const fixture = getFixtureBooking(token);
+    if (fixture) return { data: fixture, source: "fixture" };
+    if (err instanceof BookingApiError && err.status === 404) {
+      throw new Error("Dieser Link ist ungültig oder abgelaufen.");
+    }
+    throw err instanceof Error ? err : new Error(String(err));
+  }
+}
+
+export async function cancelBookingByToken(
+  token: string,
+  preferFixture: boolean,
+): Promise<Result<Booking>> {
+  if (preferFixture) {
+    const data = cancelFixtureBooking(token);
+    if (!data) throw new Error("Dieser Link ist ungültig oder abgelaufen.");
+    return { data, source: "fixture" };
+  }
+  const data = await apiFetch<Booking>(`/bookings/${encodeURIComponent(token)}/cancel`, {
+    method: "POST",
   });
   return { data, source: "api" };
 }

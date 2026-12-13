@@ -10,7 +10,8 @@
 | Wann passt es mir? | `/b/$slug` Schritt Tag | An welchem Tag? | Tag wählen |
 | Zu welcher Uhrzeit? | `/b/$slug` Schritt Slot | Welche Uhrzeit? | Slot wählen |
 | Wer bin ich für die Buchung? | `/b/$slug` Schritt Formular | Name und E-Mail? | Termin fixieren |
-| Ist der Termin fix? | `/b/$slug` Bestätigung | Was muss ich behalten? | Fertig |
+| Ist der Termin fix? | `/b/$slug` Bestätigung | Was muss ich behalten? | Termin verwalten |
+| Ich muss verschieben oder absagen | `/t/$token` | Umbuchen oder stornieren? | Umbuchen / Stornieren |
 
 Admin-Jobs gehören nicht in dieses Kit-Release; siehe Epic #70.
 

@@ -4,6 +4,7 @@ import asyncio
 import logging
 
 from env.gcal import env as cal_env
+from env.stripe import env as stripe_env
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +41,7 @@ async def send_booking_mails(guest_name: str, guest_email: str, start_iso: str, 
         f"{trainer_block}"
         f"{answers_block}"
         f"{video_block}"
-        f"Storno-Link: /api/booking/bookings/{cancel_token}/cancel\n"
+        f"Termin ändern oder stornieren: {stripe_env.app_base_url.rstrip('/')}/t/{cancel_token}\n"
     )
     try:
         await _send(guest_email, subject, body)

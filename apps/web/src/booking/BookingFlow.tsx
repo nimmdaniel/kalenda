@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { createBooking, getAvailability, getEventType } from "./data";
@@ -346,8 +347,10 @@ function Confirmation({
           </p>
         ) : null}
         <p className="kalenda-muted">
-          Storno-Token (sicher aufbewahren):{" "}
-          <span className="kalenda-token">{booking.cancel_token}</span>
+          Link zum Ändern oder Stornieren:{" "}
+          <Link to="/t/$token" params={{ token: booking.cancel_token }}>
+            Termin verwalten
+          </Link>
         </p>
         {source === "fixture" ? (
           <p className="kalenda-muted">Demo-Buchung — nicht im echten Kalender gespeichert.</p>

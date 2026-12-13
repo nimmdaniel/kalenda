@@ -36,6 +36,11 @@ const DEMO: EventTypePublic[] = [
   },
 ];
 
+/** Always-available manage-page demo token (no prior booking in this tab). */
+export const FIXTURE_MANAGE_TOKEN = "cancel-demo";
+
+const fixtureBookings = new Map<string, Booking>();
+
 function atLocal(dayOffset: number, hour: number, minute = 0): Date {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -74,11 +79,32 @@ export function fixtureSlots(slug: string): Slot[] {
   return out;
 }
 
+function seedManageDemo(): Booking {
+  const existing = fixtureBookings.get(FIXTURE_MANAGE_TOKEN);
+  if (existing) return existing;
+  const start = atLocal(3, 10);
+  const booking: Booking = {
+    id: "demo-manage",
+    start: start.toISOString(),
+    end: new Date(start.getTime() + 30 * 60_000).toISOString(),
+    guest_name: "Alex Gast",
+    guest_email: "alex@example.com",
+    status: "confirmed",
+    cancel_token: FIXTURE_MANAGE_TOKEN,
+    event_type_slug: "erstgespraech",
+    video_url: null,
+    payment_status: "none",
+    checkout_url: null,
+  };
+  fixtureBookings.set(FIXTURE_MANAGE_TOKEN, booking);
+  return booking;
+}
+
 export function fixtureBooking(input: CreateBookingInput, durationMinutes: number): Booking {
   const start = new Date(input.start);
   const end = new Date(start.getTime() + durationMinutes * 60_000);
   const id = `demo-${crypto.randomUUID().slice(0, 8)}`;
-  return {
+  const booking: Booking = {
     id,
     start: start.toISOString(),
     end: end.toISOString(),
@@ -86,8 +112,24 @@ export function fixtureBooking(input: CreateBookingInput, durationMinutes: numbe
     guest_email: input.guest_email,
     status: "confirmed",
     cancel_token: `cancel-${id}`,
+    event_type_slug: input.event_type_slug,
     video_url: null,
     payment_status: input.event_type_slug === "training-60" ? "pending" : undefined,
     checkout_url: null,
   };
+  fixtureBookings.set(booking.cancel_token, booking);
+  return booking;
+}
+
+export function getFixtureBooking(token: string): Booking | null {
+  if (token === FIXTURE_MANAGE_TOKEN) return seedManageDemo();
+  return fixtureBookings.get(token) ?? null;
+}
+
+export function cancelFixtureBooking(token: string): Booking | null {
+  const current = getFixtureBooking(token);
+  if (!current) return null;
+  const next: Booking = { ...current, status: "cancelled" };
+  fixtureBookings.set(token, next);
+  return next;
 }

@@ -29,10 +29,20 @@ export type Booking = {
   guest_email: string;
   status: string;
   cancel_token: string;
+  event_type_slug?: string;
   video_url?: string | null;
   payment_status?: string;
   checkout_url?: string | null;
 };
+
+export class BookingApiError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+    this.name = "BookingApiError";
+  }
+}
 
 export type CreateBookingInput = {
   event_type_slug: string;
