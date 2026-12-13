@@ -1,5 +1,5 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Slot = { start: string; end: string };
 type IntakeField = { key: string; label: string; type: "text" | "textarea" | "select"; required: boolean; options?: string[] };
@@ -63,6 +63,21 @@ function BookingPage() {
       setError(e instanceof Error ? e.message : String(e));
     }
   }
+
+  // Live slots over WebSocket; REST load stays as fallback and after failed bookings.
+  useEffect(() => {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const ws = new WebSocket(
+      `${proto}://${location.host}/api/booking/ws/availability?slug=${slug}&tz=${encodeURIComponent(GUEST_TZ)}`,
+    );
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data) as { slots?: Slot[]; error?: string };
+      if (msg.slots) setSlots(msg.slots);
+      else if (msg.error) setError(msg.error);
+    };
+    ws.onerror = () => void load();
+    return () => ws.close();
+  }, [slug]);
 
   if (!slots && !error) {
     void load();

@@ -18,6 +18,7 @@ from env.video import env as video_env
 
 from api import calendar as cal
 from api import espocrm, mail, payments, roundrobin
+from . import ws as booking_ws
 from ._session import get_session
 
 router = APIRouter()
@@ -258,6 +259,8 @@ async def create_booking(
         price_cents=event_type.price_cents if booking.payment_status == "paid" else None,
         notes=description,
     )
+    # Live availability feed: wake subscribers of this event type so slots refresh.
+    await booking_ws.publish_availability(event_type.slug)
     return _to_public(booking, checkout_url, trainer.name if trainer else None)
 
 

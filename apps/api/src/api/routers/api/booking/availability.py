@@ -64,20 +64,41 @@ async def get_availability(
     # Analytics (epic #20): count each availability lookup for the conversion rate.
     session.add(Pageview(kind="availability_view", event_type_id=event_type.id))
 
-    # Epic #22: optionally restrict to a single trainer (their calendar + their bookings only).
-    trainer = None
-    if trainer_id:
-        try:
-            tid = uuid.UUID(trainer_id)
-        except ValueError:
-            raise HTTPException(status_code=422, detail=f"invalid trainer_id {trainer_id!r}")
-        trainer = (await session.execute(select(Trainer).where(Trainer.id == tid, Trainer.active.is_(True)))).scalar_one_or_none()
-        if trainer is None:
-            raise HTTPException(status_code=404, detail=f"unknown trainer {trainer_id!r}")
-        assigned = [str(t) for t in (event_type.assigned_trainer_ids or [])]
-        if assigned and str(trainer.id) not in assigned:
-            raise HTTPException(status_code=422, detail="trainer is not eligible for this event type")
+    trainer = await _resolve_trainer(session, event_type, trainer_id)
 
+    slots = await compute_slots(session, event_type, start_date, end_date, guest_tz, trainer)
+    await session.commit()
+    return slots
+
+
+async def _resolve_trainer(
+    session: AsyncSession, event_type: EventType, trainer_id: str | None
+) -> Trainer | None:
+    """Epic #22: optionally restrict to a single trainer (their calendar + their bookings only)."""
+    if not trainer_id:
+        return None
+    try:
+        tid = uuid.UUID(trainer_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail=f"invalid trainer_id {trainer_id!r}")
+    trainer = (await session.execute(select(Trainer).where(Trainer.id == tid, Trainer.active.is_(True)))).scalar_one_or_none()
+    if trainer is None:
+        raise HTTPException(status_code=404, detail=f"unknown trainer {trainer_id!r}")
+    assigned = [str(t) for t in (event_type.assigned_trainer_ids or [])]
+    if assigned and str(trainer.id) not in assigned:
+        raise HTTPException(status_code=422, detail="trainer is not eligible for this event type")
+    return trainer
+
+
+async def compute_slots(
+    session: AsyncSession,
+    event_type: EventType,
+    start_date: date,
+    end_date: date,
+    guest_tz: ZoneInfo,
+    trainer: Trainer | None,
+) -> list[Slot]:
+    """Free bookable slots between start_date and end_date, in the guest's timezone."""
     tz = ZoneInfo(gcal_env.gcal_timezone)
     utc = ZoneInfo("UTC")
     day_start = datetime.combine(start_date, time.min, tzinfo=tz).astimezone(utc)
@@ -127,5 +148,4 @@ async def get_availability(
                     slots.append(Slot(start=slot_start.astimezone(guest_tz), end=slot_end.astimezone(guest_tz)))
                 slot_start += step
         day += timedelta(days=1)
-    await session.commit()
     return slots
