@@ -8,12 +8,18 @@ from env._base import BaseEnv
 
 def _to_async_url(url: str) -> str:
     if url.startswith("postgresql+asyncpg://"):
+        url = url[len("postgresql+asyncpg://") :]
+    elif url.startswith("postgresql://"):
+        url = url[len("postgresql://") :]
+    elif url.startswith("postgres://"):
+        url = url[len("postgres://") :]
+    else:
         return url
-    if url.startswith("postgresql://"):
-        return "postgresql+asyncpg://" + url[len("postgresql://") :]
-    if url.startswith("postgres://"):
-        return "postgresql+asyncpg://" + url[len("postgres://") :]
-    return url
+    # Managed Postgres URLs (Neon/Vercel) carry libpq-only query params that asyncpg rejects.
+    base, _, query = url.partition("?")
+    params = [p for p in query.split("&") if p and not p.startswith("channel_binding=")]
+    params = ["ssl=require" if p.startswith("sslmode=") else p for p in params]
+    return "postgresql+asyncpg://" + base + ("?" + "&".join(params) if params else "")
 
 
 class Env(BaseEnv):
