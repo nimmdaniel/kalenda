@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { env } from "../env";
+
 type EventTypePublic = {
   slug: string;
   title: string;
@@ -10,7 +12,7 @@ type EventTypePublic = {
 };
 
 async function api<T>(path: string): Promise<T> {
-  const res = await fetch(`/api/booking${path}`);
+  const res = await fetch(`${env.VITE_API_URL.replace(/\/+$/u, "")}/api/booking${path}`);
   if (!res.ok) throw new Error(`Request failed (${res.status})`);
   return res.json() as Promise<T>;
 }

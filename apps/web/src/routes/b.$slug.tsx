@@ -1,6 +1,8 @@
 import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { env } from "../env";
+
 type Slot = { start: string; end: string };
 type IntakeField = { key: string; label: string; type: "text" | "textarea" | "select"; required: boolean; options?: string[] };
 type EventType = { slug: string; title: string; description: string; duration_minutes: number; intake_fields: IntakeField[]; price_cents?: number | null };
@@ -17,7 +19,7 @@ type Booking = {
 };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/booking${path}`, init);
+  const res = await fetch(`${env.VITE_API_URL.replace(/\/+$/u, "")}/api/booking${path}`, init);
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { detail?: string };
     throw new Error(body.detail ?? `Request failed (${res.status})`);
@@ -66,9 +68,12 @@ function BookingPage() {
 
   // Live slots over WebSocket; REST load stays as fallback and after failed bookings.
   useEffect(() => {
-    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const base = env.VITE_API_URL.replace(/\/+$/u, "");
+    const wsBase = base
+      ? base.replace(/^http/i, "ws")
+      : `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
     const ws = new WebSocket(
-      `${proto}://${location.host}/api/booking/ws/availability?slug=${slug}&tz=${encodeURIComponent(GUEST_TZ)}`,
+      `${wsBase}/api/booking/ws/availability?slug=${slug}&tz=${encodeURIComponent(GUEST_TZ)}`,
     );
     ws.onmessage = (ev) => {
       const msg = JSON.parse(ev.data) as { slots?: Slot[]; error?: string };
