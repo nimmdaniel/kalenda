@@ -22,6 +22,18 @@
   --color-status-active-bg: #f0fdf4;
   --color-nav-active-bg: #f7f3ee;
 
+  /* shadcn/ui semantic tokens (Epic 15.1) — host accent overrides --color-primary only */
+  --background: var(--color-background);
+  --foreground: var(--color-foreground);
+  --primary: var(--color-primary);
+  --primary-foreground: var(--color-primary-foreground);
+  --muted: var(--color-muted);
+  --muted-foreground: var(--color-muted-foreground);
+  --border: var(--color-border);
+  --ring: var(--color-primary);
+  --destructive: var(--color-danger);
+  --radius: var(--radius-md);
+
   /* Legacy aliases (kit + existing screens) */
   --color-bg: var(--color-background);
   --color-ink: var(--color-foreground);

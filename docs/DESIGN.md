@@ -15,6 +15,8 @@ Ziel: ruhige, aufgeräumte Fläche; eine Aufgabe pro Zustand; mobile-first; **fl
 | Radius | Controls `--radius-sm` 4px, Cards `--radius-md` 8px |
 | Admin | `--admin-card-gap` 0.75rem, `--admin-page-padding` 1.5rem |
 | Legacy | `--color-accent` = `--color-primary` (bestehendes Kit) |
+| shadcn | `--background`, `--foreground`, `--primary`, … in `tokens.css`; Tailwind via `@theme` in `index.css` |
+| Kontrast AA | Fließtext `#0A0A0A` auf Weiß; Muted `#737373` auf Weiß ≥4.5:1; Primär-Button weiß auf Sand nur ≥16px/600 |
 | Dark | Nur `data-theme="dark"` — **kein** OS-Auto-Dark |
 | Powered by | Klein unten; Toggle `showPoweredBy` (Epic 6) |
 
