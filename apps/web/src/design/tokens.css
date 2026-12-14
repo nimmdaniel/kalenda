@@ -1,14 +1,14 @@
 /**
- * kalenda design tokens — Quiet Desk.
+ * kalenda design tokens — Quiet Desk / Calendly-light.
  * Only this file may hold raw colour / type / space values.
  *
- * Two colour sets: light (default) and dark. Auto via prefers-color-scheme when
- * no data-theme is set; explicit :root[data-theme=…] wins. Both dark blocks must
- * stay identical (ui-design theme rule).
+ * Light is the product default (no OS auto-dark). Dark only when
+ * `data-theme="dark"` is set (e.g. embed ?theme=dark). Tailwind `dark:`
+ * is wired to the same attribute in index.css.
  */
 
 :root {
-  /* Colour — light (Calendly-aligned contrast; accent overridden by Epic-6 branding) */
+  /* Colour — light */
   --color-bg: #ffffff;
   --color-ink: #0f172a;
   --color-ink-muted: #475569;
@@ -60,7 +60,7 @@
   --duration-med: 200ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Elevation — soft card rest + hover (public surfaces) */
+  /* Elevation */
   --shadow-card: 0 1px 2px rgb(15 23 42 / 4%), 0 1px 3px rgb(15 23 42 / 6%);
   --shadow-hover: 0 2px 8px rgb(15 23 42 / 8%);
 
@@ -73,7 +73,7 @@
   color-scheme: light;
 }
 
-/* Dark — explicit pin */
+/* Dark — only when explicitly pinned (embed theme=dark, host toggle later) */
 :root[data-theme="dark"] {
   --color-bg: #121212;
   --color-ink: #f8fafc;
@@ -93,29 +93,7 @@
   color-scheme: dark;
 }
 
-/* Dark — follow the OS when no data-theme cookie/attribute */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --color-bg: #121212;
-    --color-ink: #f8fafc;
-    --color-ink-muted: #94a3b8;
-    --color-border: #2a2a2a;
-    --color-accent: #c4a574;
-    --color-accent-hover: #d4b584;
-    --color-accent-ink: #121212;
-    --color-danger: #f87171;
-    --color-danger-wash: #3f1d1d;
-    --color-success: #4ade80;
-    --color-success-wash: #14532d;
-    --color-surface-muted: #1a1a1a;
-    --color-selection-wash: color-mix(in srgb, var(--color-accent) 40%, black);
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 35%);
-    --shadow-hover: 0 2px 8px rgb(0 0 0 / 45%);
-    color-scheme: dark;
-  }
-}
-
-/* Light — explicit pin (overrides OS dark) */
+/* Explicit light pin (same values as :root — wins over stray dark hints) */
 :root[data-theme="light"] {
   --color-bg: #ffffff;
   --color-ink: #0f172a;

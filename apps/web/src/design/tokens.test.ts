@@ -44,7 +44,6 @@ function extractBlock(marker: string): string {
 
 describe("tokens theme sets", () => {
   test("light root declares every colour token", () => {
-    // First :root { … } is the light default (before data-theme blocks).
     const rootStart = css.indexOf(":root {");
     const open = css.indexOf("{", rootStart);
     let depth = 0;
@@ -63,16 +62,24 @@ describe("tokens theme sets", () => {
     for (const name of COLOR_NAMES) {
       expect(light.has(name)).toBe(true);
     }
+    expect(light.get("color-scheme") ?? light.get("--unused")).toBeDefined();
   });
 
-  test("explicit dark and prefers-color-scheme dark declare the same colour names and values", () => {
+  test("no prefers-color-scheme auto-dark (light is product default)", () => {
+    expect(css).not.toContain("prefers-color-scheme");
+  });
+
+  test("explicit dark pin declares every colour token", () => {
     const pinned = declarationsIn(extractBlock(':root[data-theme="dark"]'));
-    const auto = declarationsIn(extractBlock(":root:not([data-theme])"));
     for (const name of COLOR_NAMES) {
       expect(pinned.has(name)).toBe(true);
-      expect(auto.has(name)).toBe(true);
-      expect(auto.get(name)).toBe(pinned.get(name));
     }
-    expect(pinned.get("color-scheme") ?? pinned.has("--unused")).toBeDefined();
+    expect(pinned.get("--color-bg")).toBe("#121212");
+  });
+
+  test("explicit light pin matches light canvas", () => {
+    const lightPin = declarationsIn(extractBlock(':root[data-theme="light"]'));
+    expect(lightPin.get("--color-bg")).toBe("#ffffff");
+    expect(lightPin.get("--color-ink")).toBe("#0f172a");
   });
 });

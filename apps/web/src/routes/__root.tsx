@@ -38,7 +38,7 @@ const RootDocument = ({ children }: { children: ReactNode }) => {
   const { lang, dir } = useRootTexts();
 
   return (
-    <html lang={lang} dir={dir} suppressHydrationWarning>
+    <html lang={lang} dir={dir} data-theme="light" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

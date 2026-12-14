@@ -1,8 +1,24 @@
 @import "tailwindcss";
+
+/*
+ * Tailwind’s default `dark:` follows prefers-color-scheme and turns the UI black
+ * on dark OS. Kalenda is light-first (Calendly); dark only with data-theme="dark".
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @import "./design/tokens.css";
 @import "./design/kit.css";
 
 @layer base {
+  html {
+    color-scheme: light;
+    background-color: var(--color-bg);
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
   html,
   body {
     @apply h-full;
@@ -12,7 +28,7 @@
     @apply antialiased;
     font-family: var(--font-sans);
     color: var(--color-ink);
-    background: var(--color-bg);
+    background-color: var(--color-bg);
   }
 
   ::selection {
