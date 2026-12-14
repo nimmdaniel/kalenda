@@ -6,7 +6,7 @@ export const Route = createFileRoute("/app/settings/")({
 
 function SettingsIndex() {
   return (
-    <div className="kalenda-stack">
+    <div className="kalenda-card-list">
       <div className="kalenda-panel kalenda-stack-sm">
         <h2 className="kalenda-title">Profil</h2>
         <p className="kalenda-muted">Name und E-Mail der Session bearbeiten.</p>
@@ -30,7 +30,7 @@ function SettingsIndex() {
           Google, Outlook oder CalDAV/Nextcloud verbinden — Belegung blockiert Doppelbuchungen
           (Mock/Stub bis echte Sync-API).
         </p>
-        <Link to="/app/settings/calendars" className="kalenda-btn kalenda-btn-primary">
+        <Link to="/app/settings/calendars" className="kalenda-btn kalenda-btn-ghost">
           Kalender verwalten
         </Link>
       </div>
@@ -40,7 +40,7 @@ function SettingsIndex() {
           Multi-User Light: Admins laden Hosts ein — getrennte Event Types und Buchungen, ohne
           Seat-Preise.
         </p>
-        <Link to="/app/team" className="kalenda-btn kalenda-btn-primary">
+        <Link to="/app/team" className="kalenda-btn kalenda-btn-ghost">
           Team öffnen
         </Link>
       </div>
@@ -51,7 +51,7 @@ function SettingsIndex() {
           Confirmation, Reminder (24h/1h), Cancellation — Templates mit Variablen und Preview
           (Mock-Versand).
         </p>
-        <Link to="/app/settings/notifications" className="kalenda-btn kalenda-btn-primary">
+        <Link to="/app/settings/notifications" className="kalenda-btn kalenda-btn-ghost">
           Notifications öffnen
         </Link>
       </div>
@@ -59,8 +59,11 @@ function SettingsIndex() {
         <h2 className="kalenda-title">Sicherheit</h2>
 
         <p className="kalenda-muted">
-          Passwort ändern und 2FA — bewusst leer bis echte Auth-API.
+          Passwort ändern und 2FA — bewusst leer bis echte Auth-API. Name und E-Mail liegen im Profil.
         </p>
+        <Link to="/app/settings/profile" className="kalenda-btn kalenda-btn-ghost">
+          Zum Profil
+        </Link>
       </div>
     </div>
   );

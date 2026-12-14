@@ -72,7 +72,7 @@ export function ConnectionsPage() {
 
   return (
     <div className="kalenda-stack">
-      <header className="kalenda-row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem" }}>
+      <header className="kalenda-row kalenda-spread">
         <div className="kalenda-stack-sm">
           <h2 className="kalenda-title">Calendar Connections</h2>
           <p className="kalenda-muted">
@@ -80,13 +80,15 @@ export function ConnectionsPage() {
             Passwörter werden nicht gespeichert. Pro Host getrennt (Multi-User Light).
           </p>
         </div>
-        <button
-          type="button"
-          className="kalenda-btn kalenda-btn-primary"
-          onClick={() => setModalOpen(true)}
-        >
-          + Add Calendar
-        </button>
+        {list.length > 0 ? (
+          <button
+            type="button"
+            className="kalenda-btn kalenda-btn-primary"
+            onClick={() => setModalOpen(true)}
+          >
+            Kalender hinzufügen
+          </button>
+        ) : null}
       </header>
 
       {user ? <ScopeFilter role={user.role} mode={scope} onChange={setScope} /> : null}
@@ -110,17 +112,14 @@ export function ConnectionsPage() {
             className="kalenda-btn kalenda-btn-primary"
             onClick={() => setModalOpen(true)}
           >
-            + Add Calendar
+            Kalender hinzufügen
           </button>
         </div>
       ) : (
-        <ul className="kalenda-stack" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        <ul className="kalenda-card-list">
           {list.map((c) => (
             <li key={c.id} className="kalenda-panel kalenda-stack">
-              <div
-                className="kalenda-row"
-                style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}
-              >
+              <div className="kalenda-row kalenda-spread">
                 <div className="kalenda-stack-sm">
                   <h3 className="kalenda-title">{c.name}</h3>
                   <p className="kalenda-muted">
@@ -160,7 +159,7 @@ export function ConnectionsPage() {
                 </p>
               ) : null}
 
-              <label className="kalenda-row" style={{ gap: "0.75rem", alignItems: "flex-start" }}>
+              <label className="kalenda-check">
                 <input
                   type="checkbox"
                   checked={c.useForConflictCheck}
@@ -179,12 +178,12 @@ export function ConnectionsPage() {
               </label>
 
               {c.availableCalendars.length > 1 ? (
-                <fieldset className="kalenda-stack-sm" style={{ border: 0, padding: 0, margin: 0 }}>
+                <fieldset className="kalenda-stack-sm kalenda-fieldset-plain">
                   <legend className="kalenda-label">Kalender im Account</legend>
                   {c.availableCalendars.map((cal) => {
                     const checked = c.selectedCalendars.includes(cal.id);
                     return (
-                      <label key={cal.id} className="kalenda-row" style={{ gap: "0.75rem" }}>
+                      <label key={cal.id} className="kalenda-check">
                         <input
                           type="checkbox"
                           checked={checked}
@@ -204,13 +203,13 @@ export function ConnectionsPage() {
                 </fieldset>
               ) : null}
 
-              <div className="kalenda-row" style={{ gap: "0.5rem", flexWrap: "wrap" }}>
+              <div className="kalenda-row">
                 {confirmId === c.id ? (
                   <>
                     <span className="kalenda-muted">Wirklich trennen?</span>
                     <button
                       type="button"
-                      className="kalenda-btn kalenda-btn-primary"
+                      className="kalenda-btn kalenda-btn-danger"
                       onClick={() => onDisconnect(c.id)}
                     >
                       Trennen
