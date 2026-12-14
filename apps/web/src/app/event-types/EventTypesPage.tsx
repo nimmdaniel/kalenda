@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -73,7 +73,15 @@ function fromEvent(et: AdminEventType): FormState {
   };
 }
 
-export function EventTypesPage() {
+type Props = {
+  urlSearch?: {
+    q?: string;
+    status?: StatusFilter;
+  };
+};
+
+export function EventTypesPage({ urlSearch = {} }: Props) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [apiToken, setApiToken] = useState<string | null>(() => getStoredToken());
   const [tokenDraft, setTokenDraft] = useState("");
@@ -82,8 +90,8 @@ export function EventTypesPage() {
 
   const [items, setItems] = useState<AdminEventType[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [query, setQuery] = useState(urlSearch.q ?? "");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(urlSearch.status ?? "all");
   const [scope, setScope] = useState<ScopeMode>("mine");
   const [editing, setEditing] = useState<AdminEventType | null>(null);
   const [creating, setCreating] = useState(false);
@@ -117,6 +125,28 @@ export function EventTypesPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    setQuery(urlSearch.q ?? "");
+    setStatusFilter(urlSearch.status ?? "all");
+  }, [urlSearch.q, urlSearch.status]);
+
+  const pushFilters = useCallback(
+    (patch: { q?: string; status?: StatusFilter }) => {
+      const q = patch.q !== undefined ? patch.q : query;
+      const status = patch.status !== undefined ? patch.status : statusFilter;
+      const trimmed = q.trim();
+      void navigate({
+        to: "/app/event-types",
+        search: {
+          q: trimmed ? trimmed : undefined,
+          status: status === "all" ? undefined : status,
+        },
+        replace: true,
+      });
+    },
+    [navigate, query, statusFilter],
+  );
 
   const filtered = useMemo(() => {
     if (!items) return null;
@@ -331,7 +361,7 @@ export function EventTypesPage() {
 
   return (
     <section className="kalenda-stack">
-      <header className="kalenda-row" style={{ justifyContent: "space-between" }}>
+      <header className="kalenda-row kalenda-spread">
         <div className="kalenda-stack-sm">
           <h1 className="kalenda-headline">Event-Typen</h1>
           <p className="kalenda-muted">Anlegen, bearbeiten, Link teilen, aktiv schalten.</p>
@@ -344,9 +374,12 @@ export function EventTypesPage() {
       </header>
 
       {error ? (
-        <p className="kalenda-error" role="alert">
-          {error}
-        </p>
+        <div className="kalenda-stack-sm" role="alert">
+          <p className="kalenda-error">{error}</p>
+          <button type="button" className="kalenda-btn kalenda-btn-secondary" onClick={() => void load()}>
+            Erneut versuchen
+          </button>
+        </div>
       ) : null}
 
       {!showForm ? (
@@ -361,7 +394,11 @@ export function EventTypesPage() {
               className="kalenda-input"
               placeholder="Name oder Slug …"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setQuery(next);
+                pushFilters({ q: next });
+              }}
               autoComplete="off"
             />
           </div>
@@ -385,7 +422,10 @@ export function EventTypesPage() {
                     : "kalenda-btn kalenda-btn-secondary"
                 }
                 aria-pressed={statusFilter === key}
-                onClick={() => setStatusFilter(key)}
+                onClick={() => {
+                  setStatusFilter(key);
+                  pushFilters({ status: key });
+                }}
               >
                 {label}
               </button>
@@ -468,8 +508,8 @@ export function EventTypesPage() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
           </div>
-          <div className="kalenda-row" style={{ alignItems: "stretch" }}>
-            <div className="kalenda-field" style={{ flex: 1, minWidth: "10rem" }}>
+          <div className="kalenda-row kalenda-align-stretch">
+            <div className="kalenda-field kalenda-field-grow">
               <label className="kalenda-label" htmlFor="et-loc">
                 Location-Typ
               </label>
@@ -490,7 +530,7 @@ export function EventTypesPage() {
               </select>
               <p className="kalenda-muted">Lokal gespeichert bis API-Feld existiert.</p>
             </div>
-            <div className="kalenda-field" style={{ flex: 1, minWidth: "8rem" }}>
+            <div className="kalenda-field kalenda-field-grow">
               <label className="kalenda-label" htmlFor="et-color">
                 Farbe
               </label>
@@ -503,7 +543,7 @@ export function EventTypesPage() {
               />
             </div>
           </div>
-          <label className="kalenda-row">
+          <label className="kalenda-check">
             <input
               type="checkbox"
               checked={form.active}
@@ -523,10 +563,10 @@ export function EventTypesPage() {
       ) : null}
 
       {!showForm && filtered === null ? (
-        <p className="kalenda-muted">Lade …</p>
+        <p className="kalenda-muted">Lade Event-Typen …</p>
       ) : null}
 
-      {!showForm && items && items.length === 0 ? (
+      {!showForm && !error && items && items.length === 0 ? (
         <div className="kalenda-panel-muted kalenda-stack-sm">
           <p className="kalenda-title">Noch keine Event-Typen</p>
           <p className="kalenda-body">Lege den ersten an — dann kannst du den Buchungslink teilen.</p>
@@ -545,6 +585,11 @@ export function EventTypesPage() {
             onClick={() => {
               setQuery("");
               setStatusFilter("all");
+              void navigate({
+                to: "/app/event-types",
+                search: {},
+                replace: true,
+              });
             }}
           >
             Filter zurücksetzen
