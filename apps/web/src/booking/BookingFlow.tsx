@@ -99,17 +99,18 @@ export function BookingFlow({
         b = { ...b, primary: hex };
       }
     }
-    if (theme === "light" || theme === "dark") {
-      document.documentElement.setAttribute("data-theme", theme);
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-    }
+    // Light is product default. Never strip data-theme — that let OS/Tailwind
+    // dark hints win. Only embed ?theme=dark may pin dark.
+    document.documentElement.setAttribute(
+      "data-theme",
+      theme === "dark" ? "dark" : "light",
+    );
     applyBranding(b);
     setBranding(b);
     setTrackingConsentState(hasTrackingConsent());
     captureAttribution();
     return () => {
-      if (embed) document.documentElement.removeAttribute("data-theme");
+      document.documentElement.setAttribute("data-theme", "light");
     };
   }, [primaryOverride, theme, embed]);
 

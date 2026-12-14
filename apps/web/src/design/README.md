@@ -32,9 +32,9 @@ Buchungen, Analytics und Trainer bleiben vorerst Legacy-Tabs (nicht Kit).
 
 ## Theme
 
-Zwei Farbsätze (hell / dunkel). **Auto:** `prefers-color-scheme` wenn kein `data-theme` am `<html>`. Explicit: `data-theme="light"|"dark"`. Dunkle Blöcke (pin + media) müssen dieselben Farb-Token tragen (`tokens.test.ts`).
+**Light-first (Calendly).** Default und Produkt-UI sind hell. `data-theme="light"` am `<html>` (Root). Dark nur explizit (`data-theme="dark"`, z. B. Embed `?theme=dark`). OS-Dark darf die Tokens **nicht** umschalten — Media-Query hält hell, außer `[data-theme=dark]`.
 
-Nacht-Set: Grund `#121212`, Tinte `#f5f5f4`, Akzent etwas heller `#c4a574` — Quiet Desk, kein Glow.
+Nacht-Set: Grund `#121212`, Tinte `#f8fafc`, Akzent `#c4a574`. Tailwind `dark:` ist an `data-theme="dark"` gebunden (`index.css`).
 
 ## Files
 

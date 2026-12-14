@@ -112,3 +112,28 @@
   --shadow-hover: 0 2px 8px rgb(15 23 42 / 8%);
   color-scheme: light;
 }
+
+/*
+ * Belt-and-suspenders: even if data-theme is missing and the OS is dark,
+ * keep the product canvas light (Calendly). Dark only via [data-theme=dark].
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="dark"]) {
+    --color-bg: #ffffff;
+    --color-ink: #0f172a;
+    --color-ink-muted: #475569;
+    --color-border: #e2e8f0;
+    --color-accent: #b8956c;
+    --color-accent-hover: #9a7a55;
+    --color-accent-ink: #ffffff;
+    --color-danger: #dc2626;
+    --color-danger-wash: #fef2f2;
+    --color-success: #15803d;
+    --color-success-wash: #f0fdf4;
+    --color-surface-muted: #f8f9fa;
+    --color-selection-wash: color-mix(in srgb, var(--color-accent) 35%, white);
+    --shadow-card: 0 1px 2px rgb(15 23 42 / 4%), 0 1px 3px rgb(15 23 42 / 6%);
+    --shadow-hover: 0 2px 8px rgb(15 23 42 / 8%);
+    color-scheme: light;
+  }
+}

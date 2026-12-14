@@ -1,17 +1,17 @@
-@import "tailwindcss";
-
 /*
- * Tailwind’s default `dark:` follows prefers-color-scheme and turns the UI black
- * on dark OS. Kalenda is light-first (Calendly); dark only with data-theme="dark".
+ * Override Tailwind dark: BEFORE the framework import — otherwise prefers-color-scheme
+ * dark utilities paint the app black on a dark OS.
  */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+@import "tailwindcss";
 @import "./design/tokens.css";
 @import "./design/kit.css";
 
 @layer base {
   html {
     color-scheme: light;
+    background-color: #ffffff;
     background-color: var(--color-bg);
   }
 

@@ -65,8 +65,11 @@ describe("tokens theme sets", () => {
     expect(css.slice(open + 1, end)).toContain("color-scheme: light");
   });
 
-  test("no prefers-color-scheme auto-dark (light is product default)", () => {
-    expect(css).not.toContain("prefers-color-scheme");
+  test("OS-dark media keeps light tokens unless data-theme=dark", () => {
+    expect(css).toContain("prefers-color-scheme: dark");
+    expect(css).toContain(':root:not([data-theme="dark"])');
+    const autoLight = declarationsIn(extractBlock(':root:not([data-theme="dark"])'));
+    expect(autoLight.get("--color-bg")).toBe("#ffffff");
   });
 
   test("explicit dark pin declares every colour token", () => {

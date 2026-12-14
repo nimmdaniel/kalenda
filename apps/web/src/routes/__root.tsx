@@ -68,12 +68,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       {
         name: "theme-color",
         content: WEB_APP_BACKGROUND,
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        name: "theme-color",
-        content: WEB_APP_BACKGROUND_DARK,
-        media: "(prefers-color-scheme: dark)",
       },
     ],
     links: [
