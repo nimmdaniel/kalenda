@@ -850,11 +850,11 @@ function Confirmation({
             })}
           </p>
           <div className="kalenda-row kalenda-confirm-actions">
-            <a className="kalenda-btn kalenda-btn-primary" href={icsDownloadUrl(icsToken)} download>
-              Zum Kalender (.ics)
+            <a className="kalenda-btn kalenda-btn-secondary" href={icsDownloadUrl(icsToken)} download>
+              In Kalender eintragen
             </a>
             <a
-              className="kalenda-btn kalenda-btn-secondary"
+              className="kalenda-text-link"
               href={googleUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -874,9 +874,11 @@ function Confirmation({
             </p>
           ) : null}
           <p className="kalenda-muted">
+            Absagen oder umbuchen geht über{" "}
             <Link to="/t/$token" params={{ token: booking.cancel_token }}>
-              {branding.confirmCta || "Termin verwalten"}
+              Termin verwalten
             </Link>
+            .
           </p>
           {source === "fixture" ? (
             <p className="kalenda-muted">Demo-Buchung — nicht im echten Kalender gespeichert.</p>

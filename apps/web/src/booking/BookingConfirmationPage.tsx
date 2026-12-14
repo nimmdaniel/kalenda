@@ -136,16 +136,11 @@ export function BookingConfirmationPage({ token }: { token: string }) {
               </div>
             </dl>
 
-            <div className="kalenda-row" style={{ flexWrap: "wrap", gap: "var(--space-3)" }}>
-              <a className="kalenda-btn kalenda-btn-primary" href={icsDownloadUrl(publicToken)}>
-                Zum Kalender hinzufügen (.ics)
+            <div className="kalenda-row kalenda-confirm-actions">
+              <a className="kalenda-btn kalenda-btn-secondary" href={icsDownloadUrl(publicToken)}>
+                In Kalender eintragen
               </a>
-              <a
-                className="kalenda-btn kalenda-btn-secondary"
-                href={gcal}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a className="kalenda-text-link" href={gcal} target="_blank" rel="noopener noreferrer">
                 Google Kalender
               </a>
             </div>
@@ -166,9 +161,11 @@ export function BookingConfirmationPage({ token }: { token: string }) {
             ) : null}
 
             <p className="kalenda-muted">
+              Absagen oder umbuchen geht über{" "}
               <Link to="/t/$token" params={{ token: publicToken }}>
-                Termin verwalten oder absagen
+                Termin verwalten
               </Link>
+              .
             </p>
             {source === "fixture" ? (
               <p className="kalenda-muted">Demo-Buchung — nicht in der Datenbank gespeichert.</p>

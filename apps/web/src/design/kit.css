@@ -350,6 +350,16 @@
 .kalenda-confirm-actions {
   flex-wrap: wrap;
   gap: var(--space-2);
+  align-items: center;
+}
+
+.kalenda-text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  color: var(--color-muted-foreground);
+  font-size: var(--text-meta);
+  text-decoration: underline;
 }
 
 .kalenda-field {
