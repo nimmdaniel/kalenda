@@ -473,7 +473,7 @@ export function BookingFlow({
           </ol>
 
 
-          {error ? (
+          {error && step !== "pick" ? (
             <Alert role="alert" className="kalenda-stack-sm">
               <p>{error}</p>
               <Button type="button" variant="primary" onClick={() => void load()}>
@@ -492,7 +492,7 @@ export function BookingFlow({
             </p>
           ) : null}
 
-          {slots === null && !error ? (
+          {slots === null && !error && step !== "pick" ? (
             <div className="kalenda-booking-loading kalenda-stack-sm" aria-busy="true">
               <Skeleton className="kalenda-host-skeleton-para" />
               <Skeleton className="kalenda-host-skeleton-para" />
@@ -510,6 +510,25 @@ export function BookingFlow({
                 <h2 className="kalenda-booking-panel-title">
                   {selectedDay ? "Datum" : "Datum wählen"}
                 </h2>
+                {slots === null && !error ? (
+                  <div
+                    className="kalenda-cal-skeleton"
+                    aria-busy="true"
+                    aria-label="Kalender wird geladen"
+                  >
+                    {Array.from({ length: 35 }, (_, i) => (
+                      <span key={i} className="kalenda-cal-skeleton-day" />
+                    ))}
+                  </div>
+                ) : null}
+                {error ? (
+                  <Alert role="alert" className="kalenda-stack-sm kalenda-cal-error">
+                    <p>{error}</p>
+                    <Button type="button" variant="primary" onClick={() => void load()}>
+                      Erneut versuchen
+                    </Button>
+                  </Alert>
+                ) : null}
                 {slots && slots.length === 0 && !error ? (
                   <p className="kalenda-cal-empty" role="status">
                     Im angezeigten Zeitraum sind keine freien Termine verfügbar.
