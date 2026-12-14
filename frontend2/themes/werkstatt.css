@@ -19,21 +19,21 @@
   --color-accent-wash: #e6ebf4;
   --color-scrim: rgb(36 23 14 / 50%);
 
-  --font-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --font-display: "Barlow", "Avenir Next", "Segoe UI", sans-serif;
   --font-ui: "Barlow", "Avenir Next", "Segoe UI", sans-serif;
   --style-display: normal;
-  --text-display: clamp(2.75rem, 6.5vw, 4.75rem);
-  --text-display-lh: 0.95;
-  --text-cover: clamp(2.1rem, 2.6vw, 3rem);
+  --text-display: clamp(1.75rem, 2.4vw, 2.25rem);
+  --text-display-lh: 1.2;
+  --text-cover: clamp(1.5rem, 2vw, 1.85rem);
   --weight-display: 600;
-  --track-display: 0.01em;
-  --track-kicker: 0.16em;
+  --track-display: 0;
+  --track-kicker: 0.02em;
 
-  --radius-control: 0.125rem;
+  --radius-control: 0.25rem;
   --radius-panel: 0.25rem;
   --shadow-rest: none;
-  --shadow-lift: 0 14px 28px rgb(36 23 14 / 12%);
-  --shadow-dialog: 0 22px 50px rgb(36 23 14 / 22%);
-  --spine: 0.875rem;
-  --grain-opacity: 0.22;
+  --shadow-lift: 0 1px 2px rgb(36 23 14 / 8%);
+  --shadow-dialog: 0 16px 40px rgb(36 23 14 / 18%);
+  --spine: 0;
+  --grain-opacity: 0;
 }

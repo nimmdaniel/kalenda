@@ -22,18 +22,18 @@
   --font-display: "Syne", "Avenir Next", "Segoe UI", sans-serif;
   --font-ui: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
   --style-display: normal;
-  --text-display: clamp(2.25rem, 5vw, 3.6rem);
-  --text-display-lh: 1;
-  --text-cover: clamp(1.7rem, 2vw, 2.35rem);
+  --text-display: clamp(1.75rem, 2.4vw, 2.25rem);
+  --text-display-lh: 1.2;
+  --text-cover: clamp(1.5rem, 2vw, 1.85rem);
   --weight-display: 600;
-  --track-display: -0.03em;
-  --track-kicker: 0.18em;
+  --track-display: -0.02em;
+  --track-kicker: 0.02em;
 
-  --radius-control: 0.125rem;
-  --radius-panel: 0.125rem;
+  --radius-control: 0.25rem;
+  --radius-panel: 0.25rem;
   --shadow-rest: none;
-  --shadow-lift: 8px 8px 0 #c5ccd4;
-  --shadow-dialog: 12px 12px 0 #161a22;
+  --shadow-lift: 0 1px 2px rgb(22 26 34 / 8%);
+  --shadow-dialog: 0 16px 40px rgb(22 26 34 / 18%);
   --spine: 0;
   --grain-opacity: 0;
 }

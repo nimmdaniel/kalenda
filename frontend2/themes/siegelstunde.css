@@ -21,19 +21,19 @@
 
   --font-display: "Fraunces", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
   --font-ui: "Figtree", "Avenir Next", "Segoe UI", sans-serif;
-  --style-display: italic;
-  --text-display: clamp(2.5rem, 6vw, 4.25rem);
-  --text-display-lh: 1.05;
-  --text-cover: clamp(2rem, 2.4vw, 2.7rem);
+  --style-display: normal;
+  --text-display: clamp(1.75rem, 2.4vw, 2.25rem);
+  --text-display-lh: 1.2;
+  --text-cover: clamp(1.5rem, 2vw, 1.85rem);
   --weight-display: 500;
   --track-display: -0.02em;
-  --track-kicker: 0.14em;
+  --track-kicker: 0.02em;
 
-  --radius-control: 0.625rem;
-  --radius-panel: 1.25rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
   --shadow-rest: none;
-  --shadow-lift: 0 18px 40px rgb(28 23 20 / 8%);
-  --shadow-dialog: 0 24px 70px rgb(28 23 20 / 22%);
-  --spine: 0.75rem;
-  --grain-opacity: 0.14;
+  --shadow-lift: 0 1px 2px rgb(28 23 20 / 6%);
+  --shadow-dialog: 0 16px 40px rgb(28 23 20 / 18%);
+  --spine: 0;
+  --grain-opacity: 0;
 }

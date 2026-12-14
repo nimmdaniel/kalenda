@@ -6,7 +6,7 @@ Angebot und Ablauf: [`docs/THEMES.md`](../docs/THEMES.md). Kommt ein Auftrag, wi
 
 Öffnen: `index.html` im Browser, oder im Dev-Server unter `http://127.0.0.1:3001/frontend2/`. Quiet Desk bleibt auf `/`. Der Produktionsbuild liefert diesen Ordner nicht aus. `?theme=nordkante` wählt das Branding, ebenso `praxis`, `werkstatt`, `siegelstunde`. Ohne Parameter gilt die letzte Wahl in diesem Browser, sonst Siegelstunde. Die Übersicht liegt auf `#/themes`.
 
-Siegelstunde selbst: warmes Papier, dunkler Einband nur im Buchungsmoment, Tide `#164a56` nur für die Aktion und die Wahl. Schrift: Fraunces für den Moment, Figtree für die Fläche.
+Die Seite nennt die Firma und den Termin. Sie beschreibt nicht ihre eigene Gestaltung. Farben und Schrift unterscheiden die Beispiele, die Sätze bleiben dieselben.
 
 ## Jobs
 
@@ -48,9 +48,8 @@ Prüfung: `node --test frontend2/kit.test.mjs` aus dem Repo-Root.
 ## Abweichungen
 
 - Helles Set, eines. Kein OS-Dunkel.
-- Einband ist Tuch, nicht die Akzentfarbe. Er markiert das Buch, keine Aktion.
-- Ecken 10px an Steuerung, 20px am Blatt. Die alte 4px-Systemkante las sich wie ein Formular.
-- Webfonts Fraunces und Figtree. Ohne sie bleibt die Seite bei der Systemschrift, und genau die wirkte wie Windows-Chrome.
+- Der Kopf der Buchung ist eine Fläche der Firma, nicht ein Einband und nicht die Aktionsfarbe.
+- Webfonts je Beispiel. Ohne Netz bleibt die Systemschrift.
 - Bodenbreite 360px. Ein Monatsraster mit 44px-Zielen passt bei 320px nicht, ohne die Seite zu beschneiden.
 - `@media` 800px und 640px stehen in `kit.css`, weil eine Media-Bedingung keine Custom Property liest. Die Theme-Liste wird ab 800px zweispaltig, aus demselben Grund.
 - Grün ist Status (bestätigt), Rot ist Storno. Tide ist keines von beiden.

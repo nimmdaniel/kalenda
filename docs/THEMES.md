@@ -9,7 +9,7 @@ Das ist die Arbeitslinie für Aufträge und fürs Zeigen. Es ist kein Preiszette
 - Eine eigene Instanz. Self-Hosting pro Firma bleibt das Modell aus `docs/PLAN.md` (eigener Compose, eigene Domain, eigene Daten).
 - Dazu ein Theme, das für diese Firma gebaut wird: Farben, Schrift, Ecken, Einband, Korn. Nicht ein Regler im Admin, sondern eine eigene Theme-Datei.
 
-Die Buchung bleibt dieselbe: Katalog, Tag, Uhrzeit, Name, Bestätigung, Umbuchen oder Stornieren. Das Theme wechselt das Aussehen, nicht die Schritte.
+Die Buchung bleibt dieselbe: Katalog, Tag, Uhrzeit, Name, Bestätigung, Umbuchen oder Stornieren. Das Theme wechselt Farbe und Schrift, nicht die Schritte und nicht die Sätze. Die Seite nennt die Firma. Sie nennt nicht den Namen der Gestaltung.
 
 ## Wo es liegt
 
@@ -24,10 +24,10 @@ Beispiel-Firmen, keine echten Klienten.
 
 | Id | Richtung | Firma | Schrift |
 | --- | --- | --- | --- |
-| `siegelstunde` | Warmes Papier, dunkler Einband, Tide `#164a56` nur für die Aktion | Studio Linde, Mara Lind, Wien | Fraunces + Figtree |
-| `nordkante` | Heller Stein, scharfe Kante, kein Korn | Büro Hartung, Lena Hartung, Wien | Syne + Outfit |
-| `praxis` | Kühles Weiß, dunkle Decke | Praxis Holm, Ida Holm, Graz | Newsreader + Public Sans |
-| `werkstatt` | Holzdeckel, schmale Schrift, Marine nur für die Aktion | Werkstatt Adler, Otto Adler, Linz | Barlow Condensed + Barlow |
+| `siegelstunde` | Warmes Papier, dunkler Kopf, Tide `#164a56` nur für die Aktion | Studio Linde, Mara Lind, Wien | Fraunces + Figtree |
+| `nordkante` | Kühles Grau, klare Kante | Büro Hartung, Lena Hartung, Wien | Syne + Outfit |
+| `praxis` | Weiß, dunkler Kopf | Praxis Holm, Ida Holm, Graz | Newsreader + Public Sans |
+| `werkstatt` | Warmes Papier, dunkler Kopf | Werkstatt Adler, Otto Adler, Linz | Barlow |
 
 Ansehen im Dev-Server, neben Quiet Desk: `http://127.0.0.1:3001/frontend/` ist Siegelstunde, `http://127.0.0.1:3001/frontend2/#/themes` ist die Übersicht. Ein Branding direkt: `http://127.0.0.1:3001/frontend2/?theme=nordkante`, ebenso `praxis`, `werkstatt`, `siegelstunde`. Dieselbe Datei ohne Server: `frontend2/index.html#/themes`. Ohne Parameter gilt die letzte Wahl in diesem Browser (`sessionStorage`, Schlüssel `kalenda-theme`), sonst Siegelstunde. Der Produktionsbuild liefert die beiden Ordner nicht aus.
 

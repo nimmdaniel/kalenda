@@ -38,10 +38,10 @@
   /* Type */
   --font-display: "Fraunces", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
   --font-ui: "Figtree", "Avenir Next", "Segoe UI", sans-serif;
-  --text-display: clamp(2.5rem, 6vw, 4.25rem);
-  --text-display-lh: 1.05;
-  --text-cover: clamp(2rem, 2.4vw, 2.7rem);
-  --text-numeral: clamp(4rem, 9vw, 6.25rem);
+  --text-display: clamp(1.75rem, 2.4vw, 2.25rem);
+  --text-display-lh: 1.2;
+  --text-cover: clamp(1.5rem, 2vw, 1.85rem);
+  --text-numeral: clamp(2.5rem, 4vw, 3.25rem);
   --text-numeral-lh: 0.85;
   --text-title: 1.5rem;
   --text-title-lh: 1.25;
@@ -57,7 +57,7 @@
   --weight-display: 500;
   --weight-strong: 600;
   --track-display: -0.02em;
-  --track-kicker: 0.14em;
+  --track-kicker: 0.02em;
 
   /* Space */
   --space-0: 0.125rem;
@@ -78,8 +78,8 @@
 
   /* Elevation */
   --shadow-rest: none;
-  --shadow-lift: 0 18px 40px rgb(28 23 20 / 8%);
-  --shadow-dialog: 0 24px 70px rgb(28 23 20 / 22%);
+  --shadow-lift: 0 1px 2px rgb(28 23 20 / 6%);
+  --shadow-dialog: 0 16px 40px rgb(28 23 20 / 18%);
 
   /* Motion */
   --duration-fast: 140ms;
@@ -106,12 +106,12 @@
   --measure-ledger: 40rem;
   --measure-book: 68rem;
   --measure-dialog: 28rem;
-  --spine: 0.75rem;
+  --spine: 0;
 
   --grain-image: url("../grain.svg");
-  --grain-opacity: 0.14;
+  --grain-opacity: 0;
   --grain-size: 140px;
 
   /* Themes in themes/*.css override the brand tokens above. Success and danger stay here. */
-  --style-display: italic;
+  --style-display: normal;
 }

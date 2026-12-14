@@ -2,10 +2,10 @@
 const KalendaThemes = [
   {
     id: "siegelstunde",
-    label: "Siegelstunde",
+    label: "Studio",
     trade: "Studio",
     fonts: "Fraunces + Figtree",
-    note: "Warmes Papier, dunkler Einband. Tide nur für die Aktion.",
+    note: "Erstgespräch, Trainingsstunde, Check-in.",
     places: ["Video", "Studio Wien", "Telefon"],
     host: {
       name: "Studio Linde",
@@ -27,10 +27,10 @@ const KalendaThemes = [
   },
   {
     id: "nordkante",
-    label: "Nordkante",
+    label: "Architektur",
     trade: "Architektur",
     fonts: "Syne + Outfit",
-    note: "Heller Stein, scharfe Kante, kein Korn.",
+    note: "Kennenlernen, Planung, Baustelle.",
     places: ["Video", "Atelier Wien", "Telefon"],
     host: {
       name: "Büro Hartung",
@@ -52,10 +52,10 @@ const KalendaThemes = [
   },
   {
     id: "praxis",
-    label: "Praxis",
+    label: "Ordination",
     trade: "Ordination",
     fonts: "Newsreader + Public Sans",
-    note: "Kühles Weiß, dunkle Decke, ruhige Serife.",
+    note: "Erstgespräch, Kontrolle, Telefonat.",
     places: ["Video", "Ordination Graz", "Telefon"],
     host: {
       name: "Praxis Holm",
@@ -79,8 +79,8 @@ const KalendaThemes = [
     id: "werkstatt",
     label: "Werkstatt",
     trade: "Werkstatt",
-    fonts: "Barlow Condensed + Barlow",
-    note: "Holzdeckel, schmale Schrift, Marine nur für die Aktion.",
+    fonts: "Barlow",
+    note: "Auftrag, Werkbank, Rückruf.",
     places: ["Video", "Werkstatt Linz", "Telefon"],
     host: {
       name: "Werkstatt Adler",

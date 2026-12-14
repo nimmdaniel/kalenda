@@ -230,7 +230,7 @@
       <a class="kal-skip" href="#inhalt">Zum Inhalt</a>
       <header class="kal-top">
         <a class="kal-wordmark" href="#/app">kalenda</a>
-        <nav class="kal-nav" aria-label="Schreibtisch">${nav}</nav>
+        <nav class="kal-nav" aria-label="Host">${nav}</nav>
         <details class="kal-account">
           <summary class="kal-btn kal-btn-secondary">${esc(who)}</summary>
           <div class="kal-account-panel">
@@ -240,26 +240,25 @@
         </details>
       </header>
       <main class="kal-page" id="inhalt">${inner}</main>
-      <footer class="kal-footer"><span>kalenda · Schreibtisch</span><span class="kal-cluster"><a class="kal-link" href="#/themes">Themes</a><a class="kal-link" href="#/">Buchungsseite</a></span></footer>
+      <footer class="kal-footer"><span>kalenda</span><span class="kal-cluster"><a class="kal-link" href="#/themes">Beispiele</a><a class="kal-link" href="#/">Buchungsseite</a></span></footer>
     </div>`;
   }
 
   function publicFoot() {
-    return `<footer class="kal-footer"><span>kalenda</span><span class="kal-cluster"><a class="kal-link" href="#/themes">Themes</a><a class="kal-link" href="#/login">Für Hosts</a></span></footer>`;
+    return `<footer class="kal-footer"><span>kalenda</span><span class="kal-cluster"><a class="kal-link" href="#/themes">Beispiele</a><a class="kal-link" href="#/login">Für Hosts</a></span></footer>`;
   }
 
   function viewThemes() {
-    state.title = "Themes · kalenda";
+    state.title = "Beispiele · kalenda";
     const cards = KalendaThemes.map((item) => {
       const current = item.id === theme.id ? ' aria-current="true"' : "";
       return `<li>
         <a class="kal-theme kal-rise" data-theme="${esc(item.id)}" href="?theme=${esc(item.id)}#/"${current}>
           <span class="kal-theme-cover">${esc(item.host.monogram)}</span>
           <span class="kal-theme-body">
-            <span class="kal-kicker">${esc(item.label)}</span>
+            <span class="kal-kicker">${esc(item.host.city)}</span>
             <span class="kal-title">${esc(item.host.name)}</span>
-            <span class="kal-meta">${esc(item.trade)} · ${esc(item.fonts)}</span>
-            <span class="kal-meta">${esc(item.note)}</span>
+            <span class="kal-meta">${esc(item.trade)}</span>
             <span class="kal-go">${item.id === theme.id ? "Gerade aktiv" : "Ansehen"}</span>
           </span>
         </a>
@@ -270,8 +269,7 @@
       <main class="kal-page" id="inhalt">
         <header class="kal-mast kal-rise">
           <div class="kal-stack-sm">
-            <p class="kal-kicker">Themes</p>
-            <h1 class="kal-display">Die Firma trägt ihr eigenes Buch.</h1>
+            <h1 class="kal-display">Dieselbe Buchung, im Aussehen der Firma.</h1>
             <p class="kal-lede">Ein eigener Terminkalender auf dem Server der Firma, in ihrem Aussehen. Beides ist in der Dienstleistung enthalten.</p>
           </div>
         </header>
@@ -298,15 +296,14 @@
             </span>
           </a>
         </li>`).join("")}</ul>`
-      : `<div class="kal-stack"><h2 class="kal-display">Noch keine Termine</h2><p class="kal-lede">Dieser Host hat aktuell nichts veröffentlicht.</p></div>`;
+      : `<div class="kal-stack"><h2 class="kal-display">Noch keine Termine</h2><p class="kal-lede">Hier ist noch nichts angeboten.</p></div>`;
     return `<div class="kal-root">
       <a class="kal-skip" href="#inhalt">Zum Inhalt</a>
       <main class="kal-page" id="inhalt">
         <header class="kal-mast kal-rise">
           <div class="kal-stack-sm">
-            <p class="kal-kicker">Termin buchen</p>
             <h1 class="kal-display">${esc(data.host.name)}</h1>
-            <p class="kal-lede">Wähle, was du brauchst. Danach Tag, Uhrzeit und deinen Namen.</p>
+            <p class="kal-lede">Wähle einen Termin. Danach Tag, Uhrzeit und deinen Namen.</p>
           </div>
           <p class="kal-facts">${esc(data.host.city)}<br>${items.length ? `${items.length} Angebote` : "Keine Angebote"}</p>
         </header>
@@ -321,7 +318,6 @@
     return `<div class="kal-root">
       <main class="kal-page" id="inhalt">
         <div class="kal-stack">
-          <p class="kal-kicker">Buchung</p>
           <h1 class="kal-display">Diesen Termin gibt es nicht.</h1>
           <p class="kal-lede">Der Link führt auf kein Angebot von ${esc(data.host.name)}.</p>
           <a class="kal-btn kal-btn-primary" href="#/">Alle Termine</a>
@@ -353,9 +349,8 @@
       : `<p class="kal-meta kal-cover-day">Wähle einen Tag. Die Uhrzeit folgt daneben.</p>`;
     return `<aside class="kal-cover">
       <a class="kal-link" href="#/">Alle Termine</a>
-      <span class="kal-monogram" aria-hidden="true">${esc(data.host.monogram)}</span>
       <p class="kal-kicker">${esc(data.host.name)}</p>
-      <h1 class="kal-display kal-italic">${esc(event.name)}</h1>
+      <h1 class="kal-display">${esc(event.name)}</h1>
       <p class="kal-meta"><span class="kal-time">${event.minutes} min</span> · ${esc(event.where)}${event.price ? ` · <span class="kal-num">${esc(event.price)}</span>` : ""}</p>
       <p>${esc(event.summary)}</p>
       ${when}
@@ -399,7 +394,7 @@
           ${field({ id: "note", name: "note", label: "Notiz", value: state.values.note, multiline: true, hint: "Optional. Was sollen wir wissen?" })}
           <p class="kal-meta">Name und E-Mail nur für diese Buchung.</p>
           <div class="kal-cluster">
-            <button type="submit" class="kal-btn kal-btn-primary">Termin festhalten</button>
+            <button type="submit" class="kal-btn kal-btn-primary">Termin buchen</button>
             <button type="button" class="kal-btn kal-btn-secondary" data-act="clear-slot">Andere Uhrzeit</button>
           </div>
         </form>`
@@ -447,7 +442,6 @@
         <article class="kal-book">
           ${cover(event, formatLong(parseIso(b.day)))}
           <div class="kal-sheet-pane">
-            <p class="kal-kicker">Bestätigung</p>
             <h2 class="kal-display">Der Termin steht.</h2>
             <dl class="kal-recap">
               <dt>Was</dt><dd>${esc(event.name)}</dd>
@@ -477,9 +471,8 @@
     const event = anyEvent(record.slug) || { name: record.event, minutes: 60, where: theme.places[0], summary: "", price: "" };
     const cancelled = record.status === "storniert" || (own && state.cancelled);
     const body = cancelled
-      ? `<p class="kal-kicker">Verwalten</p><h2 class="kal-display">Der Termin ist storniert.</h2><a class="kal-btn kal-btn-primary" href="#/">Neuen Termin wählen</a>`
-      : `<p class="kal-kicker">Verwalten</p>
-         <h2 class="kal-headline">Umbuchen oder stornieren?</h2>
+      ? `<h2 class="kal-display">Der Termin ist storniert.</h2><a class="kal-btn kal-btn-primary" href="#/">Neuen Termin wählen</a>`
+      : `<h2 class="kal-headline">Umbuchen oder stornieren</h2>
          <dl class="kal-recap">
            <dt>Was</dt><dd>${esc(record.event || event.name)}</dd>
            <dt>Wann</dt><dd>${esc(formatLong(parseIso(record.day)))}, <span class="kal-time">${esc(record.time)}</span></dd>
@@ -496,7 +489,7 @@
           <aside class="kal-cover">
             <a class="kal-link" href="#/">Alle Termine</a>
             <p class="kal-kicker">${esc(data.host.name)}</p>
-            <h1 class="kal-display kal-italic">${esc(record.event || event.name)}</h1>
+            <h1 class="kal-display">${esc(record.event || event.name)}</h1>
             <div class="kal-cover-day"><span class="kal-numeral kal-num">${parseIso(record.day).getDate()}</span><p class="kal-cover-when">${esc(formatLong(parseIso(record.day)))}<br><span class="kal-time">${esc(record.time)}</span></p></div>
           </aside>
           <div class="kal-sheet-pane kal-stack">${body}</div>
@@ -513,12 +506,11 @@
       <a class="kal-skip" href="#inhalt">Zum Inhalt</a>
       <main class="kal-page" id="inhalt">
         <form class="kal-panel kal-stack kal-narrow" data-form="login">
-          <p class="kal-kicker">Für Hosts</p>
-          <h1 class="kal-display">Bist du der Host?</h1>
+          <h1 class="kal-display">Anmeldung</h1>
           ${field({ id: "login-email", name: "email", label: "E-Mail", type: "email", value: state.values.loginEmail || "", error: state.errors.loginEmail, autocomplete: "username" })}
           ${field({ id: "login-pass", name: "password", label: "Passwort", type: "password", value: "", error: state.errors.loginPass, autocomplete: "current-password" })}
-          <button type="submit" class="kal-btn kal-btn-primary">Schreibtisch öffnen</button>
-          <p class="kal-meta">Demo-Schreibtisch in diesem Ordner. Jede E-Mail und ein Passwort öffnen ihn. Es geht nichts an einen Server.</p>
+          <button type="submit" class="kal-btn kal-btn-primary">Anmelden</button>
+          <p class="kal-meta">Demo. Jede E-Mail und ein Passwort. Es wird nichts gesendet.</p>
         </form>
       </main>
       ${publicFoot()}
@@ -530,8 +522,7 @@
     const next = state.bookings.find((item) => item.status !== "storniert");
     const inner = `<div class="kal-stack">
       <header class="kal-stack-sm">
-        <p class="kal-kicker">${esc(data.host.name)}</p>
-        <h1 class="kal-display">Was steht als Nächstes an?</h1>
+        <h1 class="kal-display">${esc(data.host.name)}</h1>
       </header>
       ${next ? `<section class="kal-panel kal-stack">
         <p class="kal-meta">Nächste Buchung</p>
@@ -565,8 +556,7 @@
     const inner = `<div class="kal-stack">
       <div class="kal-split">
         <div class="kal-stack-sm">
-          <p class="kal-kicker">Angebot</p>
-          <h1 class="kal-display">Welchen Termin bietest du an?</h1>
+          <h1 class="kal-display">Termine</h1>
         </div>
         <button type="button" class="kal-btn kal-btn-primary" data-act="open-dialog" data-dialog="create">Neu anlegen</button>
       </div>
@@ -589,8 +579,7 @@
     </div>`).join("");
     const inner = `<div class="kal-stack">
       <div class="kal-stack-sm">
-        <p class="kal-kicker">Laufend</p>
-        <h1 class="kal-display">Welche Buchungen laufen?</h1>
+        <h1 class="kal-display">Buchungen</h1>
       </div>
       <section class="kal-panel"><div class="kal-rows">${rows}</div></section>
     </div>`;
@@ -601,12 +590,12 @@
     state.title = "Baukasten · kalenda";
     return `<div class="kal-root"><main class="kal-page" id="inhalt"><div class="kal-specimen">
       <h1 class="kal-display">Baukasten</h1>
-      <div class="kal-swatch"><i class="is-paper"></i><span>Papier</span></div>
-      <div class="kal-swatch"><i class="is-sheet"></i><span>Blatt</span></div>
-      <div class="kal-swatch"><i class="is-cover"></i><span>Einband</span></div>
-      <div class="kal-swatch"><i class="is-accent"></i><span>Tide, nur für die Aktion</span></div>
+      <div class="kal-swatch"><i class="is-paper"></i><span>Grund</span></div>
+      <div class="kal-swatch"><i class="is-sheet"></i><span>Karte</span></div>
+      <div class="kal-swatch"><i class="is-cover"></i><span>Kopf</span></div>
+      <div class="kal-swatch"><i class="is-accent"></i><span>Aktion</span></div>
       <div class="kal-cluster">
-        <button type="button" class="kal-btn kal-btn-primary">Termin festhalten</button>
+        <button type="button" class="kal-btn kal-btn-primary">Termin buchen</button>
         <button type="button" class="kal-btn kal-btn-secondary">Abbrechen</button>
         <button type="button" class="kal-btn kal-btn-danger">Stornieren</button>
         <button type="button" class="kal-icon-btn" aria-label="Schließen">${icon("close")}</button>
