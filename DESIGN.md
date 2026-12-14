@@ -86,9 +86,14 @@ Die Palette ist bewusst schlank: ein einzelner Akzent auf neutralem Grund. Die i
 - **Warm Sand / Gold** (`#B8956C`, Hover `#9A7A55`): Akzent für Primär-Buttons, ausgewählte Slots, Bestätigungszustand. Darf auf ≤10 % einer Fläche stehen — seine Seltenheit ist der Punkt. Aufgelöst 2026-12-13.
 
 ### Neutral
-- **Reines Weiß** (#ffffff): Seiten- und Kartenhintergrund.
-- **Tinten-Schwarz** (#0a0a0a): Primärtext, incumbent Akzent (Primary-Button, selektierter Slot).
-- **Helles Grau** (#e5e5e5): Ränder von Karten, Inputs und Slot-Chips.
+- **Reines Weiß** (#ffffff): Seiten- und Kartenhintergrund (hell).
+- **Tinten-Schwarz** (#0a0a0a): Primärtext (hell).
+- **Helles Grau** (#e5e5e5): Ränder von Karten, Inputs und Slot-Chips (hell).
+
+### Dark (auto via `prefers-color-scheme`, Owner 2026-12-14)
+- **Nacht-Grund** (#121212) / **Tinte** (#f5f5f4) / **Rand** (#2a2a2a).
+- Akzent etwas heller: `#C4A574` / Hover `#D4B584`, Accent-Ink auf dem Button = Nacht-Grund.
+- Kein manueller Toggle nötig für v1 — OS entscheidet; `data-theme` bleibt für Override.
 
 ### Named Rules
 **The One Accent Rule.** Genau eine Akzentfarbe pro Screen. Sie erscheint nur auf primären Aktionen und dem ausgewählten Zustand — nie als Dekoration.

@@ -10,7 +10,11 @@ import type { ReactNode } from "react";
 import { DEFAULT_APP_NAME } from "../app-name";
 import { useRootTexts } from "../root-screens";
 import { contributedRootScreens } from "../root-screens-source";
-import { WEB_APP_BACKGROUND, WEB_APP_MANIFEST_PATH } from "../web-app-manifest";
+import {
+  WEB_APP_BACKGROUND,
+  WEB_APP_BACKGROUND_DARK,
+  WEB_APP_MANIFEST_PATH,
+} from "../web-app-manifest";
 
 import appCss from "../index.css?url";
 
@@ -61,7 +65,16 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         name: "apple-mobile-web-app-title",
         content: match.context.appName ?? DEFAULT_APP_NAME,
       },
-      { name: "theme-color", content: WEB_APP_BACKGROUND },
+      {
+        name: "theme-color",
+        content: WEB_APP_BACKGROUND,
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        name: "theme-color",
+        content: WEB_APP_BACKGROUND_DARK,
+        media: "(prefers-color-scheme: dark)",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

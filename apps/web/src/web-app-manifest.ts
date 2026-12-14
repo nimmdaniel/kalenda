@@ -1,8 +1,11 @@
 /** Where the root route links the web app manifest from. */
 export const WEB_APP_MANIFEST_PATH = "/manifest.webmanifest";
 
-/** The color around the icons and behind the app while it opens. */
+/** The color around the icons and behind the app while it opens (light). */
 export const WEB_APP_BACKGROUND = "#ffffff";
+
+/** Dark companion for OS auto theme-color / Quiet Desk night set. */
+export const WEB_APP_BACKGROUND_DARK = "#121212";
 
 /**
  * The web app manifest: what people install, in a window of its own on a computer or on a phone's

@@ -32,7 +32,9 @@ Buchungen, Analytics und Trainer bleiben vorerst Legacy-Tabs (nicht Kit).
 
 ## Theme
 
-Ein Token-Set (hell). Kein Dark-Mode in v1.
+Zwei Farbsätze (hell / dunkel). **Auto:** `prefers-color-scheme` wenn kein `data-theme` am `<html>`. Explicit: `data-theme="light"|"dark"`. Dunkle Blöcke (pin + media) müssen dieselben Farb-Token tragen (`tokens.test.ts`).
+
+Nacht-Set: Grund `#121212`, Tinte `#f5f5f4`, Akzent etwas heller `#c4a574` — Quiet Desk, kein Glow.
 
 ## Files
 
@@ -42,5 +44,4 @@ Ein Token-Set (hell). Kein Dark-Mode in v1.
 
 ## Departures from method
 
-- Kein zweites Theme (v1).
 - System-Sans statt eigener Display-Face: bewusste Ladezeit-Entscheidung der Buchungsseite (DESIGN.md).

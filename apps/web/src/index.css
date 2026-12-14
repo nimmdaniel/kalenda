@@ -16,7 +16,7 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--color-accent) 35%, white);
+    background: var(--color-selection-wash);
     color: var(--color-ink);
   }
 }
