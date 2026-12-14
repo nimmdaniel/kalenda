@@ -80,4 +80,30 @@ In `apps/web/src/design/tokens.css` stimmen die Quiet-Desk-Farben, Radien `--rad
 
 Auf `/app/event-types` (`apps/web/src/app/event-types/EventTypesPage.tsx`) sind „Neu anlegen“ und „Link kopieren“ beide sand (`kalenda-btn-primary`). Der aktive Statusfilter ist ebenfalls sand. Der aktive Nav-Punkt (`.kalenda-nav-link-active` in `kit.css`, gesetzt in `apps/web/src/app/AppShell.tsx`) hat einen Sand-Rand plus Selection-Wash, nicht nur `#f7f3ee`.
 
-`docs/DESIGN.md` auf diesem Branch ist die geltende Vorgabe. Der Code ist ihr bei den Chips, den Schatten, `--space-6`/`--space-8` und der Motion noch nicht gefolgt.
+`docs/DESIGN.md` auf diesem Branch ist die geltende Vorgabe. Die Umsetzung und die offenen Punkte stehen im Review #249 unten. Der Abschnitt „Konflikte mit dem Ist-Stand“ beschreibt den Stand vor dieser Umsetzung.
+
+## Review #249 (Code, ohne Lighthouse/axe)
+
+Geprüft am Stand des Branches `cursor/epic-20-quiet-desk-umsetzung`. Kein Lighthouse- und kein axe-Lauf. Kontrast ist aus den Hex-Werten gerechnet, nicht mit einem Checker gemessen.
+
+### Auf den beiden Flächen eingehalten
+
+- Freie Tage: `#0a0a0a` auf `#B8956C`, rechnerisch etwa 7:1. Kein Weiß auf Sand in der Ziffer. Gewählter Tag: 2px-Ring `#0a0a0a` mit 2px Abstand, Schriftgewicht 700.
+- Nicht verfügbare Tage: `#737373` auf Weiß, rechnerisch etwa 4,7:1, ohne Füllung, `disabled`, `pointer-events: none`. Opacity bleibt 1, sonst fiele die Ziffer unter 4,5:1.
+- Tages- und Monatswechsel-Buttons: `--hit-min` 2.75rem (44px). Nav-Links ebenfalls `min-height: 2.75rem`. Buttons über `.kalenda-btn` mindestens 2.75rem.
+- Focus: `outline: 2px solid var(--color-primary)` und `outline-offset: 2px`.
+- Keine `color-mix`-Füllung mehr auf Tageszellen. Kein `scale`. Transition nur `background-color`, `border-color`, `color`. `prefers-reduced-motion` setzt `transition: none` auf alle Elemente.
+- Event-Typ-Karte: Gap `--admin-card-gap` 12px, Hover nur `#f5f5f4`, eine Sand-Aktion (`Öffnen`), Kopieren und Bearbeiten Ghost, Toast „Link kopiert“. Badge aktiv `#16a34a` auf `#f0fdf4` in `--text-label` 0.75rem, rechts oben. Filter und aktiver Nav-Punkt `#f7f3ee`, ohne Sand-Rand.
+- Host-Initialen auf der Buchungsseite standen bei 0.95rem in Weiß auf Sand. Schriftgröße ist auf 1rem bei Gewicht 600 gesetzt, damit die erlaubte Schwelle für Weiß auf Sand gilt.
+
+### Offen
+
+- Lighthouse und axe auf `/b/$slug` und `/app/event-types` sind nicht gelaufen. Das Akzeptanzkriterium „ohne Kontrastfehler“ ist damit nicht belegt.
+- Status-Badge aktiv: `#16a34a` auf `#f0fdf4` liegt rechnerisch bei etwa 3,1:1. Bei 0.75rem liegt das unter AA 4,5:1. Die Ergänzung schreibt genau diese Farben vor, deshalb sind sie nicht ersetzt.
+- Fehlertext `#dc2626` auf `#fef2f2` (bestehende Klasse `.kalenda-error`) liegt grob an der 4,5:1-Grenze. Nicht mit einem Tool geprüft, nicht geändert.
+- Pfeiltasten im Monat kommen von `react-day-picker`. Die Bibliothek war in dieser Umgebung nicht installiert, das Skippen gesperrter Tage ist nicht ausgeführt worden.
+- Der Scope-Filter (Meine/Alle) auf `/app/event-types` bleibt sand. `ScopeFilter` hängt auch an Buchungen und Connections und wurde nicht umgebaut.
+- Suche und Statusfilter stehen nicht in der URL. Ein Search-Schema hätte den generierten Route-Tree gebraucht. „Filter zurücksetzen“ leert nur den lokalen State.
+- `prefers-reduced-motion` schaltet Transitions ab, plus `.animate-pulse` und `.animate-spin`. Andere Keyframes, zum Beispiel `kalenda-shimmer`, laufen weiter.
+- Andere Flächen nutzen `.kalenda-day[aria-pressed]` weiter mit weißer Schrift. Betrifft nicht den Datum-Schritt und nicht die Event-Typ-Liste.
+- Der Event-Typ-Editor auf derselben Seite ist nicht neu gestaltet. Das alte Monatsraster `.kalenda-cal-cell` ist nachgezogen, hat aber keinen Render-Pfad mehr.
