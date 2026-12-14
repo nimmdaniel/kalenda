@@ -42,7 +42,7 @@ Eigenständiges Branding, bewusst getrennt von VitalOS. Konkrete Farben/Typograf
 ## Evidence on Hand
 
 - `docs/PLAN.md` — tiefe Ausarbeitung aller Epics mit Akzeptanzkriterien.
-- `RESULTS.md`, `NEXT.md`, `DEPENDENCIES.md` — Arbeitsstand und Abhängigkeiten.
+- `DEPENDENCIES.md` — Abhängigkeiten. Arbeitsstand: Git-Commits + GitHub-Issues (kein RESULTS/NEXT im Repo).
 - GitHub-Repo `nimmdaniel/kalenda` mit Issues #1–#33 (davon #1, #3 geschlossen).
 
 ## Product Principles
