@@ -148,6 +148,16 @@
   background: var(--color-muted);
 }
 
+.kalenda-btn-ghost {
+  background: transparent;
+  color: var(--color-foreground);
+  border-color: transparent;
+}
+
+.kalenda-btn-ghost:hover:not(:disabled) {
+  background: var(--color-muted);
+}
+
 .kalenda-btn-danger {
   background: var(--color-bg);
   color: var(--color-danger);

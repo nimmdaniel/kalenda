@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import {
   createAdminEventType,
@@ -84,7 +85,6 @@ export function EventTypesPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [scope, setScope] = useState<ScopeMode>("mine");
-  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [editing, setEditing] = useState<AdminEventType | null>(null);
   const [creating, setCreating] = useState(false);
   const [availabilityFor, setAvailabilityFor] = useState<AdminEventType | null>(null);
@@ -193,8 +193,7 @@ export function EventTypesPage() {
     const url = bookingUrl(slug);
     try {
       await navigator.clipboard.writeText(url);
-      setCopiedSlug(slug);
-      window.setTimeout(() => setCopiedSlug((c) => (c === slug ? null : c)), 2000);
+      toast.success("Link kopiert");
     } catch {
       setError(`Link nicht kopierbar: ${url}`);
     }
@@ -564,23 +563,23 @@ export function EventTypesPage() {
                 </p>
                 {et.description ? <p className="kalenda-body">{et.description}</p> : null}
                 <div className="kalenda-row">
-                  <button
-                    type="button"
-                    className="kalenda-btn kalenda-btn-primary"
-                    onClick={() => void copyLink(et.slug)}
-                  >
-                    {copiedSlug === et.slug ? "Kopiert" : "Link kopieren"}
-                  </button>
                   <Link
                     to="/b/$slug"
                     params={{ slug: et.slug }}
-                    className="kalenda-btn kalenda-btn-secondary"
+                    className="kalenda-btn kalenda-btn-primary"
                   >
                     Öffnen
                   </Link>
                   <button
                     type="button"
-                    className="kalenda-btn kalenda-btn-secondary"
+                    className="kalenda-btn kalenda-btn-ghost"
+                    onClick={() => void copyLink(et.slug)}
+                  >
+                    Link kopieren
+                  </button>
+                  <button
+                    type="button"
+                    className="kalenda-btn kalenda-btn-ghost"
                     onClick={() => startEdit(et)}
                   >
                     Bearbeiten
