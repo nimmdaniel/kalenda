@@ -56,13 +56,26 @@ function parseApiError(status: number, body: ErrorBody): BookingApiError {
   return new BookingApiError(status, `Anfrage fehlgeschlagen (${status})`);
 }
 
+const API_FETCH_TIMEOUT_MS = 12_000;
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as ErrorBody;
-    throw parseApiError(res.status, body);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), API_FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { ...init, signal: ctrl.signal });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as ErrorBody;
+      throw parseApiError(res.status, body);
+    }
+    return res.json() as Promise<T>;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new BookingApiError(504, "Server antwortet nicht — bitte kurz warten und neu laden.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-  return res.json() as Promise<T>;
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {

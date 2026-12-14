@@ -361,7 +361,12 @@ async def get_booking(
     )
 
 
-async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
+async def cancel_booking_row(
+    booking: Booking,
+    session: AsyncSession,
+    *,
+    cancel_reason: str | None = None,
+) -> None:
     """Cancel a booking: delete its calendar event, mark it, notify the guest.
 
     Shared by the public cancel-token endpoint and the admin cancel endpoint.
@@ -375,6 +380,8 @@ async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
         except Exception:
             raise HTTPException(status_code=502, detail="could not delete calendar event")
     booking.status = "cancelled"
+    booking.cancel_reason = (cancel_reason or "").strip() or None
+    booking.cancelled_at = datetime.now(timezone.utc)
     await session.commit()
     await mail.send_booking_mails(
         guest_name=booking.guest_name,

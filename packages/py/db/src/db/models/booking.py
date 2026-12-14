@@ -71,6 +71,8 @@ class Booking(SQLModel, table=True):
     # Round-robin (epic #22): the trainer this booking was assigned to; null = solo/instance calendar.
     trainer_id: uuid.UUID | None = Field(default=None, foreign_key="trainer.id", index=True)
     status: str = Field(default="confirmed", index=True)  # confirmed | cancelled | no_show
+    cancel_reason: str | None = None
+    cancelled_at: datetime | None = None
     created_at: datetime = Field(default_factory=_utcnow)
 
 

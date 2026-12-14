@@ -133,6 +133,12 @@ export default defineConfig(async ({ mode }) => ({
   resolve: {
     tsconfigPaths: true,
   },
+  ssr: {
+    noExternal: [/@radix-ui\//, "react-day-picker", "lucide-react"],
+  },
+  optimizeDeps: {
+    include: ["react-day-picker", "react-day-picker/locale"],
+  },
   plugins: [
     tailwindcss(),
     tanstackStart({

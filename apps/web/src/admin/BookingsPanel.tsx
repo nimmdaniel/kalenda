@@ -93,12 +93,11 @@ export function BookingsPanel({ token, onUnauthorized }: Props) {
       if (status) params.set("status", status);
       if (dateFrom) params.set("date_from", dateFrom);
       if (dateTo) params.set("date_to", dateTo);
-      setItems(
-        await adminFetch<Booking[]>(
-          `/admin/bookings${params.size ? `?${params}` : ""}`,
-          token,
-        ),
+      const res = await adminFetch<{ items: Booking[] }>(
+        `/admin/bookings${params.size ? `?${params}` : ""}`,
+        token,
       );
+      setItems(res.items);
       setError(null);
       setVisible(PAGE_SIZE);
     } catch (err) {

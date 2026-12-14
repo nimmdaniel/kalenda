@@ -26,8 +26,9 @@ import {
 } from "../team/ownership";
 
 import { loadFixtureHostBookings, patchFixtureHostBooking } from "./fixtures";
+import { groupBookingsByDay } from "./groupDays";
 import { filterByBucket, formatBookingStart, statusClass, statusLabel } from "./status";
-import type { BookingBucket, BookingSource, HostBooking } from "./types";
+import type { BookingBucket, BookingSource, HostBooking, HostBookingList } from "./types";
 
 
 function notifStatusClass(state: "sent" | "scheduled" | "skipped"): string {
@@ -62,12 +63,18 @@ export function BookingsPage() {
   const [tokenChecking, setTokenChecking] = useState(false);
 
   const [items, setItems] = useState<HostBooking[] | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [apiCounts, setApiCounts] = useState<{ upcoming: number; past: number; cancelled: number } | null>(
+    null,
+  );
   const [source, setSource] = useState<BookingSource>("api");
   const [error, setError] = useState<string | null>(null);
   const [bucket, setBucket] = useState<BookingBucket>("upcoming");
   const [scope, setScope] = useState<ScopeMode>("mine");
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const [cancelReason, setCancelReason] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ id: string; kind: ConfirmKind } | null>(null);
@@ -90,11 +97,28 @@ export function BookingsPage() {
     [user?.id],
   );
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(query), 300);
+    return () => window.clearTimeout(t);
+  }, [query]);
+
+  const load = useCallback(
+    async (opts?: { append?: boolean; cursor?: string | null }) => {
     if (!apiToken) return;
     try {
-      const data = await adminFetch<HostBooking[]>("/admin/bookings", apiToken);
-      setItems(adoptOwners(data));
+      const params = new URLSearchParams();
+      params.set("status", bucket);
+      const q = debouncedQuery.trim();
+      if (q) params.set("q", q);
+      if (opts?.cursor) params.set("cursor", opts.cursor);
+      const data = await adminFetch<HostBookingList>(
+        `/admin/bookings?${params.toString()}`,
+        apiToken,
+      );
+      setNextCursor(data.next_cursor);
+      if (data.counts) setApiCounts(data.counts);
+      const owned = adoptOwners(data.items);
+      setItems((prev) => (opts?.append && prev ? [...prev, ...owned] : owned));
       setSource("api");
       setError(null);
       setVisible(PAGE_SIZE);
@@ -114,8 +138,11 @@ export function BookingsPage() {
           : "API nicht erreichbar — Demo-Buchungen.",
       );
       setVisible(PAGE_SIZE);
+      setNextCursor(null);
     }
-  }, [apiToken, adoptOwners]);
+  },
+    [apiToken, adoptOwners, bucket, debouncedQuery],
+  );
 
   useEffect(() => {
     if (apiToken === "fixture-demo") {
@@ -157,21 +184,24 @@ export function BookingsPage() {
 
   const bucketed = useMemo(() => {
     if (!scopedItems) return null;
+    if (source === "api") {
+      return scopedItems;
+    }
     return filterByBucket(scopedItems, bucket);
-  }, [scopedItems, bucket]);
+  }, [scopedItems, bucket, source]);
 
   const filtered = useMemo(() => {
     if (!bucketed) return null;
+    if (source === "api") return bucketed;
     const q = query.trim().toLowerCase();
     if (!q) return bucketed;
     return bucketed.filter(
       (b) =>
         b.guest_name.toLowerCase().includes(q) ||
         b.guest_email.toLowerCase().includes(q) ||
-
         b.event_type_title.toLowerCase().includes(q),
     );
-  }, [bucketed, query]);
+  }, [bucketed, query, source]);
 
   const page = useMemo(() => {
     if (!filtered) return null;
@@ -179,13 +209,19 @@ export function BookingsPage() {
   }, [filtered, visible]);
 
   const counts = useMemo(() => {
+    if (apiCounts && source === "api") return apiCounts;
     if (!items) return { upcoming: 0, past: 0, cancelled: 0 };
     return {
       upcoming: filterByBucket(items, "upcoming").length,
       past: filterByBucket(items, "past").length,
       cancelled: filterByBucket(items, "cancelled").length,
     };
-  }, [items]);
+  }, [items, apiCounts, source]);
+
+  const dayGroups = useMemo(() => {
+    if (!page) return null;
+    return groupBookingsByDay(page, tz);
+  }, [page, tz]);
 
   async function runAction(id: string, kind: ConfirmKind) {
     setBusyId(id);
@@ -198,9 +234,20 @@ export function BookingsPage() {
         });
         setItems(loadFixtureHostBookings());
       } else {
-        await adminFetch<HostBooking>(`/admin/bookings/${id}/${kind}`, apiToken, {
-          method: "POST",
-        });
+        if (kind === "cancel") {
+          await adminFetch<HostBooking>(`/admin/bookings/${id}/cancel`, apiToken, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              reason: cancelReason.trim() || undefined,
+            }),
+          });
+        } else {
+          await adminFetch<HostBooking>(`/admin/bookings/${id}/${kind}`, apiToken, {
+            method: "POST",
+          });
+        }
+        setCancelReason("");
         await load();
       }
     } catch (err) {
@@ -417,7 +464,10 @@ export function BookingsPage() {
         <p className="kalenda-body">Keine Treffer für „{query.trim()}“.</p>
       ) : (
         <div className="kalenda-stack">
-          {page!.map((b) => {
+          {dayGroups!.map((group) => (
+            <section key={group.dayKey} className="kalenda-stack-sm">
+              <h2 className="kalenda-title">{group.label}</h2>
+              {group.items.map((b) => {
             const open = detailId === b.id;
             const answerEntries = Object.entries(b.answers ?? {}).filter(
               ([, v]) => String(v).trim() !== "",
@@ -426,7 +476,7 @@ export function BookingsPage() {
             const canAct = b.status === "confirmed" || b.status === "pending_payment";
 
             return (
-              <article key={b.id} className="kalenda-panel kalenda-stack-sm">
+              <article key={b.id} className="kalenda-panel kalenda-stack-sm kalenda-booking-card">
                 <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
                   <h2 className="kalenda-title">{b.event_type_title}</h2>
                   <span className={statusClass(b.status)}>{statusLabel(b.status)}</span>
@@ -487,6 +537,20 @@ export function BookingsPage() {
                         ? `Termin von ${b.guest_name} wirklich stornieren?`
                         : `Als No-Show markieren für ${b.guest_name}?`}
                     </p>
+                    {confirm.kind === "cancel" ? (
+                      <div className="kalenda-field">
+                        <label className="kalenda-label" htmlFor={`cancel-reason-${b.id}`}>
+                          Grund (optional)
+                        </label>
+                        <textarea
+                          id={`cancel-reason-${b.id}`}
+                          className="kalenda-input"
+                          rows={2}
+                          value={cancelReason}
+                          onChange={(e) => setCancelReason(e.target.value)}
+                        />
+                      </div>
+                    ) : null}
                     <div className="kalenda-row">
                       <button
                         type="button"
@@ -646,9 +710,19 @@ export function BookingsPage() {
                 ) : null}
               </article>
             );
-          })}
+              })}
+            </section>
+          ))}
 
-          {filtered && filtered.length > visible ? (
+          {source === "api" && nextCursor ? (
+            <button
+              type="button"
+              className="kalenda-btn kalenda-btn-secondary"
+              onClick={() => void load({ append: true, cursor: nextCursor })}
+            >
+              Mehr laden
+            </button>
+          ) : filtered && filtered.length > visible ? (
             <button
               type="button"
               className="kalenda-btn kalenda-btn-secondary"
