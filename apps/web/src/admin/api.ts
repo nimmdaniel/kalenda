@@ -1,3 +1,4 @@
+import { apiOrigin } from "../api-origin";
 import { env } from "../env";
 
 import { AdminApiError } from "./types";
@@ -21,12 +22,8 @@ export function clearToken(): void {
   sessionStorage.removeItem(TOKEN_KEY);
 }
 
-function apiBase(): string {
-  return env.VITE_API_URL.replace(/\/+$/u, "");
-}
-
 export async function adminFetch<T>(path: string, token: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${apiBase()}/api${path}`, {
+  const res = await fetch(`${apiOrigin(env.VITE_API_URL)}/api${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",

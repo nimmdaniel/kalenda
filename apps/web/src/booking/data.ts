@@ -1,3 +1,4 @@
+import { apiOrigin } from "../api-origin";
 import { env } from "../env";
 
 import {
@@ -19,12 +20,8 @@ import { BookingApiError } from "./types";
 
 type Result<T> = { data: T; source: BookingSource };
 
-function apiBase(): string {
-  return env.VITE_API_URL.replace(/\/+$/u, "");
-}
-
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${apiBase()}/api/booking${path}`, init);
+  const res = await fetch(`${apiOrigin(env.VITE_API_URL)}/api/booking${path}`, init);
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { detail?: string };
     throw new BookingApiError(

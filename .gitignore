@@ -76,6 +76,9 @@ coverage.xml
 .playwright-cli/
 .vercel
 .env*
+!.env.example
+!apps/web/.env.example
+!apps/web/.env.production
 
 # Session worklogs — commits are the change log
 /RESULTS.md
