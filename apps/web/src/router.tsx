@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 
 import { resolveAppName } from "./app-name";
+import { AuthProvider } from "./auth/AuthProvider";
 import { landingPath } from "./landing";
 import { landingFallbacks } from "./landing-fallbacks";
 import { NotFound } from "./not-found";
@@ -41,7 +42,7 @@ export const getRouter = () => {
     Wrap: ({ children }) => (
       <QueryClientProvider client={queryClient}>
         <RootScreensContext value={contributedRootScreens}>
-          {children}
+          <AuthProvider>{children}</AuthProvider>
         </RootScreensContext>
       </QueryClientProvider>
     ),

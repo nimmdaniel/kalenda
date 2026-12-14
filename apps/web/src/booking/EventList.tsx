@@ -29,6 +29,11 @@ export function EventList() {
       <header className="kalenda-stack-sm">
         <h1 className="kalenda-display">{brandName}</h1>
         <p className="kalenda-body">Wähle einen Termin-Typ und such dir einen freien Slot.</p>
+        <p className="kalenda-muted">
+          <Link to="/login">App anmelden</Link>
+          {" · "}
+          <Link to="/app">Dashboard</Link>
+        </p>
         {source === "fixture" ? (
           <p className="kalenda-muted">Demo-Daten — Backend nicht erreichbar oder leer.</p>
         ) : null}
