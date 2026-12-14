@@ -54,12 +54,14 @@ WORKDIR /app
 # Empty means the API is on the page's own origin, which is how Mistral Apps and the Helm chart
 # route `/api`; neither passes this arg. Compose passes its own value.
 ARG VITE_API_URL=""
+ARG VITE_KALENDA_DEMO=true
 # The app's display name (see apps/web/src/app-name.ts). The root .env that holds it is not in the
 # build context, so the build takes it as an arg; an ARG is in the environment of this stage's RUN,
 # where vite.config.ts reads it. Left empty, the app shows its default name.
 ARG APP_NAME=""
 ENV NODE_ENV=production \
-    VITE_API_URL=${VITE_API_URL}
+    VITE_API_URL=${VITE_API_URL} \
+    VITE_KALENDA_DEMO=${VITE_KALENDA_DEMO}
 RUN bun x nx run web:build
 
 FROM node:26-slim AS runtime

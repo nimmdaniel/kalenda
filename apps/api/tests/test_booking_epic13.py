@@ -40,3 +40,11 @@ def test_ics_contains_vevent() -> None:
     )
     assert "BEGIN:VEVENT" in body
     assert "DTSTART:20261214T090000Z" in body
+
+def test_public_routes_match_web_paths() -> None:
+    from api.main import app
+
+    paths = app.openapi()["paths"]
+    assert "post" in paths["/api/public/event-types/{slug}/bookings"]
+    assert "get" in paths["/api/public/bookings/{public_token}"]
+    assert "get" in paths["/api/public/bookings/{public_token}/ics"]

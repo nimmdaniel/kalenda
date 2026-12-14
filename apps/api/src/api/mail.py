@@ -1,15 +1,43 @@
-"""Outgoing mail via the ``gog`` CLI (the user's Gmail) — booking confirmations and notices."""
+"""Booking mail via SMTP on servers or an existing gog session locally."""
 
 import asyncio
 import logging
+import smtplib
+import ssl
+from email.message import EmailMessage
 
 from env.gcal import env as cal_env
+from env.mail import env as mail_env
 from env.stripe import env as stripe_env
 
 logger = logging.getLogger(__name__)
 
 
+def _send_smtp(to: str, subject: str, body: str) -> None:
+    if not mail_env.smtp_from:
+        raise ValueError("SMTP_FROM is required when SMTP_HOST is configured")
+    msg = EmailMessage()
+    msg["From"] = mail_env.smtp_from
+    msg["To"] = to
+    msg["Subject"] = subject
+    msg.set_content(body)
+    tls = ssl.create_default_context()
+    if mail_env.smtp_implicit_tls:
+        connection = smtplib.SMTP_SSL(mail_env.smtp_host, mail_env.smtp_port, timeout=10, context=tls)
+    else:
+        connection = smtplib.SMTP(mail_env.smtp_host, mail_env.smtp_port, timeout=10)
+    with connection as smtp:
+        if not mail_env.smtp_implicit_tls:
+            smtp.starttls(context=tls)
+        if mail_env.smtp_username:
+            smtp.login(mail_env.smtp_username, mail_env.smtp_password)
+        smtp.send_message(msg)
+
+
 async def _send(to: str, subject: str, body: str) -> None:
+    if mail_env.smtp_host:
+        await asyncio.to_thread(_send_smtp, to, subject, body)
+        return
     proc = await asyncio.create_subprocess_exec(
         "gog", "mail", "send",
         "--to", to,

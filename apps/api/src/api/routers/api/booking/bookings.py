@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -22,6 +23,8 @@ from . import ws as booking_ws
 from ._session import get_session
 
 router = APIRouter()
+
+_BOOKING_LOCK_KEY = int.from_bytes(b"kalenda", "big")
 
 
 class BookingCreate(BaseModel):
@@ -153,6 +156,13 @@ async def create_booking(
     if start < earliest:
         raise HTTPException(status_code=422, detail=f"slot is too soon; earliest bookable is {earliest.isoformat()}")
 
+    if event_type.price_cents and not stripe_env.stripe_enabled:
+        raise HTTPException(status_code=503, detail="payments not configured (STRIPE_SECRET_KEY missing)")
+
+    # Serialize the availability check and calendar write across workers, including different
+    # event types sharing one calendar. The DB releases this lock at commit or rollback.
+    await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _BOOKING_LOCK_KEY})
+
     # Round-robin (epic #22): pick the eligible trainer with the fewest bookings today; None in
     # solo setups (no trainers configured), which keeps the shared-calendar behavior.
     buffer = timedelta(minutes=event_type.buffer_minutes)
@@ -247,9 +257,6 @@ async def create_booking(
     # mails are held back until the webhook marks the booking paid.
     checkout_url: str | None = None
     if event_type.price_cents:
-        if not stripe_env.stripe_enabled:
-            await session.rollback()
-            raise HTTPException(status_code=503, detail="payments not configured (STRIPE_SECRET_KEY missing)")
         session_id, checkout_url = await payments.create_checkout_session(
             booking_id=str(booking.id),
             event_type_slug=event_type.slug,
@@ -308,7 +315,7 @@ class WaitlistCreate(BaseModel):
 async def join_waitlist(
     payload: WaitlistCreate,
     session: Annotated[AsyncSession, Depends(get_session)],
-) -> dict:
+) -> dict[str, str | bool]:
     result = await session.execute(
         select(EventType).where(EventType.slug == payload.event_type_slug, EventType.active.is_(True))
     )

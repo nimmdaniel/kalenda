@@ -104,6 +104,7 @@ async def public_get_booking(
     "/bookings/{public_token}/ics",
     operation_id="public_booking_ics",
     summary="Download calendar invite (.ics)",
+    response_class=PlainTextResponse,
 )
 async def public_booking_ics(
     public_token: str,

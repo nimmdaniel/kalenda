@@ -97,11 +97,14 @@ async function publicFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return requestJson(`${apiOrigin(env.VITE_API_URL)}/api/public${path}`, init);
 }
 
+const demoEnabled = import.meta.env.VITE_KALENDA_DEMO !== "false";
+
 export async function listEventTypes(): Promise<Result<EventTypePublic[]>> {
   try {
     const data = await apiFetch<EventTypePublic[]>("/eventtypes");
     return { data, source: "api" };
-  } catch {
+  } catch (error) {
+    if (!demoEnabled) throw error;
     return { data: fixtureEventTypes(), source: "fixture" };
   }
 }
@@ -111,7 +114,7 @@ export async function getEventType(slug: string): Promise<Result<EventTypePublic
     const data = await apiFetch<EventTypePublic>(`/eventtypes/${encodeURIComponent(slug)}`);
     return { data, source: "api" };
   } catch (err) {
-    if (err instanceof BookingApiError && err.status === 404) {
+    if (!demoEnabled || (err instanceof BookingApiError && err.status === 404)) {
       throw err;
     }
     const data = fixtureEventType(slug);
@@ -132,7 +135,8 @@ export async function getAvailability(
       `/availability?slug=${encodeURIComponent(slug)}&start_date=${start}&end_date=${end}&tz=${encodeURIComponent(tz)}`,
     );
     return { data, source: "api" };
-  } catch {
+  } catch (error) {
+    if (!demoEnabled) throw error;
     return { data: fixtureSlots(slug), source: "fixture" };
   }
 }
@@ -142,7 +146,7 @@ export async function createBooking(
   durationMinutes: number,
   preferFixture: boolean,
 ): Promise<Result<Booking>> {
-  if (preferFixture) {
+  if (demoEnabled && preferFixture) {
     return { data: fixtureBooking(input, durationMinutes), source: "fixture" };
   }
   const slug = input.event_type_slug;
@@ -157,25 +161,16 @@ export async function createBooking(
     website: input.website ?? "",
     answers: input.answers,
   };
-  try {
-    const data = await publicFetch<Booking>(
-      `/event-types/${encodeURIComponent(slug)}/bookings`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(publicBody),
-      },
-    );
-    return { data, source: "api" };
-  } catch (err) {
-    if (err instanceof BookingApiError) throw err;
-    const data = await apiFetch<Booking>("/bookings", {
+  // Do not retry a write through another endpoint when its outcome is unknown.
+  const data = await publicFetch<Booking>(
+    `/event-types/${encodeURIComponent(slug)}/bookings`,
+    {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    });
-    return { data, source: "api" };
-  }
+      body: JSON.stringify(publicBody),
+    },
+  );
+  return { data, source: "api" };
 }
 
 export async function getBookingByToken(token: string): Promise<Result<Booking>> {
@@ -188,7 +183,7 @@ export async function getBookingByToken(token: string): Promise<Result<Booking>>
       return { data, source: "api" };
     }
   } catch (err) {
-    const fixture = getFixtureBooking(token);
+    const fixture = demoEnabled ? getFixtureBooking(token) : null;
     if (fixture) return { data: fixture, source: "fixture" };
     if (err instanceof BookingApiError && err.status === 404) {
       throw new Error("Dieser Link ist ungültig oder abgelaufen.");
@@ -201,7 +196,7 @@ export async function cancelBookingByToken(
   token: string,
   preferFixture: boolean,
 ): Promise<Result<Booking>> {
-  if (preferFixture) {
+  if (demoEnabled && preferFixture) {
     const data = cancelFixtureBooking(token);
     if (!data) throw new Error("Dieser Link ist ungültig oder abgelaufen.");
     return { data, source: "fixture" };

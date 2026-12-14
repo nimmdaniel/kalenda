@@ -2,16 +2,17 @@
 
 Events are imported as iCal (``calcurse -i``) with the booking id as UID and a marker in the
 summary, which makes them findable again for deletion (``calcurse -P --filter-pattern <uid>``).
-Busy times come from an iCal export of the queried day range (``calcurse -x``).
+Busy times come from an appointment query (``calcurse -Q``).
 """
 
 import asyncio
 import re
 import tempfile
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
+from api.ics import build_ics
 from env.gcal import env as cal_env
 from pydantic import BaseModel
 
@@ -39,14 +40,14 @@ async def _run(data_dir: str, *args: str) -> str:
 
 
 def _fmt_date(d: datetime) -> str:
-    return d.strftime("%m/%d/%Y")
+    return d.astimezone().strftime("%m/%d/%Y")
 
 
 async def freebusy(time_min: datetime, time_max: datetime, data_dir: str = "") -> list[BusySlot]:
     """Busy intervals from calcurse between ``time_min`` and ``time_max`` (UTC-aware).
 
     ``-Q --format-apt "%s|%e|%m"`` prints one ``start_epoch|end_epoch|message`` line per appointment;
-    epochs are local time, converted here to aware datetimes.
+    epochs are converted to UTC-aware datetimes.
     """
     out = await _run(
         _data_dir(data_dir), "-Q", "--from", _fmt_date(time_min), "--to", _fmt_date(time_max), "--format-apt", "%s|%e|%m"
@@ -58,8 +59,8 @@ async def freebusy(time_min: datetime, time_max: datetime, data_dir: str = "") -
             continue
         slots.append(
             BusySlot(
-                start=datetime.fromtimestamp(int(parts[0]), tz=__import__("datetime").timezone.utc).astimezone(),
-                end=datetime.fromtimestamp(int(parts[1]), tz=__import__("datetime").timezone.utc).astimezone(),
+                start=datetime.fromtimestamp(int(parts[0]), tz=timezone.utc),
+                end=datetime.fromtimestamp(int(parts[1]), tz=timezone.utc),
             )
         )
     return slots
@@ -77,29 +78,24 @@ async def create_event(
     """
     video_url: str | None = None
     if video_provider == "link" and video_link:
-        description = f"{description}\\nVideo: {video_link}"
+        description = f"{description}\nVideo: {video_link}"
         video_url = video_link
     uid = f"kalenda-{uuid.uuid4()}"
-    # Local floating times: calcurse stores them in its own local timezone.
-    local = start.replace(tzinfo=None)
-    local_end = end.replace(tzinfo=None)
-    ics = (
-        "BEGIN:VCALENDAR\n"
-        "VERSION:2.0\n"
-        "BEGIN:VEVENT\n"
-        f"UID:{uid}\n"
-        f"DTSTART:{local.strftime('%Y%m%dT%H%M%S')}\n"
-        f"DTEND:{local_end.strftime('%Y%m%dT%H%M%S')}\n"
-        f"SUMMARY:{summary} [{uid}]\n"
-        f"DESCRIPTION:{description} Guest: {guest_email}\\n[{uid}]\n"
-        "END:VEVENT\n"
-        "END:VCALENDAR\n"
+    ics = build_ics(
+        uid=uid,
+        summary=f"{summary} [{uid}]",
+        description=f"{description}\nGuest: {guest_email}",
+        location="",
+        start=start,
+        end=end,
     )
-    with tempfile.NamedTemporaryFile("w", suffix=".ics", delete=False) as f:
-        f.write(ics)
+    with tempfile.NamedTemporaryFile("wb", suffix=".ics", delete=False) as f:
+        f.write(ics.encode())
         path = f.name
-    await _run(_data_dir(data_dir), "-i", path, "-q")
-    Path(path).unlink(missing_ok=True)
+    try:
+        await _run(_data_dir(data_dir), "-i", path, "-q")
+    finally:
+        Path(path).unlink(missing_ok=True)
     return uid, video_url
 
 

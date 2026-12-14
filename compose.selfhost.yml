@@ -1,0 +1,90 @@
+# Standalone deployment. Only Caddy is exposed to the Internet.
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: deploy/docker/Dockerfile.api
+    target: api
+  env_file: .env.selfhost
+  environment:
+    POSTGRES_HOST: db
+    POSTGRES_USER: kalenda
+    POSTGRES_DB: kalenda
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    ADMIN_TOKEN: ${ADMIN_TOKEN:?Set ADMIN_TOKEN}
+    APP_BASE_URL: https://${KALENDA_DOMAIN:?Set KALENDA_DOMAIN}
+    CORS_ORIGIN: https://${KALENDA_DOMAIN}
+    CALENDAR_BACKEND: calcurse
+    CALCURSE_DATA_DIR: /var/lib/kalenda/calendar
+    GCAL_TIMEZONE: Europe/Vienna
+    TZ: Europe/Vienna
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: kalenda
+      POSTGRES_DB: kalenda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "kalenda", "-d", "kalenda"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    healthcheck:
+      disable: true
+    working_dir: /app/packages/py/db
+    command: ["alembic", "upgrade", "heads"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    volumes:
+      - calendar:/var/lib/kalenda/calendar
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.web
+      target: runtime
+      args:
+        APP_NAME: Kalenda
+        VITE_API_URL: ""
+        VITE_KALENDA_DEMO: "false"
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      KALENDA_DOMAIN: ${KALENDA_DOMAIN:?Set KALENDA_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  calendar:
+  caddy-data:
+  caddy-config:
