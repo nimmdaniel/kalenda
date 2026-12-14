@@ -83,3 +83,4 @@ coverage.xml
 # Session worklogs — commits are the change log
 /RESULTS.md
 /NEXT.md
+*.bak*
