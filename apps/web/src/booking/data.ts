@@ -97,14 +97,16 @@ async function publicFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return requestJson(`${apiOrigin(env.VITE_API_URL)}/api/public${path}`, init);
 }
 
-const demoEnabled = import.meta.env.VITE_KALENDA_DEMO !== "false";
+// Seeded API data is the real demo. Fixtures stay for `vite dev` when the API
+// is down. A production build (`import.meta.env.PROD`) never uses them.
+const fixturesAllowed = !import.meta.env.PROD && import.meta.env.VITE_KALENDA_DEMO !== "false";
 
 export async function listEventTypes(): Promise<Result<EventTypePublic[]>> {
   try {
     const data = await apiFetch<EventTypePublic[]>("/eventtypes");
     return { data, source: "api" };
   } catch (error) {
-    if (!demoEnabled) throw error;
+    if (!fixturesAllowed) throw error;
     return { data: fixtureEventTypes(), source: "fixture" };
   }
 }
@@ -114,7 +116,7 @@ export async function getEventType(slug: string): Promise<Result<EventTypePublic
     const data = await apiFetch<EventTypePublic>(`/eventtypes/${encodeURIComponent(slug)}`);
     return { data, source: "api" };
   } catch (err) {
-    if (!demoEnabled || (err instanceof BookingApiError && err.status === 404)) {
+    if (!fixturesAllowed || (err instanceof BookingApiError && err.status === 404)) {
       throw err;
     }
     const data = fixtureEventType(slug);
@@ -136,7 +138,7 @@ export async function getAvailability(
     );
     return { data, source: "api" };
   } catch (error) {
-    if (!demoEnabled) throw error;
+    if (!fixturesAllowed) throw error;
     return { data: fixtureSlots(slug), source: "fixture" };
   }
 }
@@ -146,7 +148,7 @@ export async function createBooking(
   durationMinutes: number,
   preferFixture: boolean,
 ): Promise<Result<Booking>> {
-  if (demoEnabled && preferFixture) {
+  if (fixturesAllowed && preferFixture) {
     return { data: fixtureBooking(input, durationMinutes), source: "fixture" };
   }
   const slug = input.event_type_slug;
@@ -183,7 +185,7 @@ export async function getBookingByToken(token: string): Promise<Result<Booking>>
       return { data, source: "api" };
     }
   } catch (err) {
-    const fixture = demoEnabled ? getFixtureBooking(token) : null;
+    const fixture = fixturesAllowed ? getFixtureBooking(token) : null;
     if (fixture) return { data: fixture, source: "fixture" };
     if (err instanceof BookingApiError && err.status === 404) {
       throw new Error("Dieser Link ist ungültig oder abgelaufen.");
@@ -196,7 +198,7 @@ export async function cancelBookingByToken(
   token: string,
   preferFixture: boolean,
 ): Promise<Result<Booking>> {
-  if (demoEnabled && preferFixture) {
+  if (fixturesAllowed && preferFixture) {
     const data = cancelFixtureBooking(token);
     if (!data) throw new Error("Dieser Link ist ungültig oder abgelaufen.");
     return { data, source: "fixture" };
