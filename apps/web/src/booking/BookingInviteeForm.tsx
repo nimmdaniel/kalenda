@@ -17,6 +17,7 @@ import type { BookingSource, EventTypePublic, IntakeField, Slot } from "./types"
 import { BookingApiError } from "./types";
 
 type Props = {
+  formId?: string;
   slug: string;
   eventType: EventTypePublic;
   selected: Slot;
@@ -30,6 +31,7 @@ type Props = {
 };
 
 export function BookingInviteeForm({
+  formId = "kalenda-booking-form",
   slug,
   eventType,
   selected,
@@ -141,7 +143,12 @@ export function BookingInviteeForm({
   const privacyUrl = privacyPolicyUrl();
 
   return (
-    <form className="kalenda-stack kalenda-invitee" onSubmit={submit} noValidate>
+    <form
+      id={formId}
+      className="kalenda-stack kalenda-invitee kalenda-invitee-form"
+      onSubmit={submit}
+      noValidate
+    >
       <h2 className="kalenda-booking-panel-title">Deine Angaben</h2>
 
       <Card className="kalenda-booking-summary-card kalenda-stack-sm">
@@ -274,6 +281,8 @@ export function BookingInviteeForm({
             <Input
               id={`intake-${f.key}`}
               required={f.required}
+              inputMode={f.key.includes("phone") || f.key.includes("tel") ? "tel" : undefined}
+              autoComplete={f.key.includes("phone") || f.key.includes("tel") ? "tel" : undefined}
               value={answers[f.key] ?? ""}
               onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
             />

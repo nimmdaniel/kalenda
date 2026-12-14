@@ -43,6 +43,7 @@ import { hostInitials } from "./hostDisplay";
 import { DayChipStrip } from "./DayChipStrip";
 import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
+import { BookingApiError } from "./types";
 
 
 
@@ -80,6 +81,7 @@ export function BookingFlow({
   const [conflictHint, setConflictHint] = useState<string | null>(null);
   const [source, setSource] = useState<BookingSource | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [slugNotFound, setSlugNotFound] = useState(false);
 
   const [step, setStep] = useState<Step>("pick");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
@@ -91,6 +93,7 @@ export function BookingFlow({
 
   const load = useCallback(async () => {
     setError(null);
+    setSlugNotFound(false);
     try {
       const [et, avail] = await Promise.all([getEventType(slug), getAvailability(slug, tz)]);
       const connections = loadConnections();
@@ -99,6 +102,13 @@ export function BookingFlow({
       setConflictHint(conflictBannerText(connections));
       setSource(et.source === "fixture" || avail.source === "fixture" ? "fixture" : "api");
     } catch (e) {
+      if (e instanceof BookingApiError && e.status === 404) {
+        setSlugNotFound(true);
+        setEventType(null);
+        setSlots([]);
+        setConflictHint(null);
+        return;
+      }
       setError(e instanceof Error ? e.message : String(e));
       setSlots([]);
       setConflictHint(null);
@@ -199,6 +209,27 @@ export function BookingFlow({
     return byDay.find((d) => d.day === selectedDay)?.slots ?? [];
   }, [byDay, selectedDay]);
 
+  const suggestedDay = useMemo(() => {
+    if (!slots || byDay.length === 0) return null;
+    if (!selectedDay) return byDay[0]?.day ?? null;
+    if (daySlots.length > 0) return null;
+    const idx = byDay.findIndex((d) => d.day === selectedDay);
+    if (idx < 0) return byDay[0]?.day ?? null;
+    return byDay[idx + 1]?.day ?? null;
+  }, [slots, byDay, selectedDay, daySlots.length]);
+
+  const goToForm = useCallback(() => {
+    if (!selected) return;
+    setStep("form");
+    setSlotStale(null);
+    onSearchChange?.({
+      day: selectedDay ?? undefined,
+      slot: selected.start,
+      step: "form",
+      token: undefined,
+    });
+  }, [selected, selectedDay, onSearchChange]);
+
   const chromeBranding: Branding = hideHeader
     ? {
         ...branding,
@@ -209,6 +240,26 @@ export function BookingFlow({
     : branding;
 
   const showConfirmation = Boolean(booking) || Boolean(urlSearch.token);
+
+  if (slugNotFound) {
+    return (
+      <main className="kalenda kalenda-page kalenda-page-booking">
+        <BrandChrome branding={chromeBranding}>
+          <Card className="kalenda-stack">
+            <CardContent className="kalenda-stack">
+              <h1 className="kalenda-title">Termin nicht gefunden</h1>
+              <p className="kalenda-body">
+                Dieser Buchungslink ist ungültig oder der Termintyp ist nicht mehr aktiv.
+              </p>
+              <p>
+                <Link to="/">← Alle Termine</Link>
+              </p>
+            </CardContent>
+          </Card>
+        </BrandChrome>
+      </main>
+    );
+  }
 
   if (showConfirmation && urlSearch.token && !booking) {
     return (
@@ -398,7 +449,14 @@ export function BookingFlow({
           </ol>
 
 
-          {error ? <Alert>{error}</Alert> : null}
+          {error ? (
+            <Alert role="alert" className="kalenda-stack-sm">
+              <p>{error}</p>
+              <Button type="button" variant="primary" onClick={() => void load()}>
+                Erneut versuchen
+              </Button>
+            </Alert>
+          ) : null}
 
           {slotStale ? (
             <Alert role="status">{slotStale}</Alert>
@@ -412,8 +470,13 @@ export function BookingFlow({
 
           {slots === null && !error ? (
             <div className="kalenda-booking-loading kalenda-stack-sm" aria-busy="true">
-              <p className="kalenda-booking-demo">Lade freie Termine …</p>
-              <Skeleton className="kalenda-catalog-skeleton" />
+              <Skeleton className="kalenda-host-skeleton-para" />
+              <Skeleton className="kalenda-host-skeleton-para" />
+              <div className="kalenda-slot-list">
+                <Skeleton className="kalenda-slot-skeleton" />
+                <Skeleton className="kalenda-slot-skeleton" />
+                <Skeleton className="kalenda-slot-skeleton" />
+              </div>
             </div>
           ) : null}
 
@@ -425,7 +488,7 @@ export function BookingFlow({
                 </h2>
                 {slots && slots.length === 0 && !error ? (
                   <p className="kalenda-cal-empty" role="status">
-                    Keine freien Termine in den nächsten 14 Tagen.
+                    Im angezeigten Zeitraum sind keine freien Termine verfügbar.
                   </p>
                 ) : null}
 
@@ -478,9 +541,29 @@ export function BookingFlow({
                       </Button>
                     </div>
                     {daySlots.length === 0 ? (
-                      <p className="kalenda-cal-empty" role="status">
-                        An diesem Tag keine freien Zeiten.
-                      </p>
+                      <div className="kalenda-stack-sm" role="status">
+                        <p className="kalenda-cal-empty">An diesem Tag keine freien Zeiten.</p>
+                        {suggestedDay ? (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            onClick={() => {
+                              setSelectedDay(suggestedDay);
+                              setSelected(null);
+                              onSearchChange?.({
+                                day: suggestedDay,
+                                slot: undefined,
+                                step: "pick",
+                                token: undefined,
+                              });
+                            }}
+                          >
+                            Nächsten freien Tag anzeigen (
+                            {formatDayChip(suggestedDay, tz).weekday},{" "}
+                            {formatDayChip(suggestedDay, tz).date})
+                          </Button>
+                        ) : null}
+                      </div>
                     ) : (
                       <div className="kalenda-slot-list" role="listbox" aria-label="Uhrzeiten">
                         {daySlots.map((s) => {
@@ -513,12 +596,11 @@ export function BookingFlow({
                               onClick={() => {
                                 if (blocked) return;
                                 setSelected(s);
-                                setStep("form");
                                 setSlotStale(null);
                                 onSearchChange?.({
                                   day: selectedDay ?? undefined,
                                   slot: s.start,
-                                  step: "form",
+                                  step: "pick",
                                   token: undefined,
                                 });
                               }}
@@ -547,6 +629,7 @@ export function BookingFlow({
 
           {step === "form" && selected && eventType ? (
             <BookingInviteeForm
+              formId="kalenda-booking-form"
               slug={slug}
               eventType={eventType}
               selected={selected}
@@ -562,7 +645,6 @@ export function BookingFlow({
               onConflict={() => {
                 setStep("pick");
                 setSelected(null);
-                setSelectedDay(null);
                 void load();
               }}
               onBooked={async (token, checkoutUrl) => {
@@ -586,6 +668,26 @@ export function BookingFlow({
           ) : null}
         </section>
       </div>
+      {!embed && step !== "done" ? (
+        <div className="kalenda-booking-sticky" role="region" aria-label="Nächster Schritt">
+          {step === "pick" && selected ? (
+            <>
+              <p className="kalenda-booking-sticky-label">
+                {formatTime(selected.start, tz)} · {formatDayChip(selectedDay!, tz).date}
+              </p>
+              <Button type="button" variant="primary" onClick={goToForm}>
+                Weiter zu Angaben
+              </Button>
+            </>
+          ) : step === "pick" && selectedDay && !selected ? (
+            <p className="kalenda-booking-sticky-hint">Uhrzeit wählen</p>
+          ) : step === "form" ? (
+            <Button type="submit" form="kalenda-booking-form" variant="primary">
+              Termin bestätigen
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       </BrandChrome>
     </main>
   );

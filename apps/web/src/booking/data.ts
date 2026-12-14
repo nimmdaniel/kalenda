@@ -44,12 +44,23 @@ function parseApiError(status: number, body: ErrorBody): BookingApiError {
   if (typeof detail === "object" && detail !== null && "field_errors" in detail && detail.field_errors) {
     return new BookingApiError(status, "Bitte prüfe deine Angaben.", detail.field_errors);
   }
+  if (typeof detail === "object" && detail !== null && "missing_required" in detail) {
+    const missing = (detail as { missing_required?: string[] }).missing_required ?? [];
+    const fieldErrors: Record<string, string> = {};
+    for (const key of missing) fieldErrors[key] = "Pflichtfeld";
+    return new BookingApiError(status, "Bitte prüfe deine Angaben.", fieldErrors);
+  }
   if (typeof detail === "string") {
     if (status === 409) {
-      return new BookingApiError(
-        status,
-        "Dieser Termin wurde gerade vergeben. Bitte wähle eine andere Uhrzeit.",
-      );
+      const msg =
+        detail.includes("daily booking limit")
+          ? "Für diesen Termintyp ist das Tageslimit erreicht — bitte einen anderen Tag wählen."
+          : detail.includes("slot overlaps")
+            ? "Der Termin kollidiert mit deinem Kalender — bitte eine andere Uhrzeit wählen."
+            : detail.includes("trainers are busy")
+              ? "In diesem Zeitraum ist kein Trainer frei — bitte eine andere Uhrzeit wählen."
+              : "Dieser Termin wurde gerade vergeben. Bitte wähle eine andere Uhrzeit.";
+      return new BookingApiError(status, msg);
     }
     return new BookingApiError(status, detail);
   }
@@ -99,7 +110,10 @@ export async function getEventType(slug: string): Promise<Result<EventTypePublic
   try {
     const data = await apiFetch<EventTypePublic>(`/eventtypes/${encodeURIComponent(slug)}`);
     return { data, source: "api" };
-  } catch {
+  } catch (err) {
+    if (err instanceof BookingApiError && err.status === 404) {
+      throw err;
+    }
     const data = fixtureEventType(slug);
     if (!data) throw new Error("Unbekannter Event-Typ");
     return { data, source: "fixture" };
