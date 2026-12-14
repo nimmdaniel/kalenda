@@ -10,22 +10,31 @@ type Props = {
   /** Visible month anchor (any ISO day in that month). */
   viewDay: string;
   selectedDay: string | null;
+  /** ISO day for “today” highlight (guest TZ). */
+  todayDay: string;
   /** Days that have at least one free slot. */
   availableDays: Set<string>;
   onSelectDay: (day: string) => void;
   onViewChange: (isoDayInMonth: string) => void;
+  /** Softer empty when month has no available days. */
+  emptyLabel?: string;
 };
 
 export function MonthCalendar({
   viewDay,
   selectedDay,
+  todayDay,
   availableDays,
   onSelectDay,
   onViewChange,
+  emptyLabel = "In diesem Monat keine freien Tage.",
 }: Props) {
   const { year, monthIndex } = parseIsoDay(viewDay);
   const cells = buildMonthGrid(year, monthIndex);
   const labels = weekdayLabels();
+  const monthHasAvailability = cells.some(
+    (c) => c.day && c.inMonth && availableDays.has(c.day),
+  );
 
   function shift(delta: number) {
     const next = addMonths(viewDay, delta);
@@ -72,6 +81,7 @@ export function MonthCalendar({
           }
           const available = availableDays.has(cell.day);
           const selected = selectedDay === cell.day;
+          const isToday = todayDay === cell.day;
           const dayNum = Number(cell.day.slice(8));
           return (
             <button
@@ -79,16 +89,27 @@ export function MonthCalendar({
               type="button"
               role="gridcell"
               className="kalenda-cal-cell"
+              data-available={available ? "true" : "false"}
+              data-today={isToday ? "true" : undefined}
               disabled={!available}
               aria-pressed={selected}
-              aria-label={`${cell.day}${available ? "" : ", keine Termine"}`}
+              aria-current={isToday ? "date" : undefined}
+              aria-label={`${cell.day}${available ? ", verfügbar" : ", keine Termine"}`}
               onClick={() => available && onSelectDay(cell.day!)}
             >
-              {dayNum}
+              <span className="kalenda-cal-daynum">{dayNum}</span>
             </button>
           );
         })}
       </div>
+
+      {!monthHasAvailability ? (
+        <p className="kalenda-cal-empty" role="status">
+          {emptyLabel}
+        </p>
+      ) : !selectedDay ? (
+        <p className="kalenda-cal-hint">Verfügbare Tage sind hervorgehoben — tippe einen an.</p>
+      ) : null}
     </div>
   );
 }

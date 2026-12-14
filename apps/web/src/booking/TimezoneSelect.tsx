@@ -5,12 +5,20 @@ type Props = {
   detected: string;
   onChange: (tz: string) => void;
   id?: string;
+  /** Quieter chrome for the date-step (Epic 11.5). */
+  compact?: boolean;
 };
 
-export function TimezoneSelect({ value, detected, onChange, id = "guest-tz" }: Props) {
+export function TimezoneSelect({
+  value,
+  detected,
+  onChange,
+  id = "guest-tz",
+  compact = false,
+}: Props) {
   const zones = timezoneChoices(detected);
   return (
-    <div className="kalenda-field kalenda-tz">
+    <div className={compact ? "kalenda-field kalenda-tz kalenda-tz-compact" : "kalenda-field kalenda-tz"}>
       <label className="kalenda-label" htmlFor={id}>
         Zeitzone
       </label>
@@ -19,7 +27,7 @@ export function TimezoneSelect({ value, detected, onChange, id = "guest-tz" }: P
         className="kalenda-select"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-describedby={`${id}-hint`}
+        aria-describedby={compact ? undefined : `${id}-hint`}
       >
         {zones.map((z) => (
           <option key={z} value={z}>
@@ -28,9 +36,16 @@ export function TimezoneSelect({ value, detected, onChange, id = "guest-tz" }: P
           </option>
         ))}
       </select>
-      <p id={`${id}-hint`} className="kalenda-muted">
-        Erkannt: {formatTimezoneLabel(detected)}. Zeiten werden in dieser Zone angezeigt.
-      </p>
+      {!compact ? (
+        <p id={`${id}-hint`} className="kalenda-muted">
+          Erkannt: {formatTimezoneLabel(detected)}. Zeiten werden in dieser Zone angezeigt.
+        </p>
+      ) : (
+        <p className="kalenda-tz-compact-hint">
+          {formatTimezoneLabel(value)}
+          {value === detected ? " · erkannt" : ""}
+        </p>
+      )}
     </div>
   );
 }

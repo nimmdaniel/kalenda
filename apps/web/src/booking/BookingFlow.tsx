@@ -33,9 +33,11 @@ import {
   groupSlotsByDay,
   guestTimeZone,
 } from "./format";
+import { hostInitials } from "./hostDisplay";
 import { MonthCalendar } from "./MonthCalendar";
 import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
+
 
 
 type Step = "pick" | "form" | "done";
@@ -244,17 +246,24 @@ export function BookingFlow({
         >
           <div className="kalenda-booking-host-top">
             {branding.logoDataUrl ? (
-              <img src={branding.logoDataUrl} alt="" className="kalenda-booking-logo" />
+              <img
+                src={branding.logoDataUrl}
+                alt=""
+                className="kalenda-booking-logo kalenda-booking-avatar-round"
+              />
             ) : (
               <span
-                className="kalenda-booking-avatar"
+                className="kalenda-booking-avatar kalenda-booking-avatar-round"
                 style={{ background: branding.primary }}
                 aria-hidden="true"
               >
-                {branding.name.trim().charAt(0).toUpperCase() || "K"}
+                {hostInitials(branding.name)}
               </span>
             )}
-            <p className="kalenda-booking-host-name">{branding.name}</p>
+            <div className="kalenda-stack-sm">
+              <p className="kalenda-booking-host-name">{branding.name}</p>
+              <p className="kalenda-booking-host-role">Host</p>
+            </div>
           </div>
           <h1 id="booking-event-title" className="kalenda-booking-event-title">
             {eventType?.title ?? "Termin buchen"}
@@ -281,8 +290,22 @@ export function BookingFlow({
               ) : null}
             </ul>
           ) : null}
-          {eventType?.description && !hideHeader ? (
-            <p className="kalenda-body kalenda-booking-desc">{eventType.description}</p>
+          {!hideHeader ? (
+            <div className="kalenda-booking-aside-copy kalenda-stack-sm">
+              {eventType?.description ? (
+                <p className="kalenda-body kalenda-booking-desc">{eventType.description}</p>
+              ) : (
+                <p className="kalenda-body kalenda-booking-desc">
+                  Wähle Datum und Uhrzeit — du erhältst danach eine Bestätigung.
+                </p>
+              )}
+              {locationLabel ? (
+                <p className="kalenda-muted">
+                  Format: {LOCATION_LABELS[meta.location_type]}
+                  {eventType?.location?.trim() ? ` · ${eventType.location.trim()}` : ""}
+                </p>
+              ) : null}
+            </div>
           ) : null}
           {source === "fixture" ? (
             <p className="kalenda-booking-demo">Demo-Daten — Backend nicht erreichbar oder leer.</p>
@@ -306,15 +329,27 @@ export function BookingFlow({
         </aside>
 
         <section className="kalenda-booking-main" aria-label="Terminwahl">
-          <nav className="kalenda-booking-steps" aria-label="Buchungsschritte">
-            <span data-done={Boolean(selectedDay) || step === "form"}>1. Datum</span>
-            <span aria-hidden="true">→</span>
-            <span data-current={Boolean(selectedDay) && step === "pick"} data-done={step === "form"}>
-              2. Zeit
-            </span>
-            <span aria-hidden="true">→</span>
-            <span data-current={step === "form"}>3. Angaben</span>
-          </nav>
+          <ol className="kalenda-booking-steps" aria-label="Buchungsschritte">
+            <li
+              data-current={step === "pick" && !selectedDay ? "true" : undefined}
+              data-done={Boolean(selectedDay) || step === "form" ? "true" : undefined}
+            >
+              <span className="kalenda-booking-step-num">1</span>
+              Datum
+            </li>
+            <li
+              data-current={Boolean(selectedDay) && step === "pick" ? "true" : undefined}
+              data-done={step === "form" ? "true" : undefined}
+            >
+              <span className="kalenda-booking-step-num">2</span>
+              Zeit
+            </li>
+            <li data-current={step === "form" ? "true" : undefined}>
+              <span className="kalenda-booking-step-num">3</span>
+              Angaben
+            </li>
+          </ol>
+
 
           {error ? (
             <p className="kalenda-error" role="alert">
@@ -342,13 +377,16 @@ export function BookingFlow({
                   {selectedDay ? "Datum" : "Datum wählen"}
                 </h2>
                 {slots && slots.length === 0 && !error ? (
-                  <p className="kalenda-body">Keine freien Termine in den nächsten 14 Tagen.</p>
+                  <p className="kalenda-cal-empty" role="status">
+                    Keine freien Termine in den nächsten 14 Tagen.
+                  </p>
                 ) : null}
 
-                {byDay.length > 0 ? (
+                {slots !== null && byDay.length > 0 ? (
                   <MonthCalendar
                     viewDay={viewDay}
                     selectedDay={selectedDay}
+                    todayDay={todayIsoDay(tz)}
                     availableDays={availableDays}
                     onSelectDay={(day) => {
                       setSelectedDay(day);
@@ -358,7 +396,18 @@ export function BookingFlow({
                   />
                 ) : null}
 
-                <TimezoneSelect value={tz} detected={detectedTz} onChange={setTz} />
+                {slots !== null && byDay.length === 0 && slots.length > 0 ? (
+                  <p className="kalenda-cal-empty" role="status">
+                    Keine Tage mit freien Slots in der aktuellen Ansicht.
+                  </p>
+                ) : null}
+
+                <TimezoneSelect
+                  value={tz}
+                  detected={detectedTz}
+                  onChange={setTz}
+                  compact
+                />
               </div>
 
               <div className="kalenda-booking-slots-col">
@@ -380,53 +429,62 @@ export function BookingFlow({
                         Zurück
                       </button>
                     </div>
-                    <div className="kalenda-slot-list" role="listbox" aria-label="Uhrzeiten">
-                      {daySlots.map((s) => {
-                        const blocked =
-                          "blockedByCalendar" in s &&
-                          Boolean((s as SlotWithConflict).blockedByCalendar);
-                        return (
-                          <button
-                            key={s.start}
-                            type="button"
-                            role="option"
-                            className={
-                              blocked
-                                ? "kalenda-slot kalenda-slot-block kalenda-slot-blocked"
-                                : "kalenda-slot kalenda-slot-block"
-                            }
-                            aria-selected={selected?.start === s.start}
-                            aria-pressed={selected?.start === s.start}
-                            aria-disabled={blocked}
-                            disabled={blocked}
-                            title={
-                              blocked
-                                ? `Blockiert durch verbundenen Kalender${
-                                    (s as SlotWithConflict).blockedBy
-                                      ? `: ${(s as SlotWithConflict).blockedBy}`
-                                      : ""
-                                  }`
-                                : undefined
-                            }
-                            onClick={() => {
-                              if (blocked) return;
-                              setSelected(s);
-                              setStep("form");
-                            }}
-                          >
-                            {formatTime(s.start, tz)}
-                            {blocked ? (
-                              <span className="kalenda-slot-blocked-hint">Kalender</span>
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {daySlots.length === 0 ? (
+                      <p className="kalenda-cal-empty" role="status">
+                        An diesem Tag keine freien Zeiten.
+                      </p>
+                    ) : (
+                      <div className="kalenda-slot-list" role="listbox" aria-label="Uhrzeiten">
+                        {daySlots.map((s) => {
+                          const blocked =
+                            "blockedByCalendar" in s &&
+                            Boolean((s as SlotWithConflict).blockedByCalendar);
+                          return (
+                            <button
+                              key={s.start}
+                              type="button"
+                              role="option"
+                              className={
+                                blocked
+                                  ? "kalenda-slot kalenda-slot-block kalenda-slot-blocked"
+                                  : "kalenda-slot kalenda-slot-block"
+                              }
+                              aria-selected={selected?.start === s.start}
+                              aria-pressed={selected?.start === s.start}
+                              aria-disabled={blocked}
+                              disabled={blocked}
+                              title={
+                                blocked
+                                  ? `Blockiert durch verbundenen Kalender${
+                                      (s as SlotWithConflict).blockedBy
+                                        ? `: ${(s as SlotWithConflict).blockedBy}`
+                                        : ""
+                                    }`
+                                  : undefined
+                              }
+                              onClick={() => {
+                                if (blocked) return;
+                                setSelected(s);
+                                setStep("form");
+                              }}
+                            >
+                              {formatTime(s.start, tz)}
+                              {blocked ? (
+                                <span className="kalenda-slot-blocked-hint">Kalender</span>
+                              ) : null}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </>
                 ) : byDay.length > 0 ? (
-                  <p className="kalenda-booking-slots-hint">
-                    Wähle links einen Tag — danach erscheinen die Uhrzeiten.
-                  </p>
+                  <div className="kalenda-booking-slots-empty" aria-hidden="true">
+                    <p className="kalenda-muted">Uhrzeiten</p>
+                    <p className="kalenda-booking-demo">
+                      Nach der Tageswahl erscheinen hier die freien Zeiten.
+                    </p>
+                  </div>
                 ) : null}
               </div>
             </div>
