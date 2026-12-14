@@ -77,11 +77,13 @@
   --space-6: 2rem;
   --space-8: 3rem;
 
-  /* Radius */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-control: var(--radius-sm);
-  --radius-panel: var(--radius-md);
+  /* Radius. Owner 2026-12-14: "mir ist das runde lieber."
+     Days are circles, buttons and times are pills, fields 12px, cards 20px. */
+  --radius-sm: 0.75rem;
+  --radius-md: 1.25rem;
+  --radius-control: 0.75rem;
+  --radius-panel: 1.25rem;
+  --radius-pill: 999px;
 
   /* Admin layout (Epic 20) */
   --admin-card-gap: 0.75rem;

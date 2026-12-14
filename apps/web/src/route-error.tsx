@@ -64,7 +64,7 @@ const PlainMissingChunk = ({ texts, onReload }: MissingChunkScreenProps) => (
     <p>{texts.missingChunk}</p>
     <button
       type="button"
-      className="rounded-md border px-3 py-1.5 text-sm"
+      className="rounded-full border px-3 py-1.5 text-sm"
       onClick={onReload}
     >
       {texts.reload}
@@ -96,7 +96,7 @@ const PlainError = ({ texts, message, onRetry }: ErrorScreenProps) => (
     <p>{texts.errorDescription}</p>
     <button
       type="button"
-      className="rounded-md border px-3 py-1.5 text-sm"
+      className="rounded-full border px-3 py-1.5 text-sm"
       onClick={onRetry}
     >
       {texts.retry}

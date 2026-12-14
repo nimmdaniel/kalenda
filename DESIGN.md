@@ -25,8 +25,9 @@ typography:
     fontWeight: 400
     lineHeight: 1.4
 rounded:
-  sm: "0.25rem"
-  md: "0.5rem"
+  control: "0.75rem"
+  panel: "1.25rem"
+  pill: "999px"
 spacing:
   sm: "0.5rem"
   md: "1rem"
@@ -35,32 +36,32 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.neutral-bg}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.pill}"
     padding: "8px 16px"
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
     textColor: "{colors.neutral-bg}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.pill}"
     padding: "8px 16px"
   slot-button:
     backgroundColor: "{colors.neutral-bg}"
     textColor: "{colors.neutral-text}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.pill}"
     padding: "4px 12px"
   slot-button-selected:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.neutral-bg}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.pill}"
     padding: "4px 12px"
   input-field:
     backgroundColor: "{colors.neutral-bg}"
     textColor: "{colors.neutral-text}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.control}"
     padding: "8px 12px"
   card:
     backgroundColor: "{colors.neutral-bg}"
     textColor: "{colors.neutral-text}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.panel}"
     padding: "24px"
 ---
 
@@ -125,23 +126,24 @@ Die Palette ist bewusst schlank: ein einzelner Akzent auf neutralem Grund. Die i
 
 ## Shapes
 
-- Eckradien klein und funktional: `rounded` (4px) für Buttons, Inputs, Slot-Chips; `rounded-lg` (8px) für Karten.
-- Keine Verzierungen, keine Verläufe, keine Clipping-Formen.
+- Tage im Kalender sind Kreise. Knöpfe, Uhrzeiten und Status sind Pillen. Felder 12px. Karten 20px.
+- Owner 2026-12-14: „mir ist das runde lieber.“ (nach „calendly ist relativ rund und kalenda ist kantig as fuck“).
+- Keine Verzierungen, keine Verläufe.
 
 ## Components
 
 ### Buttons
-- **Primary:** Akzent-Hintergrund, weiße Schrift, radius 4px, padding 8px 16px; Hover: abgedunkelter Akzent; Disabled: 50 % Deckkraft.
-- **Slot-Chip:** weißer Grund, 1px-Rand, radius 4px, padding 4px 12px; ausgewählter Zustand: Akzent-Hintergrund, weiße Schrift.
+- **Primary:** Akzent-Hintergrund, weiße Schrift, Pille, padding 8px 16px; Hover: abgedunkelter Akzent; Disabled: 50 % Deckkraft.
+- **Slot-Chip:** weißer Grund, 1px-Rand, Pille, padding 4px 12px; ausgewählter Zustand: Akzent-Hintergrund, weiße Schrift.
 
 ### Cards / Containers
-- **Corner Style:** 8px (rounded-lg).
+- **Corner Style:** 20px (`--radius-panel`).
 - **Background:** Weiß.
 - **Border:** 1px #e5e5e5, kein Schatten im Ruhezustand.
 - **Internal Padding:** 24px.
 
 ### Inputs / Fields
-- **Style:** 1px-Rand #e5e5e5, weißer Grund, radius 4px, padding 8px 12px.
+- **Style:** 1px-Rand #e5e5e5, weißer Grund, radius 12px, padding 8px 12px. Felder bleiben keine Pille, damit ein mehrzeiliges Feld benutzbar bleibt.
 - **Focus:** Browser-Default-Ring (in Implementierung konsistent auf Akzentfarbe setzen).
 - **Error:** rote Fehlermeldung über dem Formular (Text #dc2626), nie nur über Farbe.
 

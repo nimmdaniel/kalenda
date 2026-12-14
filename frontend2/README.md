@@ -29,7 +29,7 @@ Leer: `#/leer`. Baukasten: `#/kit`. Host-Demo: `#/login` (jede E-Mail, irgendein
 - `css/tokens.css` — Rohwerte. Erfolg und Storno bleiben hier, für jedes Theme.
 - `css/kit.css` — Bausteine nur aus Tokens
 - `themes/_template.css` — Kopiervorlage, nicht eingebunden
-- `themes/<id>.css` — überschreibt Marke, Schrift, Ecken, Einband, Korn. Selektor `:root[data-theme="<id>"]`
+- `themes/<id>.css` — überschreibt Marke und Schrift. Ecken bleiben die gemeinsamen runden Werte. Selektor `:root[data-theme="<id>"]`
 - `themes/registry.js` — Beispiel-Firma, Termine, Buchungen zu dieser Id
 - `js/data.js` — Zeitzonen
 - `js/app.js` — Flächen, nur Kit-Klassen

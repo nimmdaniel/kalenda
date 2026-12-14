@@ -111,7 +111,7 @@
   min-height: var(--control-h);
   min-width: var(--hit-min);
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
   font: inherit;
   font-weight: var(--weight-semibold);
@@ -166,7 +166,7 @@
   min-height: var(--hit-min);
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: var(--color-bg);
   color: var(--color-ink);
   font: inherit;
@@ -199,7 +199,7 @@
   min-width: 4.5rem;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: var(--color-bg);
   color: var(--color-ink);
   font: inherit;
@@ -289,7 +289,7 @@
   min-width: 3.25rem;
   min-height: var(--hit-min);
   padding: var(--space-2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   background: var(--color-background);
   color: var(--color-foreground);
@@ -371,6 +371,7 @@
 .kalenda-slot-skeleton {
   min-height: var(--hit-min);
   width: 100%;
+  border-radius: var(--radius-pill);
 }
 
 .kalenda-booking-sticky {
@@ -687,7 +688,7 @@
   justify-content: center;
   width: 3.5rem;
   height: 3.5rem;
-  border-radius: var(--radius-panel);
+  border-radius: 50%;
   color: var(--color-accent-ink);
   font-size: 1.375rem;
   font-weight: var(--weight-semibold);
@@ -988,7 +989,7 @@
   min-height: 1.5rem;
   padding: 0 var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   font-size: var(--text-label);
   line-height: var(--text-label-lh);
   color: var(--color-ink-muted);
@@ -1294,7 +1295,7 @@
   display: inline-block;
   width: 0.875rem;
   height: 0.875rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   flex-shrink: 0;
 }
@@ -1652,7 +1653,7 @@
   min-height: var(--hit-min);
   padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-ink-muted);
   font: inherit;
@@ -1753,7 +1754,7 @@
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: var(--radius-control);
+  border-radius: 50%;
   color: var(--color-accent-ink);
   font-size: 0.95rem;
   font-weight: var(--weight-semibold);
@@ -1762,7 +1763,7 @@
 }
 
 .kalenda-booking-avatar-round {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .kalenda-booking-host-name {
@@ -1880,7 +1881,7 @@
   justify-content: center;
   width: 1.35rem;
   height: 1.35rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
   font-size: 0.7rem;
   font-weight: var(--weight-semibold);
@@ -2067,7 +2068,7 @@
   justify-content: center;
   min-height: var(--hit-min);
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-ink-muted);
   font: inherit;
@@ -2226,7 +2227,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-ink-muted);
   font: inherit;

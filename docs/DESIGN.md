@@ -12,7 +12,7 @@ Ziel: ruhige, aufgeräumte Fläche; eine Aufgabe pro Zustand; mobile-first; **fl
 | Kontrast | Weiß auf Sand nur für **Primär-Buttons** (≥16px, weight 600). Kleiner Sand-Text auf Weiß vermeiden. |
 | Status aktiv | `--color-status-active` auf `--color-status-active-bg` |
 | Nav aktiv | Hintergrund `--color-nav-active-bg` |
-| Radius | Controls `--radius-sm` 4px, Cards `--radius-md` 8px |
+| Radius | Tage Kreis, Knöpfe und Slots `--radius-pill`, Felder `--radius-control` 12px, Karten `--radius-panel` 20px. Owner 2026-12-14: „mir ist das runde lieber.“ |
 | Admin | `--admin-card-gap` 0.75rem, `--admin-page-padding` 1.5rem |
 | Legacy | `--color-accent` = `--color-primary` (bestehendes Kit) |
 | shadcn | `--background`, `--foreground`, `--primary`, … in `tokens.css`; Tailwind via `@theme` in `index.css` |
