@@ -1,18 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { adminFetch } from "./api";
+import { adminFetch, listAdminEventTypes } from "./api";
+import type { AdminEventType, AdminTrainer } from "./types";
 import { AdminApiError } from "./types";
 
-type Trainer = {
-  id: string;
-  name: string;
-  email: string;
-  active: boolean;
-  calcurse_data_dir: string;
-  gcal_calendar_id: string;
-};
-
-type TrainerForm = Omit<Trainer, "id">;
+type TrainerForm = Omit<AdminTrainer, "id">;
 
 const EMPTY_FORM: TrainerForm = {
   name: "",
@@ -22,21 +14,30 @@ const EMPTY_FORM: TrainerForm = {
   gcal_calendar_id: "",
 };
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 type Props = {
   token: string;
   onUnauthorized: () => void;
 };
 
 export function TrainersPanel({ token, onUnauthorized }: Props) {
-  const [items, setItems] = useState<Trainer[] | null>(null);
+  const [items, setItems] = useState<AdminTrainer[] | null>(null);
+  const [eventTypes, setEventTypes] = useState<AdminEventType[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Trainer | null>(null);
+  const [editing, setEditing] = useState<AdminTrainer | null>(null);
   const [form, setForm] = useState<TrainerForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [confirmDeactivate, setConfirmDeactivate] = useState<AdminTrainer | null>(null);
 
   const load = useCallback(async () => {
     try {
-      setItems(await adminFetch<Trainer[]>("/admin/trainers", token));
+      const [trainers, ets] = await Promise.all([
+        adminFetch<AdminTrainer[]>("/admin/trainers", token),
+        listAdminEventTypes(token).catch(() => [] as AdminEventType[]),
+      ]);
+      setItems(trainers);
+      setEventTypes(ets);
       setError(null);
     } catch (err) {
       if (err instanceof AdminApiError && err.status === 401) {
@@ -51,31 +52,66 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
     void load();
   }, [load]);
 
+  const activeCount = useMemo(
+    () => (items ?? []).filter((t) => t.active).length,
+    [items],
+  );
+
+  const typesByTrainer = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const et of eventTypes) {
+      for (const id of et.assigned_trainer_ids) {
+        const list = map.get(id) ?? [];
+        list.push(et.title);
+        map.set(id, list);
+      }
+    }
+    return map;
+  }, [eventTypes]);
+
   function startCreate() {
     setEditing(null);
     setForm(EMPTY_FORM);
   }
 
-  function startEdit(t: Trainer) {
+  function startEdit(t: AdminTrainer) {
     setEditing(t);
     const { id: _id, ...rest } = t;
     setForm(rest);
   }
 
+  function validateForm(): string | null {
+    if (!form.name.trim()) return "Name fehlt.";
+    if (!EMAIL_RE.test(form.email.trim())) return "E-Mail ist ungültig.";
+    return null;
+  }
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    const invalid = validateForm();
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
     setSaving(true);
     setError(null);
+    const payload = {
+      ...form,
+      name: form.name.trim(),
+      email: form.email.trim(),
+      calcurse_data_dir: form.calcurse_data_dir.trim(),
+      gcal_calendar_id: form.gcal_calendar_id.trim(),
+    };
     try {
       if (editing) {
-        await adminFetch<Trainer>(`/admin/trainers/${editing.id}`, token, {
+        await adminFetch<AdminTrainer>(`/admin/trainers/${editing.id}`, token, {
           method: "PATCH",
-          body: JSON.stringify(form),
+          body: JSON.stringify(payload),
         });
       } else {
-        await adminFetch<Trainer>("/admin/trainers", token, {
+        await adminFetch<AdminTrainer>("/admin/trainers", token, {
           method: "POST",
-          body: JSON.stringify(form),
+          body: JSON.stringify(payload),
         });
       }
       startCreate();
@@ -88,18 +124,11 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
     }
   }
 
-  async function toggleActive(t: Trainer) {
+  async function deactivate(t: AdminTrainer) {
     setError(null);
+    setConfirmDeactivate(null);
     try {
-      if (t.active) {
-        await adminFetch<Trainer>(`/admin/trainers/${t.id}`, token, { method: "DELETE" });
-      } else {
-        const { id: _id, ...rest } = t;
-        await adminFetch<Trainer>(`/admin/trainers/${t.id}`, token, {
-          method: "PATCH",
-          body: JSON.stringify({ ...rest, active: true }),
-        });
-      }
+      await adminFetch<AdminTrainer>(`/admin/trainers/${t.id}`, token, { method: "DELETE" });
       await load();
     } catch (err) {
       if (err instanceof AdminApiError && err.status === 401) onUnauthorized();
@@ -107,7 +136,22 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
     }
   }
 
-  function calendarLabel(t: Trainer): string {
+  async function activate(t: AdminTrainer) {
+    setError(null);
+    try {
+      const { id: _id, ...rest } = t;
+      await adminFetch<AdminTrainer>(`/admin/trainers/${t.id}`, token, {
+        method: "PATCH",
+        body: JSON.stringify({ ...rest, active: true }),
+      });
+      await load();
+    } catch (err) {
+      if (err instanceof AdminApiError && err.status === 401) onUnauthorized();
+      else setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  function calendarLabel(t: AdminTrainer): string {
     if (t.calcurse_data_dir || t.gcal_calendar_id) {
       return [
         t.calcurse_data_dir && `calcurse: ${t.calcurse_data_dir}`,
@@ -132,40 +176,95 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
         </p>
       ) : null}
 
+      {items !== null && activeCount === 0 ? (
+        <p className="kalenda-error" role="status">
+          Kein aktiver Trainer im Pool. Round-Robin und Zuweisungen an Event-Typen greifen nicht,
+          bis mindestens einer aktiv ist.
+        </p>
+      ) : null}
+
       <div className="kalenda-stack">
         {items === null ? (
           <p className="kalenda-muted">Lade …</p>
         ) : items.length === 0 ? (
           <p className="kalenda-body">Noch keine Trainer. Lege den ersten an.</p>
         ) : (
-          items.map((t) => (
-            <article key={t.id} className="kalenda-panel kalenda-stack-sm">
-              <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
-                <h3 className="kalenda-title">{t.name}</h3>
-                <span className={t.active ? "kalenda-status kalenda-status-ok" : "kalenda-status"}>
-                  {t.active ? "aktiv" : "inaktiv"}
-                </span>
-              </div>
-              <p className="kalenda-muted">{t.email}</p>
-              <p className="kalenda-token">{calendarLabel(t)}</p>
-              <div className="kalenda-row">
-                <button
-                  type="button"
-                  className="kalenda-btn kalenda-btn-secondary"
-                  onClick={() => startEdit(t)}
-                >
-                  Bearbeiten
-                </button>
-                <button
-                  type="button"
-                  className="kalenda-btn kalenda-btn-secondary"
-                  onClick={() => void toggleActive(t)}
-                >
-                  {t.active ? "Deaktivieren" : "Aktivieren"}
-                </button>
-              </div>
-            </article>
-          ))
+          items.map((t) => {
+            const assigned = typesByTrainer.get(t.id) ?? [];
+            return (
+              <article key={t.id} className="kalenda-panel kalenda-stack-sm">
+                <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
+                  <h3 className="kalenda-title">{t.name}</h3>
+                  <span
+                    className={t.active ? "kalenda-status kalenda-status-ok" : "kalenda-status"}
+                  >
+                    {t.active ? "aktiv" : "inaktiv"}
+                  </span>
+                </div>
+                <p className="kalenda-muted">{t.email}</p>
+                <p className="kalenda-token">{calendarLabel(t)}</p>
+                <p className="kalenda-muted">
+                  Event-Typen:{" "}
+                  {assigned.length === 0
+                    ? "keine explizite Zuordnung (leer am Typ = alle Aktiven)"
+                    : assigned.join(", ")}
+                </p>
+                <p className="kalenda-muted">
+                  Sync-Status: API liefert keinen Live-Status (Backend #2/#22).
+                </p>
+                <div className="kalenda-row">
+                  <button
+                    type="button"
+                    className="kalenda-btn kalenda-btn-secondary"
+                    onClick={() => startEdit(t)}
+                  >
+                    Bearbeiten
+                  </button>
+                  {t.active ? (
+                    <button
+                      type="button"
+                      className="kalenda-btn kalenda-btn-secondary"
+                      onClick={() => setConfirmDeactivate(t)}
+                    >
+                      Deaktivieren
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="kalenda-btn kalenda-btn-secondary"
+                      onClick={() => void activate(t)}
+                    >
+                      Aktivieren
+                    </button>
+                  )}
+                </div>
+                {confirmDeactivate?.id === t.id ? (
+                  <div className="kalenda-panel-muted kalenda-stack-sm" role="alertdialog">
+                    <p className="kalenda-body">
+                      „{t.name}“ deaktivieren? Fällt aus dem Round-Robin; bestehende Buchungen
+                      bleiben.
+                    </p>
+                    <div className="kalenda-row">
+                      <button
+                        type="button"
+                        className="kalenda-btn kalenda-btn-danger"
+                        onClick={() => void deactivate(t)}
+                      >
+                        Ja, deaktivieren
+                      </button>
+                      <button
+                        type="button"
+                        className="kalenda-btn kalenda-btn-secondary"
+                        onClick={() => setConfirmDeactivate(null)}
+                      >
+                        Abbrechen
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </article>
+            );
+          })
         )}
       </div>
 
@@ -200,7 +299,7 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
         </div>
         <div className="kalenda-field">
           <label className="kalenda-label" htmlFor="tr-calcurse">
-            calcurse-Datenordner (leer = instanzweit)
+            calcurse-Datenordner
           </label>
           <input
             id="tr-calcurse"
@@ -209,10 +308,14 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
             onChange={(e) => setForm({ ...form, calcurse_data_dir: e.target.value })}
             placeholder="~/.calcurse-trainer1"
           />
+          <p className="kalenda-muted">
+            Leer = Instanz-Default. Pro Trainer eigener Ordner, wenn Kalender getrennt laufen
+            sollen.
+          </p>
         </div>
         <div className="kalenda-field">
           <label className="kalenda-label" htmlFor="tr-gcal">
-            GCal-Kalender-ID (leer = instanzweit)
+            GCal-Kalender-ID
           </label>
           <input
             id="tr-gcal"
@@ -221,6 +324,9 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
             onChange={(e) => setForm({ ...form, gcal_calendar_id: e.target.value })}
             placeholder="primary oder Kalender-ID"
           />
+          <p className="kalenda-muted">
+            Leer = Instanz-Default. Keine Secrets hier — OAuth bleibt serverseitig (#2).
+          </p>
         </div>
         <div className="kalenda-row">
           <button type="submit" className="kalenda-btn kalenda-btn-primary" disabled={saving}>
