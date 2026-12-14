@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { applyBranding, loadBranding } from "../admin/branding";
 import { listEventTypes } from "./data";
 import { formatDuration, formatPrice } from "./format";
 import type { BookingSource, EventTypePublic } from "./types";
@@ -9,8 +10,12 @@ export function EventList() {
   const [items, setItems] = useState<EventTypePublic[] | null>(null);
   const [source, setSource] = useState<BookingSource | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [brandName, setBrandName] = useState("kalenda");
 
   useEffect(() => {
+    const branding = loadBranding();
+    applyBranding(branding);
+    setBrandName(branding.name);
     listEventTypes()
       .then((r) => {
         setItems(r.data);
@@ -22,7 +27,7 @@ export function EventList() {
   return (
     <main className="kalenda kalenda-page">
       <header className="kalenda-stack-sm">
-        <h1 className="kalenda-display">kalenda</h1>
+        <h1 className="kalenda-display">{brandName}</h1>
         <p className="kalenda-body">Wähle einen Termin-Typ und such dir einen freien Slot.</p>
         {source === "fixture" ? (
           <p className="kalenda-muted">Demo-Daten — Backend nicht erreichbar oder leer.</p>
