@@ -33,6 +33,8 @@ import { filterByBucket, formatBookingStart, statusClass, statusLabel } from "./
 import type { BookingsSearch } from "../../routes/app/bookings";
 
 import { BookingHostDetail } from "./BookingHostDetail";
+import { BookingsEmptyState } from "./BookingsEmptyState";
+import { BookingsListSkeleton } from "./BookingsListSkeleton";
 import type { BookingBucket, BookingSource, HostBooking, HostBookingList } from "./types";
 
 
@@ -145,6 +147,15 @@ export function BookingsPage({ urlSearch = {} }: Props) {
       .then(setDetailBooking)
       .catch(() => setDetailBooking(items?.find((b) => b.id === detailId) ?? null));
   }, [detailId, apiToken, source, items]);
+
+  const primarySlug = useMemo(() => {
+    const active = eventTypes.find((t) => t.active);
+    return active?.slug ?? eventTypes[0]?.slug ?? null;
+  }, [eventTypes]);
+
+  const filtersActive = Boolean(
+    debouncedQuery.trim() || eventTypeFilter || dateFrom || dateTo,
+  );
 
   const load = useCallback(
     async (opts?: { append?: boolean; cursor?: string | null }) => {
@@ -448,9 +459,21 @@ export function BookingsPage({ urlSearch = {} }: Props) {
       {user ? <ScopeFilter role={user.role} mode={scope} onChange={setScope} /> : null}
 
       {error ? (
-        <p className="kalenda-error" role="alert">
-          {error}
-        </p>
+        <div className="kalenda-panel kalenda-stack-sm" role="alert">
+          <p className="kalenda-error" style={{ margin: 0 }}>
+            {error}
+          </p>
+          {source === "api" ? (
+            <button
+              type="button"
+              className="kalenda-btn kalenda-btn-secondary"
+              style={{ minHeight: "var(--hit-min)", alignSelf: "flex-start" }}
+              onClick={() => void load()}
+            >
+              Erneut versuchen
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       {source === "fixture" ? (
@@ -464,6 +487,7 @@ export function BookingsPage({ urlSearch = {} }: Props) {
             type="button"
             role="tab"
             className="kalenda-segment-btn"
+            style={{ minHeight: "var(--hit-min)" }}
             aria-selected={bucket === b.id}
             onClick={() => {
               setBucket(b.id);
@@ -575,16 +599,16 @@ export function BookingsPage({ urlSearch = {} }: Props) {
         </div>
       </div>
 
-      {page === null ? (
-        <p className="kalenda-muted">Lade …</p>
-      ) : items !== null && counts[bucket] === 0 ? (
-        <p className="kalenda-body">
-          {bucket === "upcoming"
-            ? "Keine kommenden Buchungen."
-            : bucket === "past"
-              ? "Keine vergangenen Buchungen."
-              : "Keine stornierten Buchungen."}
-        </p>
+      {page === null && source === "api" ? (
+        <BookingsListSkeleton />
+      ) : items !== null && counts[bucket] === 0 && !filtersActive ? (
+        bucket === "upcoming" ? (
+          <BookingsEmptyState primarySlug={primarySlug} />
+        ) : (
+          <p className="kalenda-body">
+            {bucket === "past" ? "Keine vergangenen Buchungen." : "Keine stornierten Buchungen."}
+          </p>
+        )
       ) : filtered !== null && filtered.length === 0 ? (
         <p className="kalenda-body">Keine Treffer für „{query.trim()}“.</p>
       ) : (
@@ -612,6 +636,7 @@ export function BookingsPage({ urlSearch = {} }: Props) {
                   <button
                     type="button"
                     className="kalenda-btn kalenda-btn-secondary"
+                    style={{ minHeight: "var(--hit-min)" }}
                     onClick={() => setDetailId(b.id)}
                   >
                     Detail

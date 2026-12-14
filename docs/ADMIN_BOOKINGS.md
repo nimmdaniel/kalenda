@@ -2,6 +2,10 @@
 
 Host overview at `/app/bookings` (admin token) with server-side filters and pagination.
 
+**Dashboard:** `/app/` shows „Heute“ + „Nächste 7 Tage“ (`BookingsHomeSummary`), linking to the full list.
+
+**Empty state:** Upcoming tab with no bookings shows share/copy booking link (`BookingsEmptyState`).
+
 ## API
 
 | Method | Path | Notes |

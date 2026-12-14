@@ -28,3 +28,18 @@ def test_decode_invalid_cursor() -> None:
 def test_bucket_counts_model() -> None:
     data = admin_bookings.AdminBookingCounts(upcoming=1, past=2, cancelled=3)
     assert data.model_dump() == {"upcoming": 1, "past": 2, "cancelled": 3}
+
+
+def test_admin_bookings_list_requires_bearer(client, monkeypatch) -> None:
+    from conftest import build_app
+    from env.admin import env as admin_env
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(admin_env, "admin_token", "test-admin-secret")
+    c = TestClient(build_app())
+    assert c.get("/api/admin/bookings").status_code == 401
+    res = c.get(
+        "/api/admin/bookings",
+        headers={"Authorization": "Bearer wrong"},
+    )
+    assert res.status_code == 401
