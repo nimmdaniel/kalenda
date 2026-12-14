@@ -13,7 +13,14 @@
 | Ist der Termin fix? | `/b/$slug` Bestätigung | Was muss ich behalten? | Termin verwalten |
 | Ich muss verschieben oder absagen | `/t/$token` | Umbuchen oder stornieren? | Umbuchen / Stornieren |
 
-Admin-Jobs gehören nicht in dieses Kit-Release; siehe Epic #70.
+## Jobs map (Admin, v1)
+
+| Job (Admin-Worte) | Screen | Eine Frage | Primäraktion |
+| --- | --- | --- | --- |
+| Welchen Termin biete ich an? | `/admin` Event-Typen | Typ anlegen? | Anlegen und Link kopieren |
+| Wie teile ich den Link? | Event-Typen-Liste | Welcher Link? | Link kopieren |
+
+Buchungen, Analytics und Trainer bleiben vorerst Legacy-Tabs (nicht Kit).
 
 ## Direction
 

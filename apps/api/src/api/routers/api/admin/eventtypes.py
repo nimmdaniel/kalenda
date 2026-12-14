@@ -75,6 +75,7 @@ async def create_event_type(
         max_bookings_per_day=payload.max_bookings_per_day,
         intake_fields=[f.model_dump() for f in payload.intake_fields],
         video_link=payload.video_link,
+        price_cents=payload.price_cents,
         assigned_trainer_ids=[str(t) for t in payload.assigned_trainer_ids],
         active=payload.active,
     )
