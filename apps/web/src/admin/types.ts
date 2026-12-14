@@ -27,6 +27,15 @@ export type AdminEventType = {
 
 export type AdminEventTypeInput = Omit<AdminEventType, "id">;
 
+export type AdminTrainer = {
+  id: string;
+  name: string;
+  email: string;
+  active: boolean;
+  calcurse_data_dir: string;
+  gcal_calendar_id: string;
+};
+
 export class AdminApiError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {

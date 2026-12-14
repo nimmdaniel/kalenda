@@ -2,7 +2,7 @@ import { apiOrigin } from "../api-origin";
 import { env } from "../env";
 
 import { AdminApiError } from "./types";
-import type { AdminEventType, AdminEventTypeInput } from "./types";
+import type { AdminEventType, AdminEventTypeInput, AdminTrainer } from "./types";
 
 const TOKEN_KEY = "kalenda_admin_token";
 
@@ -68,4 +68,8 @@ export async function updateAdminEventType(
     method: "PATCH",
     body: JSON.stringify(input),
   });
+}
+
+export async function listAdminTrainers(token: string): Promise<AdminTrainer[]> {
+  return adminFetch<AdminTrainer[]>("/admin/trainers", token);
 }

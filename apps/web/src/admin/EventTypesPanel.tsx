@@ -1,15 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   createAdminEventType,
   listAdminEventTypes,
+  listAdminTrainers,
   updateAdminEventType,
 } from "./api";
 import { bookingPath, bookingUrl, emptyEventTypeForm } from "./defaults";
+import { EventTypeFormFields } from "./EventTypeFormFields";
+import { validateEventTypeForm } from "./eventTypeValidate";
 import { formatDuration } from "../booking/format";
-import { slugify } from "./slug";
-import type { AdminEventType, AdminEventTypeInput } from "./types";
+import type { AdminEventType, AdminEventTypeInput, AdminTrainer } from "./types";
 import { AdminApiError } from "./types";
 
 type Props = {
@@ -19,58 +21,122 @@ type Props = {
 
 export function EventTypesPanel({ token, onUnauthorized }: Props) {
   const [items, setItems] = useState<AdminEventType[] | null>(null);
+  const [trainers, setTrainers] = useState<AdminTrainer[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<AdminEventTypeInput>(emptyEventTypeForm);
+  const [editing, setEditing] = useState<AdminEventType | null>(null);
   const [slugTouched, setSlugTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
-  const [created, setCreated] = useState<AdminEventType | null>(null);
+  const [flash, setFlash] = useState<AdminEventType | null>(null);
+  const [query, setQuery] = useState("");
+
+  const onUnauthorizedSafe = useCallback(
+    (err: unknown) => {
+      if (err instanceof AdminApiError && err.status === 401) {
+        onUnauthorized();
+        return true;
+      }
+      return false;
+    },
+    [onUnauthorized],
+  );
 
   const load = useCallback(async () => {
     try {
-      setItems(await listAdminEventTypes(token));
+      const [ets, tr] = await Promise.all([
+        listAdminEventTypes(token),
+        listAdminTrainers(token).catch(() => [] as AdminTrainer[]),
+      ]);
+      setItems(ets);
+      setTrainers(tr);
       setError(null);
     } catch (err) {
-      if (err instanceof AdminApiError && err.status === 401) {
-        onUnauthorized();
-        return;
-      }
+      if (onUnauthorizedSafe(err)) return;
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, [token, onUnauthorized]);
+  }, [token, onUnauthorizedSafe]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  function onTitleChange(title: string) {
-    setForm((prev) => ({
-      ...prev,
-      title,
-      slug: slugTouched ? prev.slug : slugify(title),
-    }));
+  const filtered = useMemo(() => {
+    if (!items) return null;
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (et) =>
+        et.title.toLowerCase().includes(q) || et.slug.toLowerCase().includes(q),
+    );
+  }, [items, query]);
+
+  function startCreate() {
+    setEditing(null);
+    setForm(emptyEventTypeForm());
+    setSlugTouched(false);
+    setFlash(null);
+  }
+
+  function startEdit(et: AdminEventType) {
+    const { id: _id, ...rest } = et;
+    setEditing(et);
+    setForm({
+      ...rest,
+      price_cents: rest.price_cents ?? null,
+      weekly_windows: rest.weekly_windows.map((w) => ({ ...w })),
+      intake_fields: rest.intake_fields.map((f) => ({
+        ...f,
+        options: [...f.options],
+      })),
+      assigned_trainer_ids: [...rest.assigned_trainer_ids],
+    });
+    setSlugTouched(true);
+    setFlash(null);
   }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError(null);
-    setCreated(null);
+    setFlash(null);
+
+    const payload: AdminEventTypeInput = {
+      ...form,
+      slug: form.slug.trim(),
+      title: form.title.trim(),
+      description: form.description.trim(),
+      video_link: form.video_link.trim(),
+      intake_fields: form.intake_fields.map((f) => ({
+        ...f,
+        label: f.label.trim(),
+        key: f.key.trim(),
+        options: f.options.map((o) => o.trim()).filter(Boolean),
+      })),
+    };
+
+    const invalid = validateEventTypeForm(payload);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
+
+    setSaving(true);
     try {
-      const payload: AdminEventTypeInput = {
-        ...form,
-        slug: form.slug.trim() || slugify(form.title),
-        title: form.title.trim(),
-      };
-      const et = await createAdminEventType(token, payload);
-      setCreated(et);
-      setForm(emptyEventTypeForm());
-      setSlugTouched(false);
-      await load();
-      await copyLink(et.slug);
+      if (editing) {
+        const et = await updateAdminEventType(token, editing.slug, payload);
+        setFlash(et);
+        startCreate();
+        await load();
+      } else {
+        const et = await createAdminEventType(token, payload);
+        setFlash(et);
+        startCreate();
+        await load();
+        await copyLink(et.slug);
+      }
     } catch (err) {
-      if (err instanceof AdminApiError && err.status === 401) onUnauthorized();
-      else setError(err instanceof Error ? err.message : String(err));
+      if (onUnauthorizedSafe(err)) return;
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setSaving(false);
     }
@@ -94,9 +160,15 @@ export function EventTypesPanel({ token, onUnauthorized }: Props) {
       await updateAdminEventType(token, et.slug, { ...rest, active: !et.active });
       await load();
     } catch (err) {
-      if (err instanceof AdminApiError && err.status === 401) onUnauthorized();
-      else setError(err instanceof Error ? err.message : String(err));
+      if (onUnauthorizedSafe(err)) return;
+      setError(err instanceof Error ? err.message : String(err));
     }
+  }
+
+  function trainerNames(ids: string[]): string {
+    if (ids.length === 0) return "alle aktiven";
+    const map = new Map(trainers.map((t) => [t.id, t.name]));
+    return ids.map((id) => map.get(id) ?? id.slice(0, 8)).join(", ");
   }
 
   return (
@@ -104,7 +176,7 @@ export function EventTypesPanel({ token, onUnauthorized }: Props) {
       <header className="kalenda-stack-sm">
         <h2 className="kalenda-headline">Event-Typen</h2>
         <p className="kalenda-muted">
-          Anlegen, Link teilen. Mo–Fr 09–17 ist der Standard — später verfeinern.
+          Anlegen, bearbeiten, Link teilen. Verfügbarkeit und Intake pro Typ.
         </p>
       </header>
 
@@ -114,47 +186,79 @@ export function EventTypesPanel({ token, onUnauthorized }: Props) {
         </p>
       ) : null}
 
-      {created ? (
+      {flash ? (
         <div className="kalenda-panel kalenda-success kalenda-stack">
-          <h3 className="kalenda-title">„{created.title}“ ist live</h3>
+          <h3 className="kalenda-title">„{flash.title}“ gespeichert</h3>
           <p className="kalenda-body">
             Buchungslink:{" "}
-            <Link to="/b/$slug" params={{ slug: created.slug }}>
-              {bookingPath(created.slug)}
+            <Link to="/b/$slug" params={{ slug: flash.slug }}>
+              {bookingPath(flash.slug)}
             </Link>
           </p>
           <p className="kalenda-muted">
-            {copiedSlug === created.slug
+            {copiedSlug === flash.slug
               ? "In die Zwischenablage kopiert."
-              : "Link noch einmal kopieren, falls nötig."}
+              : "Link bei Bedarf kopieren."}
           </p>
           <button
             type="button"
             className="kalenda-btn kalenda-btn-secondary"
-            onClick={() => void copyLink(created.slug)}
+            onClick={() => void copyLink(flash.slug)}
           >
             Link kopieren
           </button>
         </div>
       ) : null}
 
+      <div className="kalenda-field">
+        <label className="kalenda-label" htmlFor="et-search">
+          Suche
+        </label>
+        <input
+          id="et-search"
+          className="kalenda-input"
+          type="search"
+          placeholder="Titel oder Slug …"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          autoComplete="off"
+        />
+      </div>
+
       <div className="kalenda-stack">
-        {items === null ? (
+        {filtered === null ? (
           <p className="kalenda-muted">Lade …</p>
-        ) : items.length === 0 ? (
+        ) : items !== null && items.length === 0 ? (
           <p className="kalenda-body">Noch keine Event-Typen. Lege den ersten an.</p>
+        ) : filtered.length === 0 ? (
+          <p className="kalenda-body">Keine Treffer für „{query.trim()}“.</p>
         ) : (
-          items.map((et) => (
+          filtered.map((et) => (
             <article key={et.id} className="kalenda-panel kalenda-stack-sm">
               <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
                 <h3 className="kalenda-title">{et.title}</h3>
-                <span className="kalenda-meta">{et.active ? "aktiv" : "inaktiv"}</span>
+                <span
+                  className={
+                    et.active ? "kalenda-status kalenda-status-ok" : "kalenda-status"
+                  }
+                >
+                  {et.active ? "aktiv" : "inaktiv"}
+                </span>
               </div>
               <p className="kalenda-muted">
                 <span className="kalenda-token">{et.slug}</span>
                 {" · "}
                 {formatDuration(et.duration_minutes)}
+                {et.price_cents
+                  ? ` · ${(et.price_cents / 100).toFixed(2)} €`
+                  : " · gratis"}
+                {" · "}
+                {et.weekly_windows.length} Fenster
+                {et.intake_fields.length
+                  ? ` · ${et.intake_fields.length} Intake`
+                  : ""}
               </p>
+              <p className="kalenda-muted">Trainer: {trainerNames(et.assigned_trainer_ids)}</p>
               <div className="kalenda-row">
                 <button
                   type="button"
@@ -173,6 +277,13 @@ export function EventTypesPanel({ token, onUnauthorized }: Props) {
                 <button
                   type="button"
                   className="kalenda-btn kalenda-btn-secondary"
+                  onClick={() => startEdit(et)}
+                >
+                  Bearbeiten
+                </button>
+                <button
+                  type="button"
+                  className="kalenda-btn kalenda-btn-secondary"
                   onClick={() => void toggleActive(et)}
                 >
                   {et.active ? "Deaktivieren" : "Aktivieren"}
@@ -184,69 +295,36 @@ export function EventTypesPanel({ token, onUnauthorized }: Props) {
       </div>
 
       <form className="kalenda-panel kalenda-stack" onSubmit={save}>
-        <h3 className="kalenda-headline">Neuer Event-Typ</h3>
-        <div className="kalenda-field">
-          <label className="kalenda-label" htmlFor="et-title">
-            Titel
-          </label>
-          <input
-            id="et-title"
-            className="kalenda-input"
-            required
-            value={form.title}
-            onChange={(e) => onTitleChange(e.target.value)}
-            placeholder="Erstgespräch"
-          />
+        <h3 className="kalenda-headline">
+          {editing ? `Bearbeiten: ${editing.title}` : "Neuer Event-Typ"}
+        </h3>
+        <EventTypeFormFields
+          form={form}
+          setForm={setForm}
+          slugLocked={Boolean(editing)}
+          slugTouched={slugTouched}
+          setSlugTouched={setSlugTouched}
+          trainers={trainers}
+          idPrefix={editing ? "et-edit" : "et-new"}
+        />
+        <div className="kalenda-row">
+          <button type="submit" className="kalenda-btn kalenda-btn-primary" disabled={saving}>
+            {saving
+              ? "Speichert …"
+              : editing
+                ? "Speichern"
+                : "Anlegen und Link kopieren"}
+          </button>
+          {editing ? (
+            <button
+              type="button"
+              className="kalenda-btn kalenda-btn-secondary"
+              onClick={startCreate}
+            >
+              Abbrechen
+            </button>
+          ) : null}
         </div>
-        <div className="kalenda-field">
-          <label className="kalenda-label" htmlFor="et-slug">
-            Slug (URL)
-          </label>
-          <input
-            id="et-slug"
-            className="kalenda-input"
-            required
-            value={form.slug}
-            onChange={(e) => {
-              setSlugTouched(true);
-              setForm({ ...form, slug: slugify(e.target.value) || e.target.value });
-            }}
-            placeholder="erstgespraech"
-          />
-          <p className="kalenda-muted">Wird zu {bookingPath(form.slug || "…")}</p>
-        </div>
-        <div className="kalenda-field">
-          <label className="kalenda-label" htmlFor="et-duration">
-            Dauer (Minuten)
-          </label>
-          <input
-            id="et-duration"
-            className="kalenda-input"
-            type="number"
-            min={5}
-            step={5}
-            required
-            value={form.duration_minutes}
-            onChange={(e) =>
-              setForm({ ...form, duration_minutes: Number(e.target.value) || 30 })
-            }
-          />
-        </div>
-        <div className="kalenda-field">
-          <label className="kalenda-label" htmlFor="et-desc">
-            Beschreibung (optional)
-          </label>
-          <textarea
-            id="et-desc"
-            className="kalenda-textarea"
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-          />
-        </div>
-        <p className="kalenda-muted">Verfügbarkeit: Mo–Fr 09:00–17:00 (Standard).</p>
-        <button type="submit" className="kalenda-btn kalenda-btn-primary" disabled={saving}>
-          {saving ? "Wird angelegt …" : "Anlegen und Link kopieren"}
-        </button>
       </form>
     </section>
   );
