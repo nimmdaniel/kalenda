@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { applyBranding, loadBranding } from "../admin/branding";
 import {
   attributionToAnswers,
   captureAttribution,
@@ -57,6 +58,7 @@ export function BookingFlow({ slug, paidQuery }: Props) {
   }, [slug, tz]);
 
   useEffect(() => {
+    applyBranding(loadBranding());
     setTrackingConsentState(hasTrackingConsent());
     captureAttribution();
     void load();

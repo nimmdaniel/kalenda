@@ -114,11 +114,13 @@ export function captureAttribution(search = typeof window !== "undefined" ? wind
   }
 
   if (readConsent()) {
-    const first = merge(readCookie(), session);
-    // First-touch: cookie wins for existing keys
-    const kept = merge(session, readCookie());
-    writeCookie(Object.keys(readCookie()).length ? kept : first);
-    return merge(readCookie(), fromUrl);
+    const cookie = readCookie();
+    if (Object.keys(cookie).length === 0 && Object.keys(session).length > 0) {
+      writeCookie(session);
+      return session;
+    }
+    // First-touch: cookie keys win; fresh URL params fill gaps only.
+    return merge(fromUrl, cookie);
   }
 
   return session;
