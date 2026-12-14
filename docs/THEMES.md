@@ -18,7 +18,7 @@ Die Buchung bleibt dieselbe: Katalog, Tag, Uhrzeit, Name, Bestätigung, Umbuchen
 | `frontend2/` | Arbeitsfläche. Hier werden Themes gebaut und gezeigt. Öffnen: `frontend2/index.html`, kein Build. |
 | `frontend2/themes/_template.css` | Kopiervorlage für den nächsten Auftrag. Nicht eingebunden. |
 | `frontend/` | Siegelstunde, eingefroren. Nicht mehr anfassen. |
-| `apps/web` | Laufende App (`:3001`). Weiterhin Quiet Desk. Die Themes sind dort nicht angeschlossen. |
+| `apps/web` | Laufende App (`:3001`). Quiet Desk bleibt die normale Oberfläche auf `/`. |
 
 Beispiel-Firmen, keine echten Klienten.
 
@@ -29,7 +29,7 @@ Beispiel-Firmen, keine echten Klienten.
 | `praxis` | Kühles Weiß, dunkle Decke | Praxis Holm, Ida Holm, Graz | Newsreader + Public Sans |
 | `werkstatt` | Holzdeckel, schmale Schrift, Marine nur für die Aktion | Werkstatt Adler, Otto Adler, Linz | Barlow Condensed + Barlow |
 
-Ansehen: `frontend2/index.html#/themes`. Ein Branding direkt: `?theme=nordkante`, ebenso `praxis`, `werkstatt`, `siegelstunde`. Ohne Parameter gilt die letzte Wahl in diesem Browser (`sessionStorage`, Schlüssel `kalenda-theme`), sonst Siegelstunde.
+Ansehen im Dev-Server, neben Quiet Desk: `http://127.0.0.1:3001/frontend/` ist Siegelstunde, `http://127.0.0.1:3001/frontend2/#/themes` ist die Übersicht. Ein Branding direkt: `http://127.0.0.1:3001/frontend2/?theme=nordkante`, ebenso `praxis`, `werkstatt`, `siegelstunde`. Dieselbe Datei ohne Server: `frontend2/index.html#/themes`. Ohne Parameter gilt die letzte Wahl in diesem Browser (`sessionStorage`, Schlüssel `kalenda-theme`), sonst Siegelstunde. Der Produktionsbuild liefert die beiden Ordner nicht aus.
 
 Die Slugs der Beispiel-Termine bleiben `erstgespraech`, `stunde`, `checkin`. Namen und Texte wechseln mit der Firma.
 
@@ -60,6 +60,6 @@ Favicon und `theme-color` in `index.html` bleiben Siegelstunde. Der Browser-Rand
 
 ## Was das nicht ist
 
-- Nicht das Quiet-Desk-Kit von `apps/web` und nicht `docs/DESIGN.md`. Die laufende Buchungsseite bleibt dort, bis ein Theme bewusst in eine Instanz übernommen wird.
+- Nicht das Quiet-Desk-Kit von `apps/web` und nicht `docs/DESIGN.md`. Die laufende Buchungsseite auf `/` bleibt dort, bis ein Theme bewusst in eine Instanz übernommen wird. `/frontend/` und `/frontend2/` sind nur der Dev-Server.
 - Nicht Epic 6 (Logo, Primärfarbe, Texte, Powered-by auf der Live-App). Das ist Host-Branding in der App. Ein Firmen-Theme ist die gestaltete Fläche davor.
 - Nicht an VitalOS gekoppelt. kalenda bleibt eigenständig.

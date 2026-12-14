@@ -4,7 +4,7 @@ Arbeitskopie von `frontend/`. Dort bleibt Siegelstunde als erstes Theme stehen u
 
 Angebot und Ablauf: [`docs/THEMES.md`](../docs/THEMES.md). Kommt ein Auftrag, wird aus `themes/_template.css` ein Theme gebaut. Die vier Themes hier zeigen die Spanne.
 
-Öffnen: `index.html` im Browser (kein Build). Klassische Skripte, kein Server nötig. `?theme=nordkante` wählt das Branding, ebenso `praxis`, `werkstatt`, `siegelstunde`. Ohne Parameter gilt die letzte Wahl in diesem Browser, sonst Siegelstunde. Die Übersicht liegt auf `#/themes`.
+Öffnen: `index.html` im Browser, oder im Dev-Server unter `http://127.0.0.1:3001/frontend2/`. Quiet Desk bleibt auf `/`. Der Produktionsbuild liefert diesen Ordner nicht aus. `?theme=nordkante` wählt das Branding, ebenso `praxis`, `werkstatt`, `siegelstunde`. Ohne Parameter gilt die letzte Wahl in diesem Browser, sonst Siegelstunde. Die Übersicht liegt auf `#/themes`.
 
 Siegelstunde selbst: warmes Papier, dunkler Einband nur im Buchungsmoment, Tide `#164a56` nur für die Aktion und die Wahl. Schrift: Fraunces für den Moment, Figtree für die Fläche.
 

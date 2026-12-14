@@ -1,6 +1,6 @@
 # kalenda frontend — Siegelstunde
 
-Eigene Fläche, solange `apps/web` von einem anderen Agenten belegt ist. Öffnen: `index.html` im Browser (kein Build). Klassische Skripte, kein Server nötig.
+Eigene Fläche. Quiet Desk in `apps/web` bleibt die normale Oberfläche. Öffnen: `index.html` im Browser, oder im Dev-Server unter `http://127.0.0.1:3001/frontend/`. Der Produktionsbuild liefert diesen Ordner nicht aus.
 
 Richtung: ein gebundenes Terminbuch. Warmes Papier, dunkler Einband nur im Buchungsmoment, Tide `#164a56` nur für die Aktion und die Wahl. Schrift: Fraunces für den Moment, Figtree für die Fläche.
 

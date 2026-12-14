@@ -33,7 +33,7 @@ Open Source / B2B: kalenda soll als self-hostbare Software für Firmen anbietbar
 - Buchungs-API: Konflikt-Erkennung (409), Storno-Endpoint.
 - Mail-Benachrichtigung bei Buchung/Storno (Issue #3 erledigt).
 - In Planung (GitHub-Epics nimmdaniel/kalenda #5–#23): Gast-Timezone, Buchungsregeln (Buffer/Lead-Time/Tageslimit), Intake-Fragen, Admin-Web-UI, Video-Link, Reminders, Stripe-Zahlung, Analytics/No-Show, Warteliste, Round-Robin/Multi-Trainer.
-- Angebot, benannt 2026-12-14: Self-Hosting plus ein firmeneigenes Theme, beides in der Dienstleistung. Ablauf und Beispiele: `docs/THEMES.md`. Die laufende App in `apps/web` bleibt vorerst beim Quiet-Desk-Kit.
+- Angebot, benannt 2026-12-14: Self-Hosting plus ein firmeneigenes Theme, beides in der Dienstleistung. Ablauf und Beispiele: `docs/THEMES.md`. Die laufende App in `apps/web` bleibt vorerst beim Quiet-Desk-Kit. Im Dev-Server liegen die Schauflächen daneben unter `/frontend/` und `/frontend2/`.
 - Sprache der UI voraussichtlich de-AT.
 
 ## Brand Commitments
