@@ -1,4 +1,8 @@
-.PHONY: seed demo-reset
+.PHONY: seed demo-reset gen-api
+
+# Typisierter Web-Client aus apps/api/openapi.json. Stdlib, kein Node.
+gen-api:
+	python3 tools/gen_ts_client.py
 
 # Demo-Katalog: Trainer Mara Keller, drei Event-Types, Wochenfenster, Beispielbuchungen. Idempotent.
 seed:

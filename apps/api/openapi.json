@@ -1,0 +1,62 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "kalenda",
+    "version": "0.1.0",
+    "description": "Subset of the FastAPI booking API used to generate apps/web/src/api/generated/client.ts. Operation list_event_types matches apps/api/src/api/routers/api/booking/eventtypes.py (GET /api/booking/eventtypes)."
+  },
+  "paths": {
+    "/api/booking/eventtypes": {
+      "get": {
+        "operationId": "list_event_types",
+        "summary": "List the active bookable event types",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/EventTypePublic" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "EventTypePublic": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "slug": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "duration_minutes": { "type": "integer" },
+          "buffer_minutes": { "type": "integer" },
+          "intake_fields": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true }
+          },
+          "price_cents": { "anyOf": [{ "type": "integer" }, { "type": "null" }] },
+          "collect_guest_phone": { "type": "boolean" },
+          "video_link": { "type": "string" }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description",
+          "duration_minutes",
+          "buffer_minutes",
+          "intake_fields",
+          "collect_guest_phone",
+          "video_link"
+        ]
+      }
+    }
+  }
+}

@@ -1,4 +1,6 @@
 import { apiOrigin } from "../api-origin";
+import { ApiClientError, listEventTypes as listEventTypesApi } from "../api/generated/client";
+import type { EventTypePublic as ApiEventType } from "../api/generated/client";
 import { env } from "../env";
 
 import {
@@ -101,13 +103,55 @@ async function publicFetch<T>(path: string, init?: RequestInit): Promise<T> {
 // is down. A production build (`import.meta.env.PROD`) never uses them.
 const fixturesAllowed = !import.meta.env.PROD && import.meta.env.VITE_KALENDA_DEMO !== "false";
 
+function toPublicEventType(row: ApiEventType): EventTypePublic {
+  return {
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    duration_minutes: row.duration_minutes,
+    price_cents: row.price_cents ?? null,
+    video_link: row.video_link,
+    collect_guest_phone: row.collect_guest_phone,
+    intake_fields: row.intake_fields.map((field) => {
+      const type = field.type;
+      const kind = type === "textarea" || type === "select" || type === "text" ? type : "text";
+      const rawOptions = field.options;
+      const options = Array.isArray(rawOptions)
+        ? rawOptions.filter((item): item is string => typeof item === "string")
+        : undefined;
+      return {
+        key: typeof field.key === "string" ? field.key : "",
+        label: typeof field.label === "string" ? field.label : "",
+        type: kind,
+        required: field.required === true,
+        options,
+      };
+    }),
+  };
+}
+
 export async function listEventTypes(): Promise<Result<EventTypePublic[]>> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), API_FETCH_TIMEOUT_MS);
   try {
-    const data = await apiFetch<EventTypePublic[]>("/eventtypes");
-    return { data, source: "api" };
+    const rows = await listEventTypesApi({
+      baseUrl: apiOrigin(env.VITE_API_URL),
+      signal: ctrl.signal,
+    });
+    return { data: rows.map(toPublicEventType), source: "api" };
   } catch (error) {
-    if (!fixturesAllowed) throw error;
+    if (!fixturesAllowed) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        throw new BookingApiError(504, "Server antwortet nicht — bitte kurz warten und neu laden.");
+      }
+      if (error instanceof ApiClientError) {
+        throw new BookingApiError(error.status, error.message);
+      }
+      throw error;
+    }
     return { data: fixtureEventTypes(), source: "fixture" };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
