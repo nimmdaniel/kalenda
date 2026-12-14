@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Branding } from "../../admin/branding";
+import { imprintUrl, privacyPolicyUrl } from "../../booking/privacy";
 import { PoweredBy } from "./PoweredBy";
 
 type Props = {
@@ -29,6 +30,11 @@ export function BrandChrome({ branding, children }: Props) {
           dangerouslySetInnerHTML={{ __html: branding.footerHtml }}
         />
       ) : null}
+      <nav className="kalenda-legal-links" aria-label="Rechtliches">
+        <a href={privacyPolicyUrl()}>Datenschutz</a>
+        <span aria-hidden> · </span>
+        <a href={imprintUrl()}>Impressum</a>
+      </nav>
       <PoweredBy show={branding.showPoweredBy} />
     </>
   );

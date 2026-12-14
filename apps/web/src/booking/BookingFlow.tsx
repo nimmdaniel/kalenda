@@ -41,6 +41,8 @@ import {
 } from "./format";
 import { hostInitials } from "./hostDisplay";
 import { DayChipStrip } from "./DayChipStrip";
+import { googleCalendarUrl, icsDownloadUrl } from "./calendarExport";
+import { OtherDatePicker } from "./OtherDatePicker";
 import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
 import { BookingApiError } from "./types";
@@ -493,18 +495,32 @@ export function BookingFlow({
                 ) : null}
 
                 {slots !== null && byDay.length > 0 ? (
-                  <DayChipStrip
-                    timeZone={tz}
-                    todayDay={todayIsoDay(tz)}
-                    availableDays={availableDays}
-                    selectedDay={selectedDay}
-                    onSelectDay={(day) => {
-                      setSelectedDay(day);
-                      setSelected(null);
-                      setSlotStale(null);
-                      onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
-                    }}
-                  />
+                  <>
+                    <DayChipStrip
+                      timeZone={tz}
+                      todayDay={todayIsoDay(tz)}
+                      availableDays={availableDays}
+                      selectedDay={selectedDay}
+                      onSelectDay={(day) => {
+                        setSelectedDay(day);
+                        setSelected(null);
+                        setSlotStale(null);
+                        onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
+                      }}
+                    />
+                    <OtherDatePicker
+                      timeZone={tz}
+                      todayDay={todayIsoDay(tz)}
+                      availableDays={availableDays}
+                      selectedDay={selectedDay}
+                      onSelectDay={(day) => {
+                        setSelectedDay(day);
+                        setSelected(null);
+                        setSlotStale(null);
+                        onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
+                      }}
+                    />
+                  </>
                 ) : null}
 
                 {slots !== null && byDay.length === 0 && slots.length > 0 ? (
@@ -727,6 +743,16 @@ function Confirmation({
     ? "Zahlung erfolgreich — Termin bestätigt"
     : branding.confirmTitle;
 
+  const icsToken = booking.public_token ?? booking.cancel_token;
+  const calTitle = eventTitle ?? "Termin";
+  const googleUrl = googleCalendarUrl({
+    title: calTitle,
+    startIso: booking.start,
+    endIso: booking.end,
+    details: `Gebucht über ${branding.name}`,
+    location: booking.video_url ?? location ?? "",
+  });
+
   return (
     <main className="kalenda kalenda-page kalenda-page-booking">
       <BrandChrome branding={branding}>
@@ -770,10 +796,22 @@ function Confirmation({
               email: booking.guest_email,
             })}
           </p>
+          <div className="kalenda-row kalenda-confirm-actions">
+            <a className="kalenda-btn kalenda-btn-primary" href={icsDownloadUrl(icsToken)} download>
+              Zum Kalender (.ics)
+            </a>
+            <a
+              className="kalenda-btn kalenda-btn-secondary"
+              href={googleUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Google Kalender
+            </a>
+          </div>
           {shouldShowConfirmationSent(eventSlug) ? (
             <p className="kalenda-status kalenda-status-ok" role="status">
-              Confirmation email sent
-              <span className="kalenda-muted"> — Mock bis SMTP-Backend</span>
+              Bestätigung per E-Mail ist unterwegs.
             </p>
           ) : null}
           {booking.video_url ? (
@@ -784,7 +822,7 @@ function Confirmation({
           ) : null}
           <p className="kalenda-muted">
             <Link to="/t/$token" params={{ token: booking.cancel_token }}>
-              {branding.confirmCta}
+              {branding.confirmCta || "Termin verwalten"}
             </Link>
           </p>
           {source === "fixture" ? (

@@ -386,6 +386,10 @@
     padding-bottom: calc(var(--hit-min) + var(--space-6));
   }
 
+  .kalenda-invitee-submit {
+    display: none;
+  }
+
   .kalenda-booking-sticky {
     display: flex;
     position: fixed;
@@ -421,6 +425,51 @@
     color: var(--color-muted-foreground);
     font-size: var(--text-meta);
   }
+}
+
+.kalenda-other-date-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.kalenda-other-date-link:hover {
+  color: var(--color-ink);
+}
+
+.kalenda-other-date-popover {
+  max-width: min(100vw - 2rem, 22rem);
+}
+
+.kalenda-other-date-close {
+  align-self: flex-start;
+}
+
+.kalenda-legal-links {
+  margin: var(--space-4) auto var(--space-2);
+  padding: 0 var(--space-4);
+  max-width: var(--page-max);
+  text-align: center;
+  font-size: var(--text-meta);
+}
+
+.kalenda-legal-links a {
+  color: var(--color-muted-foreground);
+}
+
+.kalenda-confirm-actions {
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .kalenda-day-chip:focus-visible {

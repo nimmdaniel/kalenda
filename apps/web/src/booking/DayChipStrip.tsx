@@ -50,8 +50,15 @@ export function DayChipStrip({
   const days = useMemo(() => {
     const list: string[] = [];
     for (let i = 0; i < daysCount; i++) list.push(addDays(today, i, timeZone));
+    if (
+      selectedDay &&
+      !list.includes(selectedDay) &&
+      availableDays.has(selectedDay)
+    ) {
+      return [...list, selectedDay].sort();
+    }
     return list;
-  }, [today, timeZone, daysCount]);
+  }, [today, timeZone, daysCount, selectedDay, availableDays]);
 
   const scrollBy = useCallback((dx: number) => {
     scrollRef.current?.scrollBy({ left: dx, behavior: "smooth" });

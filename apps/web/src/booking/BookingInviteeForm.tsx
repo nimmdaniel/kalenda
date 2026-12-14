@@ -323,7 +323,7 @@ export function BookingInviteeForm({
         ) : null}
       </div>
 
-      <Button type="submit" variant="primary" disabled={submitting}>
+      <Button type="submit" variant="primary" className="kalenda-invitee-submit" disabled={submitting}>
         {submitting ? "Wird gebucht …" : "Termin bestätigen"}
       </Button>
     </form>
