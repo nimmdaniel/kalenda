@@ -7,6 +7,7 @@ import {
   verifyAdminToken,
 } from "../../admin/api";
 import { AdminApiError } from "../../admin/types";
+import { notificationStatusesForBooking } from "../notifications/bookingNotifications";
 import { createBooking, getAvailability, getEventType } from "../../booking/data";
 import {
   formatDayChip,
@@ -18,6 +19,19 @@ import type { Slot } from "../../booking/types";
 import { loadFixtureHostBookings, patchFixtureHostBooking } from "./fixtures";
 import { filterByBucket, formatBookingStart, statusClass, statusLabel } from "./status";
 import type { BookingBucket, BookingSource, HostBooking } from "./types";
+
+function notifStatusClass(state: "sent" | "scheduled" | "skipped"): string {
+  if (state === "sent") return "kalenda-status kalenda-status-ok";
+  if (state === "scheduled") return "kalenda-status kalenda-status-warn";
+  return "kalenda-status";
+}
+
+function notifStateLabel(state: "sent" | "scheduled" | "skipped"): string {
+  if (state === "sent") return "Gesendet";
+  if (state === "scheduled") return "Geplant";
+  return "Übersprungen";
+}
+
 
 type ConfirmKind = "cancel" | "no-show";
 
@@ -500,6 +514,25 @@ export function BookingsPage() {
                         ))}
                       </dl>
                     )}
+                    <div className="kalenda-stack-sm">
+                      <h3 className="kalenda-label">Notifications (Stub)</h3>
+                      <ul className="kalenda-notif-status-list">
+                        {notificationStatusesForBooking(b.event_type_slug, {
+                          bookingStartIso: b.start,
+                          status: b.status,
+                        }).map((n, i) => (
+                          <li key={`${n.kind}-${i}`} className="kalenda-notif-status-row">
+                            <span className={notifStatusClass(n.state)}>
+                              {notifStateLabel(n.state)}
+                            </span>
+                            <span className="kalenda-body">{n.label}</span>
+                            {n.detail ? (
+                              <span className="kalenda-muted">{n.detail}</span>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 ) : null}
 

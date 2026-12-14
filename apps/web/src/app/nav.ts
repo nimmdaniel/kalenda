@@ -39,6 +39,6 @@ export const APP_NAV: AppNavItem[] = [
   {
     to: "/app/settings",
     label: "Einstellungen",
-    description: "Profil, Marke, Kalender, Konto",
+    description: "Profil, Marke, Kalender, Notifications",
   },
 ];

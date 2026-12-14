@@ -34,8 +34,19 @@ function SettingsIndex() {
           Kalender verwalten
         </Link>
       </div>
+      <div className="kalenda-panel kalenda-stack-sm">
+        <h2 className="kalenda-title">Notifications</h2>
+        <p className="kalenda-body">
+          Confirmation, Reminder (24h/1h), Cancellation — Templates mit Variablen und Preview
+          (Mock-Versand).
+        </p>
+        <Link to="/app/settings/notifications" className="kalenda-btn kalenda-btn-primary">
+          Notifications öffnen
+        </Link>
+      </div>
       <div className="kalenda-panel-muted kalenda-stack-sm">
         <h2 className="kalenda-title">Sicherheit</h2>
+
         <p className="kalenda-muted">
           Passwort ändern und 2FA — bewusst leer bis echte Auth-API.
         </p>

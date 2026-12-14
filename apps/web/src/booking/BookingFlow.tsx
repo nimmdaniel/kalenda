@@ -14,6 +14,7 @@ import {
   type SlotWithConflict,
 } from "../app/connections/conflictStub";
 import { loadConnections } from "../app/connections/store";
+import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifications";
 import { getEventTypeMeta, LOCATION_LABELS } from "../app/event-types/meta";
 import {
   attributionToAnswers,
@@ -203,6 +204,7 @@ export function BookingFlow({
         paid={paidQuery === "1"}
         source={source}
         tz={tz}
+        eventSlug={slug}
         eventTitle={eventType?.title}
         branding={chromeBranding}
         durationMinutes={eventType?.duration_minutes}
@@ -210,6 +212,7 @@ export function BookingFlow({
       />
     );
   }
+
 
   const locationLabel =
     eventType?.location?.trim() ||
@@ -579,6 +582,7 @@ function Confirmation({
   paid,
   source,
   tz,
+  eventSlug,
   eventTitle,
   branding,
   durationMinutes,
@@ -588,11 +592,13 @@ function Confirmation({
   paid: boolean;
   source: BookingSource | null;
   tz: string;
+  eventSlug: string;
   eventTitle?: string;
   branding: Branding;
   durationMinutes?: number;
   location?: string | null;
 }) {
+
   if (!booking) {
     return (
       <main className="kalenda kalenda-page kalenda-page-booking">
@@ -647,6 +653,12 @@ function Confirmation({
               email: booking.guest_email,
             })}
           </p>
+          {shouldShowConfirmationSent(eventSlug) ? (
+            <p className="kalenda-status kalenda-status-ok" role="status">
+              Confirmation email sent
+              <span className="kalenda-muted"> — Mock bis SMTP-Backend</span>
+            </p>
+          ) : null}
           {booking.video_url ? (
             <p className="kalenda-body">
               Video-Call:{" "}
