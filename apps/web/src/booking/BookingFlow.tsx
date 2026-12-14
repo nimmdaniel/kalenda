@@ -42,7 +42,6 @@ import {
 import { hostInitials } from "./hostDisplay";
 import { googleCalendarUrl, icsDownloadUrl } from "./calendarExport";
 import { MonthCalendar } from "./MonthCalendar";
-import { OtherDatePicker } from "./OtherDatePicker";
 import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
 import { BookingApiError } from "./types";
@@ -535,21 +534,6 @@ export function BookingFlow({
                       onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
                     }}
                     onViewChange={setViewDay}
-                  />
-                ) : null}
-
-                {slots !== null && byDay.length > 0 ? (
-                  <OtherDatePicker
-                    timeZone={tz}
-                    todayDay={todayIsoDay(tz)}
-                    availableDays={availableDays}
-                    selectedDay={selectedDay}
-                    onSelectDay={(day) => {
-                      setSelectedDay(day);
-                      setSelected(null);
-                      setSlotStale(null);
-                      onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
-                    }}
                   />
                 ) : null}
 
