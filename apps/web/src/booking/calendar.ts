@@ -79,3 +79,16 @@ export function todayIsoDay(timeZone: string): string {
     day: "2-digit",
   }).format(new Date());
 }
+
+/** Calendar grid date keys use UTC Y-M-D (see `buildMonthGrid`). */
+export function isoDayToUtcDate(isoDay: string): Date {
+  const { year, monthIndex, day } = parseIsoDay(isoDay);
+  return new Date(Date.UTC(year, monthIndex, day));
+}
+
+export function utcDateToIsoDay(date: Date): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}

@@ -1758,6 +1758,152 @@
   padding: var(--space-3) 0;
 }
 
+/* react-day-picker / shadcn Calendar (Epic 11.7) */
+
+.kalenda-rdp-root {
+  width: 100%;
+}
+
+.kalenda-rdp-months {
+  width: 100%;
+}
+
+.kalenda-rdp-month {
+  width: 100%;
+}
+
+.kalenda-rdp-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-bottom: var(--space-3);
+  min-height: var(--hit-min);
+}
+
+.kalenda-rdp-caption-label {
+  text-transform: capitalize;
+  margin: 0;
+}
+
+.kalenda-rdp-nav {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.kalenda-rdp-nav .kalenda-rdp-nav-btn {
+  pointer-events: auto;
+  min-width: var(--hit-min);
+  min-height: var(--hit-min);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kalenda-rdp-chevron-disabled {
+  opacity: 0.35;
+}
+
+.kalenda-rdp-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.kalenda-rdp-weekday {
+  text-align: center;
+  font-size: var(--text-label);
+  line-height: var(--text-label-lh);
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-semibold);
+}
+
+.kalenda-rdp-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.kalenda-rdp-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.kalenda-rdp-day-btn {
+  width: 100%;
+  max-width: var(--hit-cal);
+  aspect-ratio: 1;
+  min-height: var(--hit-cal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-regular);
+  cursor: default;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.kalenda-rdp-mod-available .kalenda-rdp-day-btn {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
+  cursor: pointer;
+}
+
+.kalenda-rdp-mod-available .kalenda-rdp-day-btn:hover {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-bg));
+}
+
+.kalenda-rdp-mod-available .kalenda-rdp-day-btn:active {
+  transform: scale(0.96);
+  background: color-mix(in srgb, var(--color-accent) 30%, var(--color-bg));
+}
+
+.kalenda-rdp-disabled .kalenda-rdp-day-btn {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.kalenda-rdp-today:not(.kalenda-rdp-selected) .kalenda-rdp-day-btn {
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+
+.kalenda-rdp-selected .kalenda-rdp-day-btn {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: none;
+}
+
+.kalenda-rdp-day-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.kalenda-rdp-outside {
+  visibility: hidden;
+}
 
 @media (min-width: 48rem) {
   .kalenda-booking {
@@ -1804,7 +1950,7 @@
 
 @media (max-width: 47.99rem) {
   .kalenda-page-booking {
-    padding-inline: var(--space-3);
+    padding-inline: var(--space-4);
   }
 
   .kalenda-booking {

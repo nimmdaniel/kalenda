@@ -54,6 +54,7 @@
   /* Control */
   --control-h: 2.75rem;
   --hit-min: 2.75rem;
+  --hit-cal: 3rem;
 
   /* Motion */
   --duration-fast: 120ms;

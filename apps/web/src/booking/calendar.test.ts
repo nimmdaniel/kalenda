@@ -4,8 +4,10 @@ import {
   addMonths,
   buildMonthGrid,
   formatMonthTitle,
+  isoDayToUtcDate,
   monthStart,
   parseIsoDay,
+  utcDateToIsoDay,
   weekdayLabels,
 } from "./calendar";
 
@@ -49,5 +51,12 @@ describe("formatMonthTitle", () => {
 describe("parseIsoDay", () => {
   test("splits", () => {
     expect(parseIsoDay("2026-12-14")).toEqual({ year: 2026, monthIndex: 11, day: 14 });
+  });
+});
+
+describe("isoDayToUtcDate", () => {
+  test("roundtrips with utcDateToIsoDay", () => {
+    const iso = "2026-12-14";
+    expect(utcDateToIsoDay(isoDayToUtcDate(iso))).toBe(iso);
   });
 });
