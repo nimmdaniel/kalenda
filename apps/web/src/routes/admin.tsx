@@ -1,13 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { AnalyticsPanel } from "../admin/AnalyticsPanel";
+import { BookingsPanel } from "../admin/BookingsPanel";
 import { EventTypesPanel } from "../admin/EventTypesPanel";
 import { LoginForm } from "../admin/LoginForm";
-import {
-  AnalyticsAdmin,
-  BookingsAdmin,
-  TrainersAdmin,
-} from "../admin/legacy";
+import { TrainersPanel } from "../admin/TrainersPanel";
 import { clearToken, getStoredToken, storeToken } from "../admin/api";
 
 export const Route = createFileRoute("/admin")({
@@ -77,11 +75,11 @@ function AdminPage() {
       {tab === "eventtypes" ? (
         <EventTypesPanel token={token} onUnauthorized={logout} />
       ) : tab === "bookings" ? (
-        <BookingsAdmin token={token} onUnauthorized={logout} />
+        <BookingsPanel token={token} onUnauthorized={logout} />
       ) : tab === "analytics" ? (
-        <AnalyticsAdmin token={token} onUnauthorized={logout} />
+        <AnalyticsPanel token={token} onUnauthorized={logout} />
       ) : (
-        <TrainersAdmin token={token} />
+        <TrainersPanel token={token} onUnauthorized={logout} />
       )}
     </main>
   );

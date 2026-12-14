@@ -351,6 +351,91 @@
   white-space: normal;
 }
 
+.kalenda-stat-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 40rem) {
+  .kalenda-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.kalenda-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-muted);
+}
+
+.kalenda-stat-value {
+  margin: 0;
+  font-size: var(--text-headline);
+  font-weight: var(--weight-semibold);
+  line-height: var(--text-headline-lh);
+  font-variant-numeric: tabular-nums;
+}
+
+.kalenda-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  font-size: var(--text-label);
+  line-height: var(--text-label-lh);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.kalenda-status-ok {
+  border-color: var(--color-success);
+  color: var(--color-success);
+  background: var(--color-success-wash);
+}
+
+.kalenda-status-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+  background: var(--color-danger-wash);
+}
+
+.kalenda-table-wrap {
+  overflow-x: auto;
+}
+
+.kalenda-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-label);
+  line-height: var(--text-label-lh);
+  text-align: left;
+}
+
+.kalenda-table th,
+.kalenda-table td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.kalenda-table th {
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-semibold);
+}
+
+.kalenda-table td:last-child,
+.kalenda-table th:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kalenda-btn,
   .kalenda-slot,
