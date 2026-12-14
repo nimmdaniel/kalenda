@@ -9,6 +9,7 @@ import {
 import {
   applyBranding,
   markOnboardingDone,
+  mergeBranding,
   saveBranding,
   type Branding,
 } from "./branding";
@@ -57,10 +58,10 @@ export function OnboardingWizard({
 
   function saveBrandStep(e: React.FormEvent) {
     e.preventDefault();
-    const next: Branding = {
+    const next = mergeBranding(branding, {
       name: name.trim() || "kalenda",
       primary: /^#[0-9a-fA-F]{6}$/.test(primary) ? primary : branding.primary,
-    };
+    });
     saveBranding(next);
     applyBranding(next);
     onBrandingChange(next);

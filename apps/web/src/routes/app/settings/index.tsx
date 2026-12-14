@@ -14,13 +14,15 @@ function SettingsIndex() {
           Profil öffnen
         </Link>
       </div>
-      <div className="kalenda-panel-muted kalenda-stack-sm">
+      <div className="kalenda-panel kalenda-stack-sm">
         <h2 className="kalenda-title">Marke / Whitelabel</h2>
         <p className="kalenda-body">
-          Akzent und Anzeigename liegen vorerst im Legacy-Admin unter{" "}
-          <Link to="/admin">/admin</Link> (Marke-Tab). Foundation hält die Shell getrennt von
-          Whitelabel-Persistenz.
+          Logo, Farben, Schrift, Confirmation-Texte, Custom CSS/HTML, „Powered by“ — Live-Vorschau
+          inklusive.
         </p>
+        <Link to="/app/settings/branding" className="kalenda-btn kalenda-btn-primary">
+          Marke anpassen
+        </Link>
       </div>
       <div className="kalenda-panel-muted kalenda-stack-sm">
         <h2 className="kalenda-title">Sicherheit</h2>

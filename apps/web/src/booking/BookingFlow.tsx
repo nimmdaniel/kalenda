@@ -1,7 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { applyBranding, loadBranding, type Branding } from "../admin/branding";
+import {
+  applyBranding,
+  formatConfirmDescription,
+  loadBranding,
+  type Branding,
+} from "../admin/branding";
+import { BrandChrome } from "../app/branding/BrandChrome";
 import { getEventTypeMeta, LOCATION_LABELS } from "../app/event-types/meta";
 import {
   attributionToAnswers,
@@ -146,7 +152,7 @@ export function BookingFlow({ slug, paidQuery }: Props) {
         source={source}
         tz={tz}
         eventTitle={eventType?.title}
-        hostName={branding.name}
+        branding={branding}
         durationMinutes={eventType?.duration_minutes}
         location={eventType?.location}
       />
@@ -160,14 +166,19 @@ export function BookingFlow({ slug, paidQuery }: Props) {
 
   return (
     <main className="kalenda kalenda-page kalenda-page-booking">
+      <BrandChrome branding={branding}>
       <div className="kalenda-booking">
         <aside className="kalenda-booking-host" aria-labelledby="booking-event-title">
           <div className="kalenda-booking-host-top">
-            <span
-              className="kalenda-swatch kalenda-booking-swatch"
-              style={{ background: meta.color }}
-              aria-hidden="true"
-            />
+            {branding.logoDataUrl ? (
+              <img src={branding.logoDataUrl} alt="" className="kalenda-brand-logo" />
+            ) : (
+              <span
+                className="kalenda-swatch kalenda-booking-swatch"
+                style={{ background: meta.color || branding.accent }}
+                aria-hidden="true"
+              />
+            )}
             <p className="kalenda-muted">{branding.name}</p>
           </div>
           <h1 id="booking-event-title" className="kalenda-display">
@@ -407,6 +418,7 @@ export function BookingFlow({ slug, paidQuery }: Props) {
           ) : null}
         </section>
       </div>
+      </BrandChrome>
     </main>
   );
 }
@@ -430,7 +442,7 @@ function Confirmation({
   source,
   tz,
   eventTitle,
-  hostName,
+  branding,
   durationMinutes,
   location,
 }: {
@@ -439,7 +451,7 @@ function Confirmation({
   source: BookingSource | null;
   tz: string;
   eventTitle?: string;
-  hostName: string;
+  branding: Branding;
   durationMinutes?: number;
   location?: string | null;
 }) {
@@ -451,14 +463,20 @@ function Confirmation({
     );
   }
 
+  const title = paid
+    ? "Zahlung erfolgreich — Termin bestätigt"
+    : branding.confirmTitle;
+
   return (
     <main className="kalenda kalenda-page kalenda-page-booking">
+      <BrandChrome branding={branding}>
       <div className="kalenda-confirm">
         <div className="kalenda-panel kalenda-success kalenda-stack">
-          <p className="kalenda-muted">{hostName}</p>
-          <h1 className="kalenda-title">
-            {paid ? "Zahlung erfolgreich — Termin bestätigt" : "Termin bestätigt"}
-          </h1>
+          {branding.logoDataUrl ? (
+            <img src={branding.logoDataUrl} alt="" className="kalenda-brand-logo" />
+          ) : null}
+          <p className="kalenda-muted">{branding.name}</p>
+          <h1 className="kalenda-title">{title}</h1>
           {eventTitle ? <p className="kalenda-headline">{eventTitle}</p> : null}
           {booking.payment_status === "pending" ? (
             <p className="kalenda-body">Zahlung ausstehend — du wirst zur Kasse weitergeleitet …</p>
@@ -485,8 +503,11 @@ function Confirmation({
               </div>
             ) : null}
           </dl>
-          <p className="kalenda-muted">
-            Hallo {booking.guest_name} — Bestätigung geht an {booking.guest_email}.
+          <p className="kalenda-body">
+            {formatConfirmDescription(branding.confirmDescription, {
+              name: booking.guest_name,
+              email: booking.guest_email,
+            })}
           </p>
           {booking.video_url ? (
             <p className="kalenda-body">
@@ -495,9 +516,8 @@ function Confirmation({
             </p>
           ) : null}
           <p className="kalenda-muted">
-            Link zum Ändern oder Stornieren:{" "}
             <Link to="/t/$token" params={{ token: booking.cancel_token }}>
-              Termin verwalten
+              {branding.confirmCta}
             </Link>
           </p>
           {source === "fixture" ? (
@@ -505,6 +525,7 @@ function Confirmation({
           ) : null}
         </div>
       </div>
+      </BrandChrome>
     </main>
   );
 }

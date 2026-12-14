@@ -12,6 +12,7 @@ import {
   applyBranding,
   isOnboardingDone,
   loadBranding,
+  mergeBranding,
   resetOnboardingDone,
   saveBranding,
   type Branding,
@@ -127,20 +128,21 @@ function AdminPage() {
           <header className="kalenda-stack-sm">
             <h2 className="kalenda-headline">Marke / Whitelabel</h2>
             <p className="kalenda-muted">
-              Name und Akzent für diese Instanz. Persistenz: localStorage + optional{" "}
-              <span className="kalenda-token">VITE_WHITELABEL_*</span> bis Settings-API (#64).
+              Kurzform hier — vollständige Whitelabel-UI unter{" "}
+              <a href="/app/settings/branding">/app/settings/branding</a>. Persistenz:
+              localStorage.
             </p>
           </header>
           <form
             className="kalenda-panel kalenda-stack"
             onSubmit={(e) => {
               e.preventDefault();
-              const next = {
+              const next = mergeBranding(branding, {
                 name: brandName.trim() || "kalenda",
                 primary: /^#[0-9a-fA-F]{6}$/.test(brandPrimary)
                   ? brandPrimary
                   : branding.primary,
-              };
+              });
               saveBranding(next);
               applyBranding(next);
               setBranding(next);

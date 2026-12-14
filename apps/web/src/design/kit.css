@@ -640,6 +640,104 @@
   }
 }
 
+/* ——— Branding / Whitelabel ——— */
+
+.kalenda-brand-logo {
+  display: block;
+  max-height: 2.5rem;
+  max-width: 10rem;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.kalenda-powered {
+  margin: var(--space-5) 0 0;
+  text-align: center;
+  font-size: var(--text-label);
+  line-height: var(--text-label-lh);
+  color: var(--color-ink-muted);
+}
+
+.kalenda-powered-brand {
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink-muted);
+}
+
+.kalenda-brand-html {
+  font: inherit;
+  color: inherit;
+}
+
+.kalenda-brand-header {
+  margin-bottom: var(--space-4);
+}
+
+.kalenda-brand-footer {
+  margin-top: var(--space-4);
+}
+
+.kalenda-brand-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.kalenda-brand-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.kalenda-brand-form {
+  min-width: 0;
+}
+
+.kalenda-brand-form fieldset {
+  margin: 0;
+  border: none;
+  padding: 0;
+  min-width: 0;
+}
+
+.kalenda-brand-form legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+}
+
+.kalenda-brand-preview-pane {
+  min-width: 0;
+}
+
+.kalenda-brand-preview {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  padding: var(--space-4);
+  overflow: auto;
+  max-height: 36rem;
+}
+
+.kalenda-brand-preview-card {
+  pointer-events: none;
+}
+
+@media (min-width: 56rem) {
+  .kalenda-brand-layout {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .kalenda-brand-form {
+    flex: 1.1;
+  }
+
+  .kalenda-brand-preview-pane {
+    flex: 0.9;
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
 /* ——— Segmented control (app bookings filters) ——— */
 
 .kalenda-segment {
