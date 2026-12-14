@@ -1,15 +1,20 @@
-# Kalenda Design — Calendly-Patterns (ohne 1:1-Kopie)
+# Kalenda Design — The Quiet Desk
 
-Ziel: extreme Klarheit, minimale Reibung, light-first. Tokens: `apps/web/src/design/tokens.css`. Kit: `apps/web/src/design/kit.css`.
+Ziel: ruhige, aufgeräumte Fläche; eine Aufgabe pro Zustand; mobile-first; **flat by default** (keine Schatten im Ruhezustand auf öffentlichem Datum-Schritt und Event-Type-Übersicht). Tokens: `apps/web/src/design/tokens.css`. Kit: `apps/web/src/design/kit.css`.
 
-## Visuelle Sprache
+## Visuelle Sprache (Epic 20)
 
 | Token / Regel | Wert / Verhalten |
 |---|---|
-| Canvas | `#FFFFFF` / Surface `#F8F9FA` |
-| Text | `#0F172A` (wichtig), muted `#475569` (Nebeninfo) |
-| Primär | Branding `--color-accent` (Epic 6); Buttons, selected, Links |
-| Cards | Weiß, Border `#E2E8F0`, optional `--shadow-card`, Radius `10px` (`--radius-panel`) |
+| Canvas | `--color-background` `#FFFFFF` / muted `#F5F5F4` |
+| Text | `--color-foreground` `#0A0A0A`, meta `--color-muted-foreground` `#737373` |
+| Primär (Sand) | `--color-primary` `#B8956C`, hover `#9A7A55`, FG `#FFFFFF` |
+| Kontrast | Weiß auf Sand nur für **Primär-Buttons** (≥16px, weight 600). Kleiner Sand-Text auf Weiß vermeiden. |
+| Status aktiv | `--color-status-active` auf `--color-status-active-bg` |
+| Nav aktiv | Hintergrund `--color-nav-active-bg` |
+| Radius | Controls `--radius-sm` 4px, Cards `--radius-md` 8px |
+| Admin | `--admin-card-gap` 0.75rem, `--admin-page-padding` 1.5rem |
+| Legacy | `--color-accent` = `--color-primary` (bestehendes Kit) |
 | Dark | Nur `data-theme="dark"` — **kein** OS-Auto-Dark |
 | Powered by | Klein unten; Toggle `showPoweredBy` (Epic 6) |
 
