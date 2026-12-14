@@ -5,13 +5,17 @@ Ein zweiter Lauf aktualisiert dieselben Zeilen und legt keine Duplikate an.
 """
 
 import asyncio
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from db import dispose_engine, get_session_maker
-from db.models.booking import EventType
+from db.models.booking import Booking, EventType
 from db.models.trainer import Trainer
+
+VIENNA = ZoneInfo("Europe/Vienna")
 
 DEMO_HOST_NAME = "Mara Keller"
 DEMO_HOST_EMAIL = "mara.keller@demo.kalenda.local"
@@ -140,6 +144,124 @@ async def upsert_event_types(session: AsyncSession, trainer: Trainer) -> list[Ev
     return stored
 
 
+DEMO_BOOKINGS: list[dict] = [
+    {
+        "token": "demo-past-confirmed",
+        "slug": "erstgespraech",
+        "day_offset": -10,
+        "hour": 9,
+        "status": "confirmed",
+        "guest_name": "Anna Berger",
+        "guest_email": "anna.berger@example.com",
+        "guest_phone": None,
+        "notes": "Will nach der Babypause wieder einsteigen.",
+        "answers": {"ziel": "Zwei Mal die Woche Kraft, ohne den Rücken zu überlasten."},
+    },
+    {
+        "token": "demo-past-cancelled",
+        "slug": "personal-training",
+        "day_offset": -4,
+        "hour": 15,
+        "status": "cancelled",
+        "guest_name": "Jonas Leitner",
+        "guest_email": "jonas.leitner@example.com",
+        "guest_phone": "+43 660 0000001",
+        "notes": "Hat abgesagt, weil die Schicht sich verschoben hat.",
+        "answers": {"fokus": "Knie nach dem Lauftraining."},
+        "cancel_reason": "Schicht verschoben, meldet sich neu.",
+    },
+    {
+        "token": "demo-future-a",
+        "slug": "koerperanalyse",
+        "day_offset": 3,
+        "hour": 10,
+        "status": "confirmed",
+        "guest_name": "Sara Novak",
+        "guest_email": "sara.novak@example.com",
+        "guest_phone": None,
+        "notes": "Kommt das erste Mal. Sitzt viel im Büro.",
+        "answers": {"erfahrung": "Unregelmäßig"},
+    },
+    {
+        "token": "demo-future-b",
+        "slug": "personal-training",
+        "day_offset": 8,
+        "hour": 16,
+        "status": "confirmed",
+        "guest_name": "Emil Krainer",
+        "guest_email": "emil.krainer@example.com",
+        "guest_phone": "+43 664 0000002",
+        "notes": "Zweite Stunde, Fokus Kreuzheben.",
+        "answers": {"fokus": "Kreuzheben, Rücken gerade halten."},
+    },
+]
+
+
+def slot_start(day_offset: int, hour: int) -> datetime:
+    """Werktag in Europe/Vienna, dann UTC. Wochenende rutscht auf einen Werktag, Richtung bleibt."""
+    target = datetime.now(VIENNA) + timedelta(days=day_offset)
+    weekday = target.weekday()
+    if weekday == 5:
+        target += timedelta(days=-1 if day_offset < 0 else 2)
+    elif weekday == 6:
+        target += timedelta(days=-2 if day_offset < 0 else 1)
+    local = datetime(target.year, target.month, target.day, hour, 0, tzinfo=VIENNA)
+    return local.astimezone(timezone.utc)
+
+
+async def seed_bookings(session: AsyncSession, trainer: Trainer) -> list[Booking]:
+    by_slug: dict[str, EventType] = {}
+    for spec in DEMO_EVENTS:
+        result = await session.execute(select(EventType).where(EventType.slug == spec["slug"]))
+        row = result.scalar_one_or_none()
+        if row is None:
+            raise RuntimeError(f"Demo-Event-Type {spec['slug']} fehlt")
+        by_slug[spec["slug"]] = row
+
+    stored: list[Booking] = []
+    now = datetime.now(timezone.utc)
+    for spec in DEMO_BOOKINGS:
+        event_type = by_slug[spec["slug"]]
+        start = slot_start(spec["day_offset"], spec["hour"])
+        end = start + timedelta(minutes=event_type.duration_minutes)
+        result = await session.execute(select(Booking).where(Booking.cancel_token == spec["token"]))
+        booking = result.scalar_one_or_none()
+        if booking is None:
+            booking = Booking(
+                event_type_id=event_type.id,
+                start=start,
+                end=end,
+                guest_name=spec["guest_name"],
+                guest_email=spec["guest_email"],
+                cancel_token=spec["token"],
+            )
+            session.add(booking)
+        booking.event_type_id = event_type.id
+        booking.start = start
+        booking.end = end
+        booking.guest_name = spec["guest_name"]
+        booking.guest_email = spec["guest_email"]
+        booking.guest_phone = spec["guest_phone"]
+        booking.guest_timezone = "Europe/Vienna"
+        booking.notes = spec["notes"]
+        booking.answers = spec["answers"]
+        booking.trainer_id = trainer.id
+        booking.status = spec["status"]
+        booking.payment_status = "none"
+        if spec["status"] == "cancelled":
+            cancelled_at = start + timedelta(hours=1)
+            if cancelled_at >= now:
+                cancelled_at = now - timedelta(minutes=1)
+            booking.cancel_reason = spec["cancel_reason"]
+            booking.cancelled_at = cancelled_at
+        else:
+            booking.cancel_reason = None
+            booking.cancelled_at = None
+        stored.append(booking)
+    await session.flush()
+    return stored
+
+
 async def seed_catalog(session: AsyncSession) -> Trainer:
     trainer = await upsert_host(session)
     await upsert_event_types(session, trainer)
@@ -150,10 +272,13 @@ async def run_seed() -> None:
     try:
         async with get_session_maker()() as session:
             trainer = await seed_catalog(session)
+            bookings = await seed_bookings(session, trainer)
             await session.commit()
             slugs = ", ".join(spec["slug"] for spec in DEMO_EVENTS)
+            tokens = ", ".join(booking.cancel_token for booking in bookings)
             print(f"Demo-Host {trainer.name} <{trainer.email}>")
             print(f"Event-Types: {slugs}")
+            print(f"Buchungen: {tokens}")
     finally:
         await dispose_engine()
 
