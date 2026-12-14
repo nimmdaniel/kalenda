@@ -1,76 +1,84 @@
+Wer an Epic 20 oder späteren Epics arbeitet, liest zuerst diese Datei.
+
+Die verbindliche Ergänzung zu Epic 20 steht in `docs/epics/epic-20-ergaenzung.md`. Sie ersetzt widersprechende Stellen in GitHub #241–#249, auch den Commit, der den Datum-Schritt auf 14-Tage-Chips umgestellt hat. Tokens im Code liegen in `apps/web/src/design/tokens.css` und `apps/web/src/design/kit.css` und sind dieser Datei bei Spacing, Schatten und Motion noch hinterher.
+
 # Kalenda Design — The Quiet Desk
 
-Ziel: ruhige, aufgeräumte Fläche; eine Aufgabe pro Zustand; mobile-first; **flat by default** (keine Schatten im Ruhezustand auf öffentlichem Datum-Schritt und Event-Type-Übersicht). Tokens: `apps/web/src/design/tokens.css`. Kit: `apps/web/src/design/kit.css`.
+Ruhige, aufgeräumte Fläche. Öffentlich eine Aufgabe pro Zustand. Flat by default. Genau eine Akzentfarbe pro Screen, mit der unten genannten Ausnahme im Kalender. Deutsch (de-AT). System-Sans, keine Webfonts. Mobile-first. Admin ist dichter und bleibt flach, mit demselben Akzent.
 
-## Visuelle Sprache (Epic 20)
+Legacy-Name `--color-accent` zeigt auf `--color-primary`, damit bestehendes Kit nicht bricht. shadcn-Namen (`--background`, `--foreground`, `--primary`, …) zeigen auf dieselben Werte. Tailwind liest sie über `@theme` in `apps/web/src/index.css`.
 
-| Token / Regel | Wert / Verhalten |
+## Tokens
+
+| Token | Wert |
 |---|---|
-| Canvas | `--color-background` `#FFFFFF` / muted `#F5F5F4` |
-| Text | `--color-foreground` `#0A0A0A`, meta `--color-muted-foreground` `#737373` |
-| Primär (Sand) | `--color-primary` `#B8956C`, hover `#9A7A55`, FG `#FFFFFF` |
-| Kontrast | Weiß auf Sand nur für **Primär-Buttons** (≥16px, weight 600). Kleiner Sand-Text auf Weiß vermeiden. |
-| Status aktiv | `--color-status-active` auf `--color-status-active-bg` |
-| Nav aktiv | Hintergrund `--color-nav-active-bg` |
-| Radius | Controls `--radius-sm` 4px, Cards `--radius-md` 8px |
-| Admin | `--admin-card-gap` 0.75rem, `--admin-page-padding` 1.5rem |
-| Legacy | `--color-accent` = `--color-primary` (bestehendes Kit) |
-| shadcn | `--background`, `--foreground`, `--primary`, … in `tokens.css`; Tailwind via `@theme` in `index.css` |
-| Kontrast AA | Fließtext `#0A0A0A` auf Weiß; Muted `#737373` auf Weiß ≥4.5:1; Primär-Button weiß auf Sand nur ≥16px/600 |
-| Dark | Nur `data-theme="dark"` — **kein** OS-Auto-Dark |
-| Powered by | Klein unten; Toggle `showPoweredBy` (Epic 6) |
+| `--color-primary` | `#B8956C` |
+| `--color-primary-hover` | `#9A7A55` |
+| `--color-primary-foreground` | `#ffffff` nur für Primär-Buttons mit Schrift ≥ 16px und Gewicht 600, nicht für Kalenderziffern |
+| `--color-background` | `#ffffff` |
+| `--color-foreground` | `#0a0a0a` |
+| `--color-muted` | `#f5f5f4` |
+| `--color-muted-foreground` | `#737373` |
+| `--color-border` | `#e5e5e5` |
+| `--color-danger` | `#dc2626` |
+| `--color-status-active` | `#16a34a` |
+| `--color-status-active-bg` | `#f0fdf4` |
+| `--color-nav-active-bg` | `#f7f3ee` |
+| `--font-sans` | `ui-sans-serif, system-ui, sans-serif` |
+| `--text-display` | 1.875rem / 600 |
+| `--text-page-title` | 1.5rem (Admin) |
+| `--text-section-title` | 1.125rem |
+| `--text-body` | 1rem / 400 |
+| `--text-meta` | 0.875rem |
+| `--text-label` | 0.75rem |
+| `--radius-sm` | 0.25rem (Buttons, Inputs, Chips) |
+| `--radius-md` | 0.5rem (Cards) |
+| `--space-1` … `--space-4` | 4px, 8px, 12px, 16px |
+| `--space-6` | 24px |
+| `--space-8` | 32px |
+| `--admin-card-gap` | 0.75rem (12px) |
+| `--admin-page-padding` | 24px. Wenn `--space-6` auf 24px fällt, bleibt das Admin-Seitenpadding 24px |
 
-Kein helles Grau für Titel/Primärinfos. Wenig Deko — Lesbarkeit > Spielerei.
+Schatten im Ruhezustand gibt es nicht. `--shadow-card` entfällt. Kein Radius 10px, keine Slate-Farben (`#0F172A`, `#475569`, `#E2E8F0`, `#F8F9FA`).
 
-## Öffentliche Booking-Page (`/b/$slug`)
+Dark Mode wird nicht ausgeliefert. Ein vorbereiteter Token-Block darf existieren. Kein OS-Auto-Dark. „Powered by“ bleibt klein und über `showPoweredBy` schaltbar.
 
-**Layout:** 2 Spalten ab ~768px; mobil stacked.
+## Kontrast
 
-1. **Links/oben — Details:** Logo/Avatar, Host-Name, Event-Titel groß, Dauer + Ort (+ Preis) direkt darunter, kurze Beschreibung.
-2. **Rechts — Wann:** Monatskalender dominant → nach Tagwahl Slots daneben/darunter.
-3. Timezone unter dem Kalender (Auto-Detect + manuell).
-4. Formular **erst nach** Slot.
-5. Confirmation: Zusammenfassung; CTA aus Branding.
+Weiß auf `#B8956C` hat nur ca. 2,8:1 und ist für Text nicht erlaubt. `#0a0a0a` auf `#B8956C` hat ca. 7,5:1 und ist die Ziffernfarbe auf sandgefüllten Tagen. Primär-Buttons dürfen weiße Schrift nur mit mindestens 16px und Gewicht 600 setzen. Sand-Text auf Weiß nur ab 18px/600 oder als Dekor. Fließtext `#0a0a0a` auf Weiß und Muted `#737373` auf Weiß erfüllen AA 4.5:1. Lighthouse und axe auf `/b/$slug` und `/app/event-types` ohne Kontrastfehler.
 
-Invitees: kein „App anmelden“. Zurück-Link „Alle Termine“ ok.
+## Interaktion
 
-## Öffentliche Event-Übersicht (`/`)
+Default ist flach, mit 1px Border und ohne Schatten. Hover verdunkelt den Rand leicht oder legt `--color-muted` (`#f5f5f4`) darunter. Focus ist immer sichtbar: `outline: 2px solid var(--color-primary)` und `outline-offset: 2px` auf `:focus-visible`. Disabled ist `opacity: 0.5` und nicht klickbar. Fehler zeigen Danger-Text, Danger-Border und eine Fehlermeldung als Text. Nie nur Farbe.
 
-- Host-Name/Logo prominent.
-- Event-Types als Cards (Grid; Solo nicht verloren).
-- Klick → Booking-Flow.
-- Empty/Loading klar.
+Selected/Active nutzt den Primary-Hintergrund für genau ein Element pro Screen. Ausnahme: im Datum-Kalender sind alle freien Tage sandgefüllte Kreise. Der gewählte Tag unterscheidet sich durch einen 2px-Ring in `#0a0a0a` mit Abstand und durch eine fette Ziffer, plus `aria-pressed` oder `aria-selected`.
 
-## Host — Event Types (`/app/event-types`)
+Motion ist nur `transition` 150ms ease auf `background-color`, `border-color` und `color`. Kein Scale, kein Slide, kein Bounce. `@media (prefers-reduced-motion: reduce)` schaltet alle Transitions ab.
 
-**Primäres Objekt = teilbarer Link.**
+Abstände in den betroffenen Komponenten kommen nur aus der Spacing-Skala. Keine freien px-Abstände. Touch-Targets sind mindestens 44px.
 
-- Cards/Liste: Name, Dauer, Location-Typ, Status (aktiv/inaktiv), Slug + **Copy** sofort sichtbar.
-- CTA oben rechts: „Neu anlegen“.
-- Suche + Statusfilter oben.
-- Weitere Aktionen: Edit, Availability, View page, Delete — kompakt (Menü oder Button-Row).
-- Farbakzent (Meta-Farbe) an der Card.
+## Öffentliche Buchungsseite (`/b/$slug`)
 
-## Availability
+Der Datum-Schritt ist ein Monatskalender (`apps/web/src/booking/MonthCalendar.tsx`, `apps/web/src/components/ui/calendar.tsx`), keine 14-Tage-Chip-Leiste. `DayChipStrip` ist nicht die geltende Fläche.
 
-- Woche Mo–So als klare Fenster-Liste.
-- Overrides + Buffer getrennt.
-- Timezone prominent.
+Verfügbare Tage sind sandgefüllte Kreise (`#B8956C`), mindestens 44×44px, Ziffer `#0a0a0a`. Nicht verfügbare Tage sind `#737373`, ohne Füllung, disabled, nicht fokussierbar und nicht klickbar. Keine hellbeigen `color-mix`-Markierungen. Pfeiltasten bewegen den Tag. Monatswechsel-Buttons sind mindestens 44px.
 
-## Booking-Schrittfolge (strikt linear)
+Abschnittstitel in `--text-section-title`. Die Zeitzone steht darunter in `--text-meta` und bleibt wechselbar. Laden zeigt Skeletons in Kreisform. Ohne freien Tag im Blick nennt der Schritt den nächsten freien Tag. Fehler haben Text, Danger-Rand und „Erneut versuchen“.
 
-1. Details sehen  
-2. Datum  
-3. Zeit  
-4. Form (Name, Email, optionale Intake)  
-5. Confirmation  
+Zeit, Angaben und Bestätigung folgen dem Datum. Sie erben die Tokens und werden in Epic 20 nicht neu gestaltet. Zurück-Link „Alle Termine“ bleibt. Gäste sehen keinen App-Login.
 
-## Branding (Epic 6)
+## Host — Event-Typen (`/app/event-types`)
 
-Greift auf `/`, `/b/*`, Embed-iframe: Logo, Primärfarbe, Confirmation-Texte, Powered-by-Toggle, Custom CSS/HTML (Host-owned).
+Raster mit `--admin-card-gap` 0.75rem und Seitenpadding 24px. Karten flach, Radius `--radius-md`, 1px Border. Hover ist nur ein dezenter Hintergrund `#f5f5f4`, ohne Schatten und ohne Bewegung.
 
-## Agenten-Hinweise
+Pro Karte: Titel, Dauer, Preis oder „kostenlos“, Ort-Typ als Meta. Status-Badge klein rechts oben. Aktiv ist `#16a34a` auf `#f0fdf4` in 0.75rem. Inaktiv ist neutral. Kein zweiter Farbklecks aus einer Meta-Farbe.
 
-- Öffentliche Flächen: Klassen `kalenda-page-catalog`, `kalenda-page-booking`, `kalenda-event-card` — nicht Tailwind-`dark:` für Produkt-UI.
-- Neue Host-UI: Quiet-Desk-Kit (`kalenda-btn`, `kalenda-panel`, …), Calendly-Card-Pattern oben.
-- Keine neuen Features unter dem Deckel „Design“ — Layout/Kontrast/Hierarchie zuerst.
+„Neuer Event-Type“ im Kopf ist die Sand-Schaltfläche der Seite, Schrift mindestens 16px, Gewicht 600. Pro Karte gibt es genau eine Sand-Aktion. „Link kopieren“ und Bearbeiten sind Ghost- oder Text-Buttons, mindestens 44px. Kopiert-Feedback ist ein Toast, nicht ein umgefärbter Button.
+
+Suche filtert Titel und Slug sofort. Filter-Chips Alle / Aktiv / Inaktiv. Der gewählte Chip nutzt `--color-nav-active-bg` `#f7f3ee` mit Vordergrund-Text oder einen neutralen Rand, nicht Sand. Suche und Filter stehen in der URL. „Keine Treffer“ setzt sie zurück. Ohne Event-Types führt eine klare Sand-Aktion zum Anlegen.
+
+Der Event-Type-Editor auf derselben Seite und die anderen Admin-Seiten werden hier nicht neu gestaltet. Die App-Navigation markiert den aktiven Punkt mit `--color-nav-active-bg`, ohne Sand-Rand.
+
+## Was diese Datei ablöst
+
+Slate-Text `#0F172A` und Muted `#475569`, Surface `#F8F9FA`, Border `#E2E8F0`, Radius 10px, optionales `--shadow-card`, die 14-Tage-Chip-Leiste und ein Monatskalender ohne sandgefüllte Kreise und ohne die Kontrastregel für die Ziffer gelten nicht mehr.
