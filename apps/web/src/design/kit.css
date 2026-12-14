@@ -188,15 +188,18 @@
     color var(--duration-fast) var(--ease-out);
 }
 
-.kalenda-slot:hover {
-  border-color: var(--color-accent);
+.kalenda-slot:hover:not(:disabled):not([aria-pressed="true"]):not([aria-selected="true"]) {
+  background: var(--color-muted);
+  border-color: var(--color-border);
 }
 
 .kalenda-slot[aria-pressed="true"],
+.kalenda-slot[aria-selected="true"],
 .kalenda-slot-selected {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-ink);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-foreground);
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px var(--color-foreground);
 }
 
 .kalenda-day {
@@ -979,10 +982,13 @@
 }
 
 .kalenda-slot-blocked {
-  opacity: 0.55;
+  opacity: 1;
+  background: var(--color-background);
+  color: var(--color-muted-foreground);
   text-decoration: line-through;
   cursor: not-allowed;
   border-style: dashed;
+  box-shadow: none;
 }
 
 .kalenda-slot-blocked:hover {
@@ -1883,6 +1889,7 @@
   gap: var(--space-2);
   max-height: 22rem;
   overflow-y: auto;
+  padding: var(--space-1);
 }
 
 .kalenda-slot-block {
