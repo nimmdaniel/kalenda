@@ -25,7 +25,7 @@ function EmbedBookingPage() {
 
   if (!slug?.trim()) {
     return (
-      <main className="kalenda kalenda-page">
+      <main className="kalenda kalenda-page kalenda-page-booking kalenda-page-embed">
         <p className="kalenda-error" role="alert">
           Kein Event-Type-Slug — Embed-URL ungültig.
         </p>

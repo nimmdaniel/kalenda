@@ -1379,7 +1379,7 @@
 
 .kalenda-page-embed {
   max-width: none;
-  padding: var(--space-3);
+  padding: var(--space-4);
   min-height: 100dvh;
 }
 
