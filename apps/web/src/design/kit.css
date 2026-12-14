@@ -168,6 +168,16 @@
   background: var(--color-danger-wash);
 }
 
+.kalenda-btn-danger-ghost {
+  background: transparent;
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.kalenda-btn-danger-ghost:hover:not(:disabled) {
+  background: var(--color-danger-wash);
+}
+
 .kalenda-slot {
   display: inline-flex;
   align-items: center;
