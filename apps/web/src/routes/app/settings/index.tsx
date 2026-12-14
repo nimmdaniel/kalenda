@@ -24,6 +24,16 @@ function SettingsIndex() {
           Marke anpassen
         </Link>
       </div>
+      <div className="kalenda-panel kalenda-stack-sm">
+        <h2 className="kalenda-title">Calendar Connections</h2>
+        <p className="kalenda-body">
+          Google, Outlook oder CalDAV/Nextcloud verbinden — Belegung blockiert Doppelbuchungen
+          (Mock/Stub bis echte Sync-API).
+        </p>
+        <Link to="/app/settings/calendars" className="kalenda-btn kalenda-btn-primary">
+          Kalender verwalten
+        </Link>
+      </div>
       <div className="kalenda-panel-muted kalenda-stack-sm">
         <h2 className="kalenda-title">Sicherheit</h2>
         <p className="kalenda-muted">

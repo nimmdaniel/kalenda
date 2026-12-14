@@ -10,13 +10,18 @@ function SettingsLayout() {
     { to: "/app/settings" as const, label: "Übersicht", exact: true },
     { to: "/app/settings/profile" as const, label: "Profil", exact: false },
     { to: "/app/settings/branding" as const, label: "Marke", exact: false },
+    { to: "/app/settings/calendars" as const, label: "Kalender", exact: false },
   ];
+
 
   return (
     <section className="kalenda-stack">
       <header className="kalenda-stack-sm">
         <h1 className="kalenda-headline">Einstellungen</h1>
-        <p className="kalenda-muted">Konto und Whitelabel — Persistenz Mock/localStorage.</p>
+        <p className="kalenda-muted">
+          Konto, Whitelabel und Kalender-Verbindungen — Persistenz Mock/localStorage.
+        </p>
+
       </header>
       <nav className="kalenda-row" aria-label="Einstellungen">
         {items.map((item) => {

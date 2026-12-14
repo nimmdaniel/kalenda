@@ -665,6 +665,112 @@
   background: var(--color-danger-wash);
 }
 
+.kalenda-status-warn {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, #ca8a04);
+  color: #a16207;
+  background: color-mix(in srgb, #fef9c3 80%, var(--color-bg));
+}
+
+.kalenda-conn-meta {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.kalenda-conn-meta dt {
+  margin: 0;
+  font-size: var(--text-label);
+  color: var(--color-ink-muted);
+}
+
+.kalenda-conn-meta dd {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.kalenda-conn-pick {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.kalenda-conn-pick:hover {
+  border-color: var(--color-accent);
+}
+
+.kalenda-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: end center;
+  padding: var(--space-4);
+}
+
+.kalenda-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: rgb(15 23 42 / 35%);
+  cursor: pointer;
+}
+
+.kalenda-modal {
+  position: relative;
+  z-index: 1;
+  width: min(28rem, 100%);
+  max-height: min(90vh, 40rem);
+  overflow: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-hover);
+}
+
+@media (min-width: 40rem) {
+  .kalenda-modal-root {
+    place-items: center;
+  }
+}
+
+.kalenda-slot-blocked {
+  opacity: 0.55;
+  text-decoration: line-through;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.kalenda-slot-blocked:hover {
+  border-color: var(--color-border);
+}
+
+.kalenda-slot-blocked-hint {
+  display: block;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+  color: var(--color-ink-muted);
+}
+
+.kalenda-conflict-banner {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+  font-size: var(--text-label);
+  line-height: var(--text-label-lh);
+  color: var(--color-ink-muted);
+}
+
 .kalenda-table-wrap {
   overflow-x: auto;
 }

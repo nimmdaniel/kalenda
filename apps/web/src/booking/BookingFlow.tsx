@@ -8,6 +8,12 @@ import {
   type Branding,
 } from "../admin/branding";
 import { BrandChrome } from "../app/branding/BrandChrome";
+import {
+  annotateSlotsWithConflicts,
+  conflictBannerText,
+  type SlotWithConflict,
+} from "../app/connections/conflictStub";
+import { loadConnections } from "../app/connections/store";
 import { getEventTypeMeta, LOCATION_LABELS } from "../app/event-types/meta";
 import {
   attributionToAnswers,
@@ -29,6 +35,7 @@ import {
 import { MonthCalendar } from "./MonthCalendar";
 import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
+
 
 type Step = "pick" | "form" | "done";
 
@@ -55,9 +62,11 @@ export function BookingFlow({
   const [tz, setTz] = useState(detectedTz);
   const [branding, setBranding] = useState<Branding>(() => loadBranding());
   const [eventType, setEventType] = useState<EventTypePublic | null>(null);
-  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [slots, setSlots] = useState<SlotWithConflict[] | null>(null);
+  const [conflictHint, setConflictHint] = useState<string | null>(null);
   const [source, setSource] = useState<BookingSource | null>(null);
   const [error, setError] = useState<string | null>(null);
+
   const [step, setStep] = useState<Step>("pick");
   const [viewDay, setViewDay] = useState(() => {
     const today = todayIsoDay(detectedTz);
@@ -80,14 +89,18 @@ export function BookingFlow({
     setError(null);
     try {
       const [et, avail] = await Promise.all([getEventType(slug), getAvailability(slug, tz)]);
+      const connections = loadConnections();
       setEventType(et.data);
-      setSlots(avail.data);
+      setSlots(annotateSlotsWithConflicts(avail.data, connections));
+      setConflictHint(conflictBannerText(connections));
       setSource(et.source === "fixture" || avail.source === "fixture" ? "fixture" : "api");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setSlots([]);
+      setConflictHint(null);
     }
   }, [slug, tz]);
+
 
   useEffect(() => {
     let b = loadBranding();
@@ -306,6 +319,12 @@ export function BookingFlow({
             </p>
           ) : null}
 
+          {conflictHint ? (
+            <p className="kalenda-conflict-banner" role="status">
+              {conflictHint} Blockierte Zeiten sind durchgestrichen.
+            </p>
+          ) : null}
+
           {slots === null && !error ? (
             <div className="kalenda-booking-loading" aria-busy="true">
               <p className="kalenda-booking-demo">Lade freie Termine …</p>
@@ -359,22 +378,46 @@ export function BookingFlow({
                       </button>
                     </div>
                     <div className="kalenda-slot-list" role="listbox" aria-label="Uhrzeiten">
-                      {daySlots.map((s) => (
-                        <button
-                          key={s.start}
-                          type="button"
-                          role="option"
-                          className="kalenda-slot kalenda-slot-block"
-                          aria-selected={selected?.start === s.start}
-                          aria-pressed={selected?.start === s.start}
-                          onClick={() => {
-                            setSelected(s);
-                            setStep("form");
-                          }}
-                        >
-                          {formatTime(s.start, tz)}
-                        </button>
-                      ))}
+                      {daySlots.map((s) => {
+                        const blocked =
+                          "blockedByCalendar" in s &&
+                          Boolean((s as SlotWithConflict).blockedByCalendar);
+                        return (
+                          <button
+                            key={s.start}
+                            type="button"
+                            role="option"
+                            className={
+                              blocked
+                                ? "kalenda-slot kalenda-slot-block kalenda-slot-blocked"
+                                : "kalenda-slot kalenda-slot-block"
+                            }
+                            aria-selected={selected?.start === s.start}
+                            aria-pressed={selected?.start === s.start}
+                            aria-disabled={blocked}
+                            disabled={blocked}
+                            title={
+                              blocked
+                                ? `Blockiert durch verbundenen Kalender${
+                                    (s as SlotWithConflict).blockedBy
+                                      ? `: ${(s as SlotWithConflict).blockedBy}`
+                                      : ""
+                                  }`
+                                : undefined
+                            }
+                            onClick={() => {
+                              if (blocked) return;
+                              setSelected(s);
+                              setStep("form");
+                            }}
+                          >
+                            {formatTime(s.start, tz)}
+                            {blocked ? (
+                              <span className="kalenda-slot-blocked-hint">Kalender</span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
                     </div>
                   </>
                 ) : byDay.length > 0 ? (
