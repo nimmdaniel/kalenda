@@ -11,9 +11,9 @@
 
 ## Tastatur (15.8)
 
-- Tab-Reihenfolge: Host-Infos → Schritte → Datum-Chips (Pfeiltasten links/rechts) → Zeitzone → Slots → Mobile-Sticky „Weiter“.
+- Tab-Reihenfolge: Host-Infos → Schritte → Monatskalender (Pfeiltasten) → Zeitzone → Slots → Mobile-Sticky „Weiter“.
 - Schrittwechsel: Live-Region + Fokus auf Schritt-Überschrift.
-- „Anderes Datum“: Escape schließt; Fokus kehrt zum Link zurück.
+- Datumsschritt ist der Monatskalender, nicht der 14-Tage-Streifen.
 
 ## Lighthouse (mobil)
 

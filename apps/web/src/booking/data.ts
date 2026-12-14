@@ -126,6 +126,9 @@ export async function getEventType(slug: string): Promise<Result<EventTypePublic
   }
 }
 
+/** Guest month view. Admin lists keep the 14-day default. */
+export const BOOKING_HORIZON_DAYS = 62;
+
 export async function getAvailability(
   slug: string,
   tz: string,
@@ -140,7 +143,7 @@ export async function getAvailability(
     return { data, source: "api" };
   } catch (error) {
     if (!demoEnabled) throw error;
-    return { data: fixtureSlots(slug), source: "fixture" };
+    return { data: fixtureSlots(slug, days), source: "fixture" };
   }
 }
 

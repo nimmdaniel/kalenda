@@ -2152,6 +2152,13 @@
   width: 100%;
 }
 
+.kalenda-rdp-month .rdp-month_grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0.25rem 0.35rem;
+}
+
 .kalenda-rdp-caption {
   display: flex;
   align-items: center;
@@ -2190,10 +2197,7 @@
 }
 
 .kalenda-rdp-weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
+  width: 100%;
 }
 
 .kalenda-rdp-weekday {
@@ -2205,10 +2209,7 @@
 }
 
 .kalenda-rdp-week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+  width: 100%;
 }
 
 .kalenda-rdp-day {
@@ -2216,18 +2217,21 @@
   align-items: center;
   justify-content: center;
   padding: 0;
+  min-width: 0;
 }
 
 .kalenda-rdp-day-btn {
   width: 100%;
   max-width: var(--hit-cal);
   aspect-ratio: 1;
-  min-height: var(--hit-cal);
+  height: auto;
+  min-width: 0;
+  min-height: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   background: transparent;
   color: var(--color-ink-muted);
   font: inherit;
@@ -2303,6 +2307,12 @@
   .kalenda-booking-main {
     flex: 1;
   }
+}
+
+@media (min-width: 64rem) {
+  .kalenda-booking-host {
+    width: 20rem;
+  }
 
   .kalenda-booking-pick {
     flex-direction: row;
@@ -2310,7 +2320,8 @@
   }
 
   .kalenda-booking-cal-col {
-    flex: 1.2;
+    flex: 1.4;
+    min-width: 22rem;
   }
 
   .kalenda-booking-slots-col {
@@ -2319,12 +2330,6 @@
     max-width: 13rem;
     border-left: 1px solid var(--color-border);
     padding-left: var(--space-5);
-  }
-}
-
-@media (min-width: 64rem) {
-  .kalenda-booking-host {
-    width: 20rem;
   }
 }
 

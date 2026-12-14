@@ -22,6 +22,10 @@ type Props = {
   availableDays: Set<string>;
   onSelectDay: (day: string) => void;
   onViewChange: (isoDayInMonth: string) => void;
+  /** First month the guest can open. */
+  startMonth?: Date;
+  /** Last month the guest can open. */
+  endMonth?: Date;
   /** Softer empty when month has no available days. */
   emptyLabel?: string;
 };
@@ -33,6 +37,8 @@ export function MonthCalendar({
   availableDays,
   onSelectDay,
   onViewChange,
+  startMonth,
+  endMonth,
   emptyLabel = "In diesem Monat keine freien Tage.",
 }: Props) {
   const { year, monthIndex } = parseIsoDay(viewDay);
@@ -68,6 +74,8 @@ export function MonthCalendar({
         weekStartsOn={1}
         numerals="latn"
         month={month}
+        startMonth={startMonth}
+        endMonth={endMonth}
         onMonthChange={(next) => {
           const y = next.getUTCFullYear();
           const m = next.getUTCMonth();

@@ -71,7 +71,6 @@ function slot(start: Date, minutes: number): Slot {
   return { start: start.toISOString(), end: end.toISOString() };
 }
 
-/** Fixed demo availability for the next two weeks (weekdays, mornings + afternoons). */
 export function fixtureEventTypes(): EventTypePublic[] {
   return DEMO.map((e) => ({ ...e, intake_fields: e.intake_fields?.map((f) => ({ ...f })) }));
 }
@@ -80,12 +79,13 @@ export function fixtureEventType(slug: string): EventTypePublic | null {
   return fixtureEventTypes().find((e) => e.slug === slug) ?? null;
 }
 
-export function fixtureSlots(slug: string): Slot[] {
+/** Demo availability for the requested number of days (weekdays, mornings and afternoons). */
+export function fixtureSlots(slug: string, days = 14): Slot[] {
   const et = fixtureEventType(slug);
   if (!et) return [];
   const duration = et.duration_minutes;
   const out: Slot[] = [];
-  for (let day = 1; day <= 14; day += 1) {
+  for (let day = 1; day <= days; day += 1) {
     const probe = atLocal(day, 12);
     const weekday = probe.getDay();
     if (weekday === 0 || weekday === 6) continue;

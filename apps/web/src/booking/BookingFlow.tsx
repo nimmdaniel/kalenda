@@ -22,10 +22,10 @@ import { loadConnections } from "../app/connections/store";
 import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifications";
 import { captureAttribution } from "./attribution";
 import { BookingInviteeForm } from "./BookingInviteeForm";
-import { todayIsoDay } from "./calendar";
+import { isoDayToUtcDate, monthStart, parseIsoDay, todayIsoDay } from "./calendar";
 import type { BookingFlowSearch } from "./bookingSearch";
 import { clearFormDraft } from "./formDraft";
-import { getAvailability, getBookingByToken, getEventType } from "./data";
+import { BOOKING_HORIZON_DAYS, getAvailability, getBookingByToken, getEventType } from "./data";
 import {
   formatDateTime,
   formatDayChip,
@@ -37,9 +37,8 @@ import {
   guestTimeZone,
 } from "./format";
 import { hostInitials } from "./hostDisplay";
-import { DayChipStrip } from "./DayChipStrip";
 import { googleCalendarUrl, icsDownloadUrl } from "./calendarExport";
-import { OtherDatePicker } from "./OtherDatePicker";
+import { MonthCalendar } from "./MonthCalendar";
 import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
 import { BookingApiError } from "./types";
@@ -103,6 +102,11 @@ export function BookingFlow({
 
   const [step, setStep] = useState<Step>("pick");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [viewDay, setViewDay] = useState(() => {
+    const today = todayIsoDay(guestTimeZone());
+    const { year, monthIndex } = parseIsoDay(today);
+    return monthStart(year, monthIndex);
+  });
   const [selected, setSelected] = useState<Slot | null>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [slotStale, setSlotStale] = useState<string | null>(null);
@@ -111,7 +115,10 @@ export function BookingFlow({
     setError(null);
     setSlugNotFound(false);
     try {
-      const [et, avail] = await Promise.all([getEventType(slug), getAvailability(slug, tz)]);
+      const [et, avail] = await Promise.all([
+        getEventType(slug),
+        getAvailability(slug, tz, BOOKING_HORIZON_DAYS),
+      ]);
       const connections = loadConnections();
       const chrome = chromeFromHost(et.data.branding);
       setGuestChrome(chrome);
@@ -191,6 +198,21 @@ export function BookingFlow({
   );
 
   const availableDays = useMemo(() => new Set(byDay.map((d) => d.day)), [byDay]);
+  const todayDay = todayIsoDay(tz);
+  const calendarBounds = useMemo(() => {
+    const start = parseIsoDay(todayDay);
+    const endDate = new Date(Date.UTC(start.year, start.monthIndex, start.day + BOOKING_HORIZON_DAYS));
+    return {
+      startMonth: isoDayToUtcDate(monthStart(start.year, start.monthIndex)),
+      endMonth: isoDayToUtcDate(monthStart(endDate.getUTCFullYear(), endDate.getUTCMonth())),
+    };
+  }, [todayDay]);
+
+  useEffect(() => {
+    if (!selectedDay) return;
+    const { year, monthIndex } = parseIsoDay(selectedDay);
+    setViewDay(monthStart(year, monthIndex));
+  }, [selectedDay]);
 
   useEffect(() => {
     if (urlSearch.token || !slots || slots.length === 0) return;
@@ -526,32 +548,21 @@ export function BookingFlow({
                 ) : null}
 
                 {slots !== null && byDay.length > 0 ? (
-                  <>
-                    <DayChipStrip
-                      timeZone={tz}
-                      todayDay={todayIsoDay(tz)}
-                      availableDays={availableDays}
-                      selectedDay={selectedDay}
-                      onSelectDay={(day) => {
-                        setSelectedDay(day);
-                        setSelected(null);
-                        setSlotStale(null);
-                        onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
-                      }}
-                    />
-                    <OtherDatePicker
-                      timeZone={tz}
-                      todayDay={todayIsoDay(tz)}
-                      availableDays={availableDays}
-                      selectedDay={selectedDay}
-                      onSelectDay={(day) => {
-                        setSelectedDay(day);
-                        setSelected(null);
-                        setSlotStale(null);
-                        onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
-                      }}
-                    />
-                  </>
+                  <MonthCalendar
+                    viewDay={viewDay}
+                    selectedDay={selectedDay}
+                    todayDay={todayDay}
+                    availableDays={availableDays}
+                    startMonth={calendarBounds.startMonth}
+                    endMonth={calendarBounds.endMonth}
+                    onViewChange={setViewDay}
+                    onSelectDay={(day) => {
+                      setSelectedDay(day);
+                      setSelected(null);
+                      setSlotStale(null);
+                      onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
+                    }}
+                  />
                 ) : null}
 
                 {slots !== null && byDay.length === 0 && slots.length > 0 ? (
