@@ -640,6 +640,119 @@
   }
 }
 
+/* ——— Embed generator & demo ——— */
+
+.kalenda-page-embed {
+  max-width: none;
+  padding: var(--space-3);
+  min-height: 100dvh;
+}
+
+.kalenda-booking-host-compact .kalenda-booking-desc {
+  display: none;
+}
+
+.kalenda-embed-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.kalenda-embed-form fieldset {
+  margin: 0;
+  border: none;
+  padding: 0;
+  min-width: 0;
+}
+
+.kalenda-embed-form legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+}
+
+.kalenda-embed-snippet {
+  margin: 0;
+  padding: var(--space-3);
+  max-height: 16rem;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.kalenda-embed-preview-pane {
+  min-width: 0;
+}
+
+.kalenda-embed-preview-frame {
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  background: var(--color-surface-muted);
+}
+
+.kalenda-embed-widget-stage {
+  position: relative;
+  min-height: 20rem;
+  padding: var(--space-5);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-muted);
+}
+
+.kalenda-embed-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  background: rgb(10 10 10 / 45%);
+}
+
+.kalenda-embed-modal-panel {
+  position: relative;
+  width: min(42rem, 100%);
+  height: min(90%, 700px);
+  background: var(--color-bg);
+  overflow: hidden;
+  box-shadow: var(--shadow-hover);
+}
+
+.kalenda-embed-modal-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  min-width: var(--hit-min);
+  padding-inline: var(--space-3);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+@media (min-width: 56rem) {
+  .kalenda-embed-layout {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .kalenda-embed-form {
+    flex: 1.05;
+    min-width: 0;
+  }
+
+  .kalenda-embed-preview-pane {
+    flex: 0.95;
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
 /* ——— Branding / Whitelabel ——— */
 
 .kalenda-brand-logo {

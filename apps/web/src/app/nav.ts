@@ -22,6 +22,11 @@ export const APP_NAV: AppNavItem[] = [
     description: "Buchbare Angebote",
   },
   {
+    to: "/app/embed",
+    label: "Embed",
+    description: "Website-Integration",
+  },
+  {
     to: "/app/analytics",
     label: "Analytics",
     description: "Aufrufe und Conversion",

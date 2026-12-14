@@ -35,9 +35,22 @@ type Step = "pick" | "form" | "done";
 type Props = {
   slug: string;
   paidQuery?: string;
+  /** Iframe / widget surface — tighter chrome. */
+  embed?: boolean;
+  hideHeader?: boolean;
+  theme?: "light" | "dark" | "auto";
+  /** Hex without # or with # — overrides branding primary for this view. */
+  primaryOverride?: string;
 };
 
-export function BookingFlow({ slug, paidQuery }: Props) {
+export function BookingFlow({
+  slug,
+  paidQuery,
+  embed = false,
+  hideHeader = false,
+  theme = "auto",
+  primaryOverride,
+}: Props) {
   const detectedTz = useMemo(() => guestTimeZone(), []);
   const [tz, setTz] = useState(detectedTz);
   const [branding, setBranding] = useState<Branding>(() => loadBranding());
@@ -77,12 +90,28 @@ export function BookingFlow({ slug, paidQuery }: Props) {
   }, [slug, tz]);
 
   useEffect(() => {
-    const b = loadBranding();
+    let b = loadBranding();
+    if (primaryOverride) {
+      const hex = primaryOverride.startsWith("#")
+        ? primaryOverride
+        : `#${primaryOverride}`;
+      if (/^#[0-9a-fA-F]{6}$/.test(hex)) {
+        b = { ...b, primary: hex };
+      }
+    }
+    if (theme === "light" || theme === "dark") {
+      document.documentElement.setAttribute("data-theme", theme);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
     applyBranding(b);
     setBranding(b);
     setTrackingConsentState(hasTrackingConsent());
     captureAttribution();
-  }, []);
+    return () => {
+      if (embed) document.documentElement.removeAttribute("data-theme");
+    };
+  }, [primaryOverride, theme, embed]);
 
   useEffect(() => {
     void load();
@@ -144,6 +173,15 @@ export function BookingFlow({ slug, paidQuery }: Props) {
     }
   }
 
+  const chromeBranding: Branding = hideHeader
+    ? {
+        ...branding,
+        headerHtml: "",
+        footerHtml: "",
+        showPoweredBy: embed ? false : branding.showPoweredBy,
+      }
+    : branding;
+
   if (booking || step === "done") {
     return (
       <Confirmation
@@ -152,7 +190,7 @@ export function BookingFlow({ slug, paidQuery }: Props) {
         source={source}
         tz={tz}
         eventTitle={eventType?.title}
-        branding={branding}
+        branding={chromeBranding}
         durationMinutes={eventType?.duration_minutes}
         location={eventType?.location}
       />
@@ -165,10 +203,23 @@ export function BookingFlow({ slug, paidQuery }: Props) {
     null;
 
   return (
-    <main className="kalenda kalenda-page kalenda-page-booking">
-      <BrandChrome branding={branding}>
+    <main
+      className={
+        embed
+          ? "kalenda kalenda-page kalenda-page-booking kalenda-page-embed"
+          : "kalenda kalenda-page kalenda-page-booking"
+      }
+    >
+      <BrandChrome branding={chromeBranding}>
       <div className="kalenda-booking">
-        <aside className="kalenda-booking-host" aria-labelledby="booking-event-title">
+        <aside
+          className={
+            hideHeader
+              ? "kalenda-booking-host kalenda-booking-host-compact"
+              : "kalenda-booking-host"
+          }
+          aria-labelledby="booking-event-title"
+        >
           <div className="kalenda-booking-host-top">
             {branding.logoDataUrl ? (
               <img src={branding.logoDataUrl} alt="" className="kalenda-brand-logo" />
@@ -191,7 +242,7 @@ export function BookingFlow({ slug, paidQuery }: Props) {
               {locationLabel ? <li>{locationLabel}</li> : null}
             </ul>
           ) : null}
-          {eventType?.description ? (
+          {eventType?.description && !hideHeader ? (
             <p className="kalenda-body kalenda-booking-desc">{eventType.description}</p>
           ) : null}
           {source === "fixture" ? (
