@@ -49,6 +49,7 @@ Prüfung: `node --test frontend2/kit.test.mjs` aus dem Repo-Root.
 
 - Helles Set, eines. Kein OS-Dunkel.
 - Der Kopf der Buchung ist eine Fläche der Firma, nicht ein Einband und nicht die Aktionsfarbe.
+- Ecken bleiben rund, in jeder Firma: Tage als Kreis, Knöpfe und Uhrzeiten als Pille, Karten mit 20px. Ein Theme schärft das nicht wieder an.
 - Webfonts je Beispiel. Ohne Netz bleibt die Systemschrift.
 - Bodenbreite 360px. Ein Monatsraster mit 44px-Zielen passt bei 320px nicht, ohne die Seite zu beschneiden.
 - `@media` 800px und 640px stehen in `kit.css`, weil eine Media-Bedingung keine Custom Property liest. Die Theme-Liste wird ab 800px zweispaltig, aus demselben Grund.

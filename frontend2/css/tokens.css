@@ -71,7 +71,7 @@
   --space-8: 4rem;
 
   /* Radius. Tags are pills. Controls are not. */
-  --radius-control: 0.625rem;
+  --radius-control: 0.75rem;
   --radius-panel: 1.25rem;
   --radius-pill: 999px;
   --radius-mark: 0.125rem;

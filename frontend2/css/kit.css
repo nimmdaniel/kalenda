@@ -259,7 +259,7 @@ summary.kal-btn {
   gap: var(--space-2);
   min-height: var(--control-h);
   padding: 0 var(--space-4);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   border: var(--line-width) solid transparent;
   text-decoration: none;
   cursor: pointer;
@@ -313,7 +313,7 @@ summary.kal-btn {
   width: var(--control-h);
   height: var(--control-h);
   min-width: var(--control-h);
-  border-radius: var(--radius-control);
+  border-radius: 50%;
   border: var(--line-width) solid var(--color-line-control);
   background: var(--color-sheet);
   color: var(--color-ink);
@@ -541,7 +541,7 @@ summary.kal-btn {
 .kal-day {
   min-height: var(--hit-min);
   aspect-ratio: 1;
-  border-radius: var(--radius-control);
+  border-radius: 50%;
   border: var(--line-width) solid transparent;
   background: transparent;
   color: var(--color-ink);
@@ -576,7 +576,7 @@ summary.kal-btn {
 
 .kal-slot {
   min-height: var(--control-h);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   border: var(--line-width) solid var(--color-line-control);
   background: var(--color-sheet);
   color: var(--color-ink);
