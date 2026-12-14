@@ -29,6 +29,7 @@ Buchungen, Analytics und Trainer bleiben vorerst Legacy-Tabs (nicht Kit).
 - **Eine** Akzentfarbe: warmes Sand/Gold `#B8956C` (Hover `#9A7A55`). YAML-Altstand `#b8422e` ersetzt.
 - Typografie: System-Sans (kein Webfont — DESIGN.md Do/Don't). Display und Body dieselbe Familie, nur Größe/Gewicht unterscheiden.
 - Ecken, Owner 2026-12-14, Daniels Worte: „mir ist das runde lieber.“ (nach „calendly ist relativ rund und kalenda ist kantig as fuck“). Tage sind Kreise, Knöpfe und Uhrzeiten Pillen, Felder 12px, Karten 20px. Das gilt für Quiet Desk auf `/` und für jedes Firmen-Theme. Ein Theme schärft das nicht wieder an. Der 8px-App-Default aus den ui-design-Owner-Prefs und die alte 4px-Vorgabe gelten hier nicht.
+- Spalten, Owner 2026-12-15: „calendly hat links eine nav spalte und rechts eine für einstellungen.“ Host-Shell ab 768px: Navigation links, Inhalt rechts. Einstellungen: Abschnitte links, die Seite rechts. Öffentliche Buchung bleibt Details links, Monat und Uhrzeiten rechts.
 
 ## Theme
 

@@ -108,7 +108,8 @@
 
   /* Layout */
   --measure-booking: 42rem;
-  --measure-booking-wide: 56rem;
+  /* Host column + month + time column. 56rem clipped the times. */
+  --measure-booking-wide: 76rem;
   --page-pad: var(--space-6);
   --z-focus: 1;
 

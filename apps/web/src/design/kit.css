@@ -1226,6 +1226,10 @@
   text-decoration: none;
 }
 
+.kalenda-sidebar-brand {
+  padding-inline: var(--space-3);
+}
+
 .kalenda-shell-top-actions {
   margin-inline-start: auto;
 }
@@ -1345,7 +1349,29 @@
   z-index: 15;
 }
 
-@media (max-width: 52rem) {
+.kalenda-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.kalenda-settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.kalenda-settings-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (max-width: 47.99rem) {
   .kalenda-sidebar-open {
     display: flex;
     position: fixed;
@@ -1357,8 +1383,9 @@
   }
 }
 
-@media (min-width: 52.01rem) {
-  .kalenda-shell-menu-btn {
+@media (min-width: 48rem) {
+  .kalenda-shell-menu-btn,
+  .kalenda-shell-brand-top {
     display: none;
   }
 
@@ -1372,6 +1399,19 @@
 
   .kalenda-shell-backdrop {
     display: none;
+  }
+
+  .kalenda-settings {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-6);
+  }
+
+  .kalenda-settings-nav {
+    width: 14rem;
+    flex-shrink: 0;
+    position: sticky;
+    top: calc(var(--hit-min) + var(--space-4));
   }
 }
 
@@ -2213,11 +2253,11 @@
 }
 
 .kalenda-rdp-day {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: table-cell;
   padding: 0;
-  min-width: 0;
+  text-align: center;
+  vertical-align: middle;
+  width: calc(100% / 7);
 }
 
 .kalenda-rdp-day-btn {

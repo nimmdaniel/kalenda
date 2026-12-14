@@ -43,6 +43,10 @@ Invitees: kein „App anmelden“. Zurück-Link „Alle Termine“ ok.
 - Klick → Booking-Flow.
 - Empty/Loading klar.
 
+## Host-Shell (`/app`)
+
+Ab 768px bleibt die Navigation links stehen, die Seite rechts. Einstellungen: Abschnitte links, Formular rechts. Schmaler: Menü-Knopf.
+
 ## Host — Event Types (`/app/event-types`)
 
 **Primäres Objekt = teilbarer Link.**
