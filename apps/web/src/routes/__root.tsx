@@ -10,11 +10,7 @@ import type { ReactNode } from "react";
 import { DEFAULT_APP_NAME } from "../app-name";
 import { useRootTexts } from "../root-screens";
 import { contributedRootScreens } from "../root-screens-source";
-import {
-  WEB_APP_BACKGROUND,
-  WEB_APP_BACKGROUND_DARK,
-  WEB_APP_MANIFEST_PATH,
-} from "../web-app-manifest";
+import { WEB_APP_BACKGROUND, WEB_APP_MANIFEST_PATH } from "../web-app-manifest";
 
 import appCss from "../index.css?url";
 
