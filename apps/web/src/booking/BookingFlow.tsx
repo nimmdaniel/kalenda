@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { applyBranding, loadBranding } from "../admin/branding";
+import { applyBranding, loadBranding, type Branding } from "../admin/branding";
+import { getEventTypeMeta, LOCATION_LABELS } from "../app/event-types/meta";
 import {
   attributionToAnswers,
   captureAttribution,
   hasTrackingConsent,
   setTrackingConsent,
 } from "./attribution";
+import { monthStart, parseIsoDay, todayIsoDay } from "./calendar";
 import { createBooking, getAvailability, getEventType } from "./data";
 import {
   formatDateTime,
@@ -18,9 +20,11 @@ import {
   groupSlotsByDay,
   guestTimeZone,
 } from "./format";
+import { MonthCalendar } from "./MonthCalendar";
+import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
 
-type Step = "day" | "slot" | "form" | "done";
+type Step = "pick" | "form" | "done";
 
 type Props = {
   slug: string;
@@ -28,12 +32,19 @@ type Props = {
 };
 
 export function BookingFlow({ slug, paidQuery }: Props) {
-  const tz = useMemo(() => guestTimeZone(), []);
+  const detectedTz = useMemo(() => guestTimeZone(), []);
+  const [tz, setTz] = useState(detectedTz);
+  const [branding, setBranding] = useState<Branding>(() => loadBranding());
   const [eventType, setEventType] = useState<EventTypePublic | null>(null);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [source, setSource] = useState<BookingSource | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [step, setStep] = useState<Step>("day");
+  const [step, setStep] = useState<Step>("pick");
+  const [viewDay, setViewDay] = useState(() => {
+    const today = todayIsoDay(detectedTz);
+    const { year, monthIndex } = parseIsoDay(today);
+    return monthStart(year, monthIndex);
+  });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selected, setSelected] = useState<Slot | null>(null);
   const [guestName, setGuestName] = useState("");
@@ -43,6 +54,8 @@ export function BookingFlow({ slug, paidQuery }: Props) {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [trackingConsent, setTrackingConsentState] = useState(false);
+
+  const meta = useMemo(() => getEventTypeMeta(slug), [slug]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -58,16 +71,33 @@ export function BookingFlow({ slug, paidQuery }: Props) {
   }, [slug, tz]);
 
   useEffect(() => {
-    applyBranding(loadBranding());
+    const b = loadBranding();
+    applyBranding(b);
+    setBranding(b);
     setTrackingConsentState(hasTrackingConsent());
     captureAttribution();
+  }, []);
+
+  useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    // Reset selection when timezone changes — slots regroup.
+    setSelectedDay(null);
+    setSelected(null);
+    setStep("pick");
+    const today = todayIsoDay(tz);
+    const { year, monthIndex } = parseIsoDay(today);
+    setViewDay(monthStart(year, monthIndex));
+  }, [tz]);
 
   const byDay = useMemo(
     () => (slots ? groupSlotsByDay(slots, tz) : []),
     [slots, tz],
   );
+
+  const availableDays = useMemo(() => new Set(byDay.map((d) => d.day)), [byDay]);
 
   const daySlots = useMemo(() => {
     if (!selectedDay) return [];
@@ -115,228 +145,283 @@ export function BookingFlow({ slug, paidQuery }: Props) {
         paid={paidQuery === "1"}
         source={source}
         tz={tz}
+        eventTitle={eventType?.title}
+        hostName={branding.name}
+        durationMinutes={eventType?.duration_minutes}
+        location={eventType?.location}
       />
     );
   }
 
+  const locationLabel =
+    eventType?.location?.trim() ||
+    LOCATION_LABELS[meta.location_type] ||
+    null;
+
   return (
-    <main className="kalenda kalenda-page">
-      <header className="kalenda-stack-sm">
-        <h1 className="kalenda-display">{eventType?.title ?? "Termin buchen"}</h1>
-        {eventType?.description ? <p className="kalenda-body">{eventType.description}</p> : null}
-        {eventType ? (
-          <p className="kalenda-meta">
-            {formatDuration(eventType.duration_minutes)}
-            {" · "}
-            {formatPrice(eventType.price_cents)}
-            {eventType.location ? ` · ${eventType.location}` : ""}
-          </p>
-        ) : null}
-        {source === "fixture" ? (
-          <p className="kalenda-muted">Demo-Daten — Backend nicht erreichbar oder leer.</p>
-        ) : null}
-      </header>
+    <main className="kalenda kalenda-page kalenda-page-booking">
+      <div className="kalenda-booking">
+        <aside className="kalenda-booking-host" aria-labelledby="booking-event-title">
+          <div className="kalenda-booking-host-top">
+            <span
+              className="kalenda-swatch kalenda-booking-swatch"
+              style={{ background: meta.color }}
+              aria-hidden="true"
+            />
+            <p className="kalenda-muted">{branding.name}</p>
+          </div>
+          <h1 id="booking-event-title" className="kalenda-display">
+            {eventType?.title ?? "Termin buchen"}
+          </h1>
+          {eventType ? (
+            <ul className="kalenda-booking-facts">
+              <li>{formatDuration(eventType.duration_minutes)}</li>
+              <li>{formatPrice(eventType.price_cents)}</li>
+              {locationLabel ? <li>{locationLabel}</li> : null}
+            </ul>
+          ) : null}
+          {eventType?.description ? (
+            <p className="kalenda-body kalenda-booking-desc">{eventType.description}</p>
+          ) : null}
+          {source === "fixture" ? (
+            <p className="kalenda-muted">Demo-Daten — Backend nicht erreichbar oder leer.</p>
+          ) : null}
+          {selected ? (
+            <div className="kalenda-booking-summary kalenda-stack-sm">
+              <p className="kalenda-label">Gewählt</p>
+              <p className="kalenda-body">{formatDateTime(selected.start, tz)} Uhr</p>
+              <p className="kalenda-muted">{formatTimezoneLabelShort(tz)}</p>
+            </div>
+          ) : selectedDay ? (
+            <div className="kalenda-booking-summary kalenda-stack-sm">
+              <p className="kalenda-label">Tag</p>
+              <p className="kalenda-body">{formatDayChip(selectedDay, tz).weekday}, {formatDayChip(selectedDay, tz).date}</p>
+            </div>
+          ) : null}
+        </aside>
 
-      <nav className="kalenda-steps" aria-label="Buchungsschritte">
-        <span data-current={step === "day"}>1. Tag</span>
-        <span aria-hidden="true">·</span>
-        <span data-current={step === "slot"}>2. Uhrzeit</span>
-        <span aria-hidden="true">·</span>
-        <span data-current={step === "form"}>3. Angaben</span>
-      </nav>
+        <section className="kalenda-booking-main" aria-label="Terminwahl">
+          {error ? (
+            <p className="kalenda-error" role="alert">
+              {error}
+            </p>
+          ) : null}
 
-      {error ? <p className="kalenda-error" role="alert">{error}</p> : null}
+          {slots === null && !error ? (
+            <p className="kalenda-muted">Lade freie Termine …</p>
+          ) : null}
 
-      {slots === null && !error ? <p className="kalenda-muted">Lade freie Termine …</p> : null}
+          {step === "pick" ? (
+            <div className="kalenda-booking-pick">
+              <div className="kalenda-booking-cal-col">
+                {slots && slots.length === 0 && !error ? (
+                  <p className="kalenda-body">Keine freien Termine in den nächsten 14 Tagen.</p>
+                ) : null}
 
-      {slots && slots.length === 0 && !error ? (
-        <p className="kalenda-body">Keine freien Termine in den nächsten 14 Tagen.</p>
-      ) : null}
+                {byDay.length > 0 ? (
+                  <MonthCalendar
+                    viewDay={viewDay}
+                    selectedDay={selectedDay}
+                    availableDays={availableDays}
+                    onSelectDay={(day) => {
+                      setSelectedDay(day);
+                      setSelected(null);
+                    }}
+                    onViewChange={setViewDay}
+                  />
+                ) : null}
 
-      {step === "day" && byDay.length > 0 ? (
-        <section className="kalenda-stack" aria-labelledby="day-heading">
-          <h2 id="day-heading" className="kalenda-headline">
-            Tag wählen
-          </h2>
-          <div className="kalenda-row">
-            {byDay.map(({ day }) => {
-              const chip = formatDayChip(day, tz);
-              return (
+                <TimezoneSelect value={tz} detected={detectedTz} onChange={setTz} />
+              </div>
+
+              <div className="kalenda-booking-slots-col">
+                {selectedDay ? (
+                  <>
+                    <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
+                      <h2 className="kalenda-headline">
+                        {formatDayChip(selectedDay, tz).weekday}, {formatDayChip(selectedDay, tz).date}
+                      </h2>
+                      <button
+                        type="button"
+                        className="kalenda-btn kalenda-btn-secondary"
+                        onClick={() => {
+                          setSelectedDay(null);
+                          setSelected(null);
+                        }}
+                      >
+                        Zurück
+                      </button>
+                    </div>
+                    <div className="kalenda-slot-list" role="listbox" aria-label="Uhrzeiten">
+                      {daySlots.map((s) => (
+                        <button
+                          key={s.start}
+                          type="button"
+                          role="option"
+                          className="kalenda-slot kalenda-slot-block"
+                          aria-selected={selected?.start === s.start}
+                          aria-pressed={selected?.start === s.start}
+                          onClick={() => {
+                            setSelected(s);
+                            setStep("form");
+                          }}
+                        >
+                          {formatTime(s.start, tz)}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : byDay.length > 0 ? (
+                  <p className="kalenda-muted kalenda-booking-slots-hint">
+                    Wähle einen Tag im Kalender.
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {step === "form" && selected ? (
+            <form className="kalenda-panel kalenda-stack kalenda-invitee" onSubmit={submit}>
+              <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
+                <div className="kalenda-stack-sm">
+                  <h2 className="kalenda-headline">Deine Angaben</h2>
+                  <p className="kalenda-muted">
+                    {formatDateTime(selected.start, tz)} Uhr · {formatTimezoneLabelShort(tz)}
+                  </p>
+                </div>
                 <button
-                  key={day}
                   type="button"
-                  className="kalenda-day"
-                  aria-pressed={selectedDay === day}
+                  className="kalenda-btn kalenda-btn-secondary"
                   onClick={() => {
-                    setSelectedDay(day);
+                    setStep("pick");
                     setSelected(null);
-                    setStep("slot");
                   }}
                 >
-                  <span className="kalenda-day-label">{chip.weekday}</span>
-                  <span className="kalenda-day-sub">{chip.date}</span>
+                  Andere Uhrzeit
                 </button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
+              </div>
 
-      {step === "slot" && selectedDay ? (
-        <section className="kalenda-stack" aria-labelledby="slot-heading">
-          <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
-            <h2 id="slot-heading" className="kalenda-headline">
-              Uhrzeit · {formatDayChip(selectedDay, tz).date}
-            </h2>
-            <button
-              type="button"
-              className="kalenda-btn kalenda-btn-secondary"
-              onClick={() => {
-                setStep("day");
-                setSelected(null);
-              }}
-            >
-              Anderer Tag
-            </button>
-          </div>
-          <div className="kalenda-row">
-            {daySlots.map((s) => (
-              <button
-                key={s.start}
-                type="button"
-                className="kalenda-slot"
-                aria-pressed={selected?.start === s.start}
-                onClick={() => {
-                  setSelected(s);
-                  setStep("form");
-                }}
-              >
-                {formatTime(s.start, tz)}
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {step === "form" && selected ? (
-        <form className="kalenda-panel kalenda-stack" onSubmit={submit}>
-          <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
-            <h2 className="kalenda-headline">{formatDateTime(selected.start, tz)} Uhr</h2>
-            <button
-              type="button"
-              className="kalenda-btn kalenda-btn-secondary"
-              onClick={() => setStep("slot")}
-            >
-              Andere Uhrzeit
-            </button>
-          </div>
-
-          <div className="kalenda-field">
-            <label className="kalenda-label" htmlFor="guest-name">
-              Name
-            </label>
-            <input
-              id="guest-name"
-              className="kalenda-input"
-              required
-              autoComplete="name"
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-            />
-          </div>
-
-          <div className="kalenda-field">
-            <label className="kalenda-label" htmlFor="guest-email">
-              E-Mail
-            </label>
-            <input
-              id="guest-email"
-              className="kalenda-input"
-              type="email"
-              required
-              autoComplete="email"
-              value={guestEmail}
-              onChange={(e) => setGuestEmail(e.target.value)}
-            />
-          </div>
-
-          <div className="kalenda-field">
-            <label className="kalenda-label" htmlFor="guest-notes">
-              Anmerkungen (optional)
-            </label>
-            <textarea
-              id="guest-notes"
-              className="kalenda-textarea"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </div>
-
-          <label className="kalenda-row">
-            <input
-              type="checkbox"
-              checked={trackingConsent}
-              onChange={(e) => {
-                const on = e.target.checked;
-                setTrackingConsent(on);
-                setTrackingConsentState(on);
-                captureAttribution();
-              }}
-            />
-            <span className="kalenda-muted">
-              Marketing-Parameter 30 Tage speichern (First-Touch, optional). UTM aus dem Link
-              gehen ohnehin in diese Buchung.
-            </span>
-          </label>
-
-          {(eventType?.intake_fields ?? []).map((f) => (
-            <div className="kalenda-field" key={f.key}>
-              <label className="kalenda-label" htmlFor={`intake-${f.key}`}>
-                {f.label}
-                {f.required ? " *" : ""}
-              </label>
-              {f.type === "textarea" ? (
-                <textarea
-                  id={`intake-${f.key}`}
-                  className="kalenda-textarea"
-                  required={f.required}
-                  value={answers[f.key] ?? ""}
-                  onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
-                />
-              ) : f.type === "select" ? (
-                <select
-                  id={`intake-${f.key}`}
-                  className="kalenda-select"
-                  required={f.required}
-                  value={answers[f.key] ?? ""}
-                  onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
-                >
-                  <option value="">Bitte wählen</option>
-                  {(f.options ?? []).map((o) => (
-                    <option key={o} value={o}>
-                      {o}
-                    </option>
-                  ))}
-                </select>
-              ) : (
+              <div className="kalenda-field">
+                <label className="kalenda-label" htmlFor="guest-name">
+                  Name
+                </label>
                 <input
-                  id={`intake-${f.key}`}
+                  id="guest-name"
                   className="kalenda-input"
-                  required={f.required}
-                  value={answers[f.key] ?? ""}
-                  onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
+                  required
+                  autoComplete="name"
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
                 />
-              )}
-            </div>
-          ))}
+              </div>
 
-          <button type="submit" className="kalenda-btn kalenda-btn-primary" disabled={submitting}>
-            {submitting ? "Wird gebucht …" : "Termin fixieren"}
-          </button>
-        </form>
-      ) : null}
+              <div className="kalenda-field">
+                <label className="kalenda-label" htmlFor="guest-email">
+                  E-Mail
+                </label>
+                <input
+                  id="guest-email"
+                  className="kalenda-input"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={guestEmail}
+                  onChange={(e) => setGuestEmail(e.target.value)}
+                />
+              </div>
+
+              <div className="kalenda-field">
+                <label className="kalenda-label" htmlFor="guest-notes">
+                  Anmerkungen (optional)
+                </label>
+                <textarea
+                  id="guest-notes"
+                  className="kalenda-textarea"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </div>
+
+              <label className="kalenda-row kalenda-consent">
+                <input
+                  type="checkbox"
+                  checked={trackingConsent}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    setTrackingConsent(on);
+                    setTrackingConsentState(on);
+                    captureAttribution();
+                  }}
+                />
+                <span className="kalenda-muted">
+                  Marketing-Parameter 30 Tage speichern (First-Touch, optional). UTM aus dem Link
+                  gehen ohnehin in diese Buchung.
+                </span>
+              </label>
+
+              {(eventType?.intake_fields ?? []).map((f) => (
+                <div className="kalenda-field" key={f.key}>
+                  <label className="kalenda-label" htmlFor={`intake-${f.key}`}>
+                    {f.label}
+                    {f.required ? " *" : ""}
+                  </label>
+                  {f.type === "textarea" ? (
+                    <textarea
+                      id={`intake-${f.key}`}
+                      className="kalenda-textarea"
+                      required={f.required}
+                      value={answers[f.key] ?? ""}
+                      onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
+                    />
+                  ) : f.type === "select" ? (
+                    <select
+                      id={`intake-${f.key}`}
+                      className="kalenda-select"
+                      required={f.required}
+                      value={answers[f.key] ?? ""}
+                      onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
+                    >
+                      <option value="">Bitte wählen</option>
+                      {(f.options ?? []).map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      id={`intake-${f.key}`}
+                      className="kalenda-input"
+                      required={f.required}
+                      value={answers[f.key] ?? ""}
+                      onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
+                    />
+                  )}
+                </div>
+              ))}
+
+              <button type="submit" className="kalenda-btn kalenda-btn-primary" disabled={submitting}>
+                {submitting ? "Wird gebucht …" : "Termin fixieren"}
+              </button>
+            </form>
+          ) : null}
+        </section>
+      </div>
     </main>
   );
+}
+
+function formatTimezoneLabelShort(tz: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat("de-AT", {
+      timeZone: tz,
+      timeZoneName: "shortOffset",
+    }).formatToParts(new Date());
+    const offset = parts.find((p) => p.type === "timeZoneName")?.value ?? "";
+    return offset ? `${tz} · ${offset}` : tz;
+  } catch {
+    return tz;
+  }
 }
 
 function Confirmation({
@@ -344,46 +429,81 @@ function Confirmation({
   paid,
   source,
   tz,
+  eventTitle,
+  hostName,
+  durationMinutes,
+  location,
 }: {
   booking: Booking | null;
   paid: boolean;
   source: BookingSource | null;
   tz: string;
+  eventTitle?: string;
+  hostName: string;
+  durationMinutes?: number;
+  location?: string | null;
 }) {
   if (!booking) {
     return (
-      <main className="kalenda kalenda-page">
+      <main className="kalenda kalenda-page kalenda-page-booking">
         <p className="kalenda-body">Keine Buchung gefunden.</p>
       </main>
     );
   }
 
   return (
-    <main className="kalenda kalenda-page">
-      <div className="kalenda-panel kalenda-success kalenda-stack">
-        <h1 className="kalenda-title">
-          {paid ? "Zahlung erfolgreich — Termin bestätigt" : "Termin bestätigt"}
-        </h1>
-        {booking.payment_status === "pending" ? (
-          <p className="kalenda-body">Zahlung ausstehend — du wirst zur Kasse weitergeleitet …</p>
-        ) : null}
-        <p className="kalenda-body">{formatDateTime(booking.start, tz)} Uhr</p>
-        <p className="kalenda-muted">Hallo {booking.guest_name} — Bestätigung geht an {booking.guest_email}.</p>
-        {booking.video_url ? (
-          <p className="kalenda-body">
-            Video-Call:{" "}
-            <a href={booking.video_url}>{booking.video_url}</a>
+    <main className="kalenda kalenda-page kalenda-page-booking">
+      <div className="kalenda-confirm">
+        <div className="kalenda-panel kalenda-success kalenda-stack">
+          <p className="kalenda-muted">{hostName}</p>
+          <h1 className="kalenda-title">
+            {paid ? "Zahlung erfolgreich — Termin bestätigt" : "Termin bestätigt"}
+          </h1>
+          {eventTitle ? <p className="kalenda-headline">{eventTitle}</p> : null}
+          {booking.payment_status === "pending" ? (
+            <p className="kalenda-body">Zahlung ausstehend — du wirst zur Kasse weitergeleitet …</p>
+          ) : null}
+          <dl className="kalenda-confirm-facts">
+            <div>
+              <dt className="kalenda-muted">Wann</dt>
+              <dd className="kalenda-body">{formatDateTime(booking.start, tz)} Uhr</dd>
+            </div>
+            <div>
+              <dt className="kalenda-muted">Zeitzone</dt>
+              <dd className="kalenda-body">{formatTimezoneLabelShort(tz)}</dd>
+            </div>
+            {durationMinutes != null ? (
+              <div>
+                <dt className="kalenda-muted">Dauer</dt>
+                <dd className="kalenda-body">{formatDuration(durationMinutes)}</dd>
+              </div>
+            ) : null}
+            {location ? (
+              <div>
+                <dt className="kalenda-muted">Ort</dt>
+                <dd className="kalenda-body">{location}</dd>
+              </div>
+            ) : null}
+          </dl>
+          <p className="kalenda-muted">
+            Hallo {booking.guest_name} — Bestätigung geht an {booking.guest_email}.
           </p>
-        ) : null}
-        <p className="kalenda-muted">
-          Link zum Ändern oder Stornieren:{" "}
-          <Link to="/t/$token" params={{ token: booking.cancel_token }}>
-            Termin verwalten
-          </Link>
-        </p>
-        {source === "fixture" ? (
-          <p className="kalenda-muted">Demo-Buchung — nicht im echten Kalender gespeichert.</p>
-        ) : null}
+          {booking.video_url ? (
+            <p className="kalenda-body">
+              Video-Call:{" "}
+              <a href={booking.video_url}>{booking.video_url}</a>
+            </p>
+          ) : null}
+          <p className="kalenda-muted">
+            Link zum Ändern oder Stornieren:{" "}
+            <Link to="/t/$token" params={{ token: booking.cancel_token }}>
+              Termin verwalten
+            </Link>
+          </p>
+          {source === "fixture" ? (
+            <p className="kalenda-muted">Demo-Buchung — nicht im echten Kalender gespeichert.</p>
+          ) : null}
+        </div>
       </div>
     </main>
   );

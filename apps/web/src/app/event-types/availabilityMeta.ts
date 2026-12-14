@@ -77,16 +77,4 @@ export function validateOverrides(overrides: DateOverride[]): string | null {
   return null;
 }
 
-/** Common IANA zones for AT/DE/CH demos + guest browser zone. */
-export function timezoneChoices(browserTz: string): string[] {
-  const base = [
-    "Europe/Vienna",
-    "Europe/Berlin",
-    "Europe/Zurich",
-    "UTC",
-    "Europe/London",
-    "America/New_York",
-  ];
-  if (browserTz && !base.includes(browserTz)) base.unshift(browserTz);
-  return [...new Set(base)];
-}
+export { timezoneChoices } from "../../booking/timezones";

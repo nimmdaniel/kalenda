@@ -513,6 +513,7 @@ export function EventTypesPage() {
         <div className="kalenda-stack">
           {filtered.map((et) => {
             const meta = getEventTypeMeta(et.slug);
+            const avail = getAvailabilityExtras(et.slug);
             return (
               <article key={et.id} className="kalenda-panel kalenda-stack-sm">
                 <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
@@ -542,10 +543,8 @@ export function EventTypesPage() {
                   {" · "}
                   {et.weekly_windows.length} Fenster
                   {" · "}
-                  {getAvailabilityExtras(et.slug).timezone}
-                  {getAvailabilityExtras(et.slug).overrides.length
-                    ? ` · ${getAvailabilityExtras(et.slug).overrides.length} Overrides`
-                    : ""}
+                  {avail.timezone}
+                  {avail.overrides.length ? ` · ${avail.overrides.length} Overrides` : ""}
                 </p>
                 {et.description ? <p className="kalenda-body">{et.description}</p> : null}
                 <div className="kalenda-row">
