@@ -1108,6 +1108,43 @@
   }
 }
 
+/* Host booking detail sheet (Epic 14.5) */
+.kalenda-host-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.kalenda-host-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(15 23 42 / 0.45);
+}
+
+.kalenda-host-sheet-panel {
+  position: relative;
+  width: min(28rem, 100vw);
+  max-height: 100dvh;
+  overflow: auto;
+  background: var(--color-surface);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-lg);
+}
+
+@media (max-width: 40rem) {
+  .kalenda-host-sheet {
+    justify-content: stretch;
+  }
+
+  .kalenda-host-sheet-panel {
+    width: 100%;
+    max-height: none;
+    min-height: 100dvh;
+  }
+}
+
 /* ——— Embed generator & demo ——— */
 
 .kalenda-page-embed {

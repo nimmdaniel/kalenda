@@ -1,11 +1,14 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   adminFetch,
   getStoredToken,
+  listAdminEventTypes,
   storeToken,
   verifyAdminToken,
 } from "../../admin/api";
+import type { AdminEventType } from "../../admin/types";
 import { AdminApiError } from "../../admin/types";
 import { useAuth } from "../../auth/AuthProvider";
 import { createBooking, getAvailability, getEventType } from "../../booking/data";
@@ -16,7 +19,6 @@ import {
   guestTimeZone,
 } from "../../booking/format";
 import type { Slot } from "../../booking/types";
-import { notificationStatusesForBooking } from "../notifications/bookingNotifications";
 import { ScopeFilter } from "../team/ScopeFilter";
 import {
   claimUnownedBookingIds,
@@ -28,20 +30,10 @@ import {
 import { loadFixtureHostBookings, patchFixtureHostBooking } from "./fixtures";
 import { groupBookingsByDay } from "./groupDays";
 import { filterByBucket, formatBookingStart, statusClass, statusLabel } from "./status";
+import type { BookingsSearch } from "../../routes/app/bookings";
+
+import { BookingHostDetail } from "./BookingHostDetail";
 import type { BookingBucket, BookingSource, HostBooking, HostBookingList } from "./types";
-
-
-function notifStatusClass(state: "sent" | "scheduled" | "skipped"): string {
-  if (state === "sent") return "kalenda-status kalenda-status-ok";
-  if (state === "scheduled") return "kalenda-status kalenda-status-warn";
-  return "kalenda-status";
-}
-
-function notifStateLabel(state: "sent" | "scheduled" | "skipped"): string {
-  if (state === "sent") return "Gesendet";
-  if (state === "scheduled") return "Geplant";
-  return "Übersprungen";
-}
 
 
 type ConfirmKind = "cancel" | "no-show";
@@ -54,7 +46,12 @@ const BUCKETS: { id: BookingBucket; label: string }[] = [
   { id: "cancelled", label: "Storniert" },
 ];
 
-export function BookingsPage() {
+type Props = {
+  urlSearch?: BookingsSearch;
+};
+
+export function BookingsPage({ urlSearch = {} }: Props) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const tz = useMemo(() => guestTimeZone(), []);
   const [apiToken, setApiToken] = useState<string | null>(() => getStoredToken());
@@ -69,10 +66,15 @@ export function BookingsPage() {
   );
   const [source, setSource] = useState<BookingSource>("api");
   const [error, setError] = useState<string | null>(null);
-  const [bucket, setBucket] = useState<BookingBucket>("upcoming");
+  const [bucket, setBucket] = useState<BookingBucket>(urlSearch.bucket ?? "upcoming");
   const [scope, setScope] = useState<ScopeMode>("mine");
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [query, setQuery] = useState(urlSearch.q ?? "");
+  const [debouncedQuery, setDebouncedQuery] = useState(urlSearch.q ?? "");
+  const [eventTypeFilter, setEventTypeFilter] = useState(urlSearch.eventType ?? "");
+  const [dateFrom, setDateFrom] = useState(urlSearch.from ?? "");
+  const [dateTo, setDateTo] = useState(urlSearch.to ?? "");
+  const [eventTypes, setEventTypes] = useState<AdminEventType[]>([]);
+  const [detailBooking, setDetailBooking] = useState<HostBooking | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [cancelReason, setCancelReason] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -102,6 +104,48 @@ export function BookingsPage() {
     return () => window.clearTimeout(t);
   }, [query]);
 
+  const pushUrlFilters = useCallback(
+    (patch: Partial<BookingsSearch>) => {
+      const next: BookingsSearch = {
+        bucket,
+        q: query.trim() || undefined,
+        eventType: eventTypeFilter || undefined,
+        from: dateFrom || undefined,
+        to: dateTo || undefined,
+        ...patch,
+      };
+      void navigate({
+        to: "/app/bookings",
+        search: {
+          bucket: next.bucket,
+          q: next.q,
+          eventType: next.eventType,
+          from: next.from,
+          to: next.to,
+        },
+        replace: true,
+      });
+    },
+    [navigate, bucket, query, eventTypeFilter, dateFrom, dateTo],
+  );
+
+  useEffect(() => {
+    if (!apiToken || apiToken === "fixture-demo") return;
+    void listAdminEventTypes(apiToken)
+      .then(setEventTypes)
+      .catch(() => setEventTypes([]));
+  }, [apiToken]);
+
+  useEffect(() => {
+    if (!detailId || !apiToken || source !== "api") {
+      setDetailBooking(null);
+      return;
+    }
+    void adminFetch<HostBooking>(`/admin/bookings/${detailId}`, apiToken)
+      .then(setDetailBooking)
+      .catch(() => setDetailBooking(items?.find((b) => b.id === detailId) ?? null));
+  }, [detailId, apiToken, source, items]);
+
   const load = useCallback(
     async (opts?: { append?: boolean; cursor?: string | null }) => {
     if (!apiToken) return;
@@ -110,6 +154,9 @@ export function BookingsPage() {
       params.set("status", bucket);
       const q = debouncedQuery.trim();
       if (q) params.set("q", q);
+      if (eventTypeFilter) params.set("eventType", eventTypeFilter);
+      if (dateFrom) params.set("from", dateFrom);
+      if (dateTo) params.set("to", dateTo);
       if (opts?.cursor) params.set("cursor", opts.cursor);
       const data = await adminFetch<HostBookingList>(
         `/admin/bookings?${params.toString()}`,
@@ -141,7 +188,7 @@ export function BookingsPage() {
       setNextCursor(null);
     }
   },
-    [apiToken, adoptOwners, bucket, debouncedQuery],
+    [apiToken, adoptOwners, bucket, debouncedQuery, eventTypeFilter, dateFrom, dateTo],
   );
 
   useEffect(() => {
@@ -424,6 +471,7 @@ export function BookingsPage() {
               setDetailId(null);
               setRescheduleId(null);
               setConfirm(null);
+              pushUrlFilters({ bucket: b.id });
             }}
           >
             {b.label}
@@ -432,22 +480,99 @@ export function BookingsPage() {
         ))}
       </div>
 
-      <div className="kalenda-field">
-        <label className="kalenda-label" htmlFor="bk-app-q">
-          Suche (Name / E-Mail / Typ)
-        </label>
-        <input
-          id="bk-app-q"
-          type="search"
-          className="kalenda-input"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setVisible(PAGE_SIZE);
-          }}
-          placeholder="Gast oder Event …"
-          autoComplete="off"
-        />
+      <div className="kalenda-panel kalenda-stack-sm">
+        <div className="kalenda-field">
+          <label className="kalenda-label" htmlFor="bk-app-q">
+            Suche (Name / E-Mail)
+          </label>
+          <input
+            id="bk-app-q"
+            type="search"
+            className="kalenda-input"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setVisible(PAGE_SIZE);
+            }}
+            onBlur={() => pushUrlFilters({ q: query.trim() || undefined })}
+            placeholder="Gast …"
+            autoComplete="off"
+          />
+        </div>
+        <div className="kalenda-row" style={{ flexWrap: "wrap", gap: "var(--space-2)" }}>
+          <div className="kalenda-field" style={{ flex: "1 1 12rem" }}>
+            <label className="kalenda-label" htmlFor="bk-event-type">
+              Event Type
+            </label>
+            <select
+              id="bk-event-type"
+              className="kalenda-input"
+              value={eventTypeFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setEventTypeFilter(v);
+                pushUrlFilters({ eventType: v || undefined });
+              }}
+            >
+              <option value="">Alle</option>
+              {eventTypes.map((et) => (
+                <option key={et.slug} value={et.slug}>
+                  {et.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="kalenda-field">
+            <label className="kalenda-label" htmlFor="bk-from">
+              Von
+            </label>
+            <input
+              id="bk-from"
+              type="date"
+              className="kalenda-input"
+              value={dateFrom}
+              onChange={(e) => {
+                setDateFrom(e.target.value);
+                pushUrlFilters({ from: e.target.value || undefined });
+              }}
+            />
+          </div>
+          <div className="kalenda-field">
+            <label className="kalenda-label" htmlFor="bk-to">
+              Bis
+            </label>
+            <input
+              id="bk-to"
+              type="date"
+              className="kalenda-input"
+              value={dateTo}
+              onChange={(e) => {
+                setDateTo(e.target.value);
+                pushUrlFilters({ to: e.target.value || undefined });
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            className="kalenda-btn kalenda-btn-secondary"
+            style={{ alignSelf: "flex-end", minHeight: "var(--hit-min)" }}
+            onClick={() => {
+              setQuery("");
+              setDebouncedQuery("");
+              setEventTypeFilter("");
+              setDateFrom("");
+              setDateTo("");
+              pushUrlFilters({
+                q: undefined,
+                eventType: undefined,
+                from: undefined,
+                to: undefined,
+              });
+            }}
+          >
+            Filter zurücksetzen
+          </button>
+        </div>
       </div>
 
       {page === null ? (
@@ -468,10 +593,6 @@ export function BookingsPage() {
             <section key={group.dayKey} className="kalenda-stack-sm">
               <h2 className="kalenda-title">{group.label}</h2>
               {group.items.map((b) => {
-            const open = detailId === b.id;
-            const answerEntries = Object.entries(b.answers ?? {}).filter(
-              ([, v]) => String(v).trim() !== "",
-            );
             const rescheduling = rescheduleId === b.id;
             const canAct = b.status === "confirmed" || b.status === "pending_payment";
 
@@ -491,12 +612,9 @@ export function BookingsPage() {
                   <button
                     type="button"
                     className="kalenda-btn kalenda-btn-secondary"
-                    aria-expanded={open}
-                    onClick={() =>
-                      setDetailId((cur) => (cur === b.id ? null : b.id))
-                    }
+                    onClick={() => setDetailId(b.id)}
                   >
-                    {open ? "Detail schließen" : "Detail"}
+                    Detail
                   </button>
                   {canAct && bucket !== "cancelled" ? (
                     <>
@@ -571,70 +689,6 @@ export function BookingsPage() {
                       >
                         Abbrechen
                       </button>
-                    </div>
-                  </div>
-                ) : null}
-
-                {open ? (
-                  <div className="kalenda-booking-detail kalenda-stack-sm">
-                    <dl className="kalenda-confirm-facts">
-                      <div>
-                        <dt className="kalenda-muted">Ende</dt>
-                        <dd className="kalenda-body">{formatBookingStart(b.end, tz)}</dd>
-                      </div>
-                      <div>
-                        <dt className="kalenda-muted">Event-Slug</dt>
-                        <dd className="kalenda-body kalenda-token">{b.event_type_slug}</dd>
-                      </div>
-                      <div>
-                        <dt className="kalenda-muted">Buchungs-ID</dt>
-                        <dd className="kalenda-body kalenda-token">{b.id}</dd>
-                      </div>
-                      <div>
-                        <dt className="kalenda-muted">Erstellt</dt>
-                        <dd className="kalenda-body">{formatBookingStart(b.created_at, tz)}</dd>
-                      </div>
-                    </dl>
-                    {b.notes.trim() ? (
-                      <p className="kalenda-body">
-                        <span className="kalenda-label">Notizen: </span>
-                        {b.notes}
-                      </p>
-                    ) : (
-                      <p className="kalenda-muted">Keine Notizen.</p>
-                    )}
-                    {answerEntries.length === 0 ? (
-                      <p className="kalenda-muted">Keine Intake-Antworten.</p>
-                    ) : (
-                      <dl className="kalenda-stack-sm">
-                        {answerEntries.map(([key, value]) => (
-                          <div key={key}>
-                            <dt className="kalenda-label">{key}</dt>
-                            <dd className="kalenda-body" style={{ margin: 0 }}>
-                              {value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
-                    <div className="kalenda-stack-sm">
-                      <h3 className="kalenda-label">Notifications (Stub)</h3>
-                      <ul className="kalenda-notif-status-list">
-                        {notificationStatusesForBooking(b.event_type_slug, {
-                          bookingStartIso: b.start,
-                          status: b.status,
-                        }).map((n, i) => (
-                          <li key={`${n.kind}-${i}`} className="kalenda-notif-status-row">
-                            <span className={notifStatusClass(n.state)}>
-                              {notifStateLabel(n.state)}
-                            </span>
-                            <span className="kalenda-body">{n.label}</span>
-                            {n.detail ? (
-                              <span className="kalenda-muted">{n.detail}</span>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ul>
                     </div>
                   </div>
                 ) : null}
@@ -745,6 +799,21 @@ export function BookingsPage() {
         >
           Demo zurücksetzen
         </button>
+      ) : null}
+
+      {detailBooking && detailId === detailBooking.id ? (
+        <BookingHostDetail
+          booking={detailBooking}
+          timeZone={tz}
+          onClose={() => {
+            setDetailId(null);
+            setDetailBooking(null);
+          }}
+          onCancel={() => setConfirm({ id: detailBooking.id, kind: "cancel" })}
+          canCancel={
+            detailBooking.status === "confirmed" || detailBooking.status === "pending_payment"
+          }
+        />
       ) : null}
     </section>
   );
