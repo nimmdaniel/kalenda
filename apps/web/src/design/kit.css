@@ -1295,7 +1295,9 @@
 .kalenda-nav-link {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 0.125rem;
+  min-height: var(--hit-min);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
   border: 1px solid transparent;
@@ -1309,8 +1311,19 @@
 }
 
 .kalenda-nav-link-active {
-  border-color: var(--color-accent);
-  background: var(--color-selection-wash);
+  border-color: transparent;
+  background: var(--color-nav-active-bg);
+  color: var(--color-foreground);
+}
+
+.kalenda-filter-on {
+  background: var(--color-nav-active-bg);
+  color: var(--color-foreground);
+  border-color: var(--color-border);
+}
+
+.kalenda-filter-on:hover:not(:disabled) {
+  background: var(--color-nav-active-bg);
 }
 
 .kalenda-nav-label {

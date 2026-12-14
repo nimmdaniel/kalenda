@@ -381,7 +381,7 @@ export function EventTypesPage() {
                 type="button"
                 className={
                   statusFilter === key
-                    ? "kalenda-btn kalenda-btn-primary"
+                    ? "kalenda-btn kalenda-filter-on"
                     : "kalenda-btn kalenda-btn-secondary"
                 }
                 aria-pressed={statusFilter === key}
@@ -537,7 +537,19 @@ export function EventTypesPage() {
       ) : null}
 
       {!showForm && filtered && items && items.length > 0 && filtered.length === 0 ? (
-        <p className="kalenda-body">Keine Treffer für diesen Filter.</p>
+        <div className="kalenda-stack-sm">
+          <p className="kalenda-body">Keine Treffer für diesen Filter.</p>
+          <button
+            type="button"
+            className="kalenda-btn kalenda-btn-secondary"
+            onClick={() => {
+              setQuery("");
+              setStatusFilter("all");
+            }}
+          >
+            Filter zurücksetzen
+          </button>
+        </div>
       ) : null}
 
       {!showForm && filtered && filtered.length > 0 ? (
