@@ -5,10 +5,14 @@
  * Später durch JWT/Cookie + /api/auth ersetzen — gleiche Session-Shape behalten.
  */
 
+import type { UserRole } from "../app/team/types";
+
 export type AuthUser = {
   id: string;
   email: string;
   name: string;
+  /** Epic 10 — Admin vs Host. Defaults to admin for legacy sessions. */
+  role: UserRole;
 };
 
 export type AuthSession = {
@@ -20,6 +24,20 @@ const STORAGE_KEY = "kalenda_auth_session";
 const USERS_KEY = "kalenda_auth_users";
 
 type StoredUser = AuthUser & { password: string };
+
+function normalizeRole(v: unknown): UserRole {
+  return v === "host" ? "host" : "admin";
+}
+
+function toAuthUser(u: { id: string; email: string; name: string; role?: UserRole }): AuthUser {
+  return {
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    role: normalizeRole(u.role),
+  };
+}
+
 
 function readUsers(): StoredUser[] {
   try {
@@ -43,11 +61,15 @@ export function getSession(): AuthSession | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AuthSession;
     if (!parsed?.user?.email) return null;
-    return parsed;
+    return {
+      ...parsed,
+      user: toAuthUser(parsed.user),
+    };
   } catch {
     return null;
   }
 }
+
 
 export function setSession(session: AuthSession | null): void {
   if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
@@ -79,7 +101,7 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
     // Prefer signup for a stored account; still allow demo@kalenda.local / demodem
     if (e === "demo@kalenda.local" && password === "demodem") {
       const session: AuthSession = {
-        user: { id: "demo", email: e, name: "Demo User" },
+        user: { id: "demo", email: e, name: "Demo User", role: "admin" },
         createdAt: new Date().toISOString(),
       };
       setSession(session);
@@ -91,12 +113,13 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
     throw new AuthError("Unbekannte E-Mail oder falsches Passwort.");
   }
   const session: AuthSession = {
-    user: { id: found.id, email: found.email, name: found.name },
+    user: toAuthUser(found),
     createdAt: new Date().toISOString(),
   };
   setSession(session);
   return session;
 }
+
 
 export async function signUp(
   name: string,
@@ -114,20 +137,65 @@ export async function signUp(
   if (users.some((u) => u.email === e)) {
     throw new AuthError("Für diese E-Mail gibt es schon ein Konto. Bitte einloggen.");
   }
+  // First account on this install is Admin; further self-signups are Host.
+  const role: UserRole = users.length === 0 ? "admin" : "host";
   const user: StoredUser = {
     id: crypto.randomUUID(),
     email: e,
     name: n,
+    role,
     password,
   };
   writeUsers([...users, user]);
   const session: AuthSession = {
-    user: { id: user.id, email: user.email, name: user.name },
+    user: toAuthUser(user),
     createdAt: new Date().toISOString(),
   };
   setSession(session);
   return session;
 }
+
+/** Create auth user without signing in (team invite mock). */
+export function createAuthUserRecord(input: {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  password: string;
+}): void {
+  const users = readUsers();
+  const email = input.email.trim().toLowerCase();
+  if (users.some((u) => u.email === email)) {
+    throw new AuthError("Für diese E-Mail gibt es schon ein Konto.");
+  }
+  writeUsers([
+    ...users,
+    {
+      id: input.id,
+      name: input.name.trim(),
+      email,
+      role: input.role,
+      password: input.password,
+    },
+  ]);
+}
+
+export function updateAuthUserRole(userId: string, role: UserRole): void {
+  const users = readUsers();
+  const idx = users.findIndex((u) => u.id === userId);
+  if (idx < 0) return;
+  users[idx] = { ...users[idx]!, role };
+  writeUsers(users);
+  const session = getSession();
+  if (session?.user.id === userId) {
+    setSession({ ...session, user: { ...session.user, role } });
+  }
+}
+
+export function deleteAuthUserRecord(userId: string): void {
+  writeUsers(readUsers().filter((u) => u.id !== userId));
+}
+
 
 export function signOut(): void {
   setSession(null);
@@ -137,14 +205,14 @@ export function updateProfile(patch: { name?: string; email?: string }): AuthSes
   const session = getSession();
   if (!session) throw new AuthError("Nicht angemeldet.");
   const nextUser: AuthUser = {
-    ...session.user,
+    ...toAuthUser(session.user),
     name: patch.name?.trim() || session.user.name,
     email: patch.email?.trim().toLowerCase() || session.user.email,
   };
   const users = readUsers();
   const idx = users.findIndex((u) => u.id === session.user.id);
   if (idx >= 0) {
-    users[idx] = { ...users[idx]!, ...nextUser };
+    users[idx] = { ...users[idx]!, ...nextUser, password: users[idx]!.password };
     writeUsers(users);
   }
   const next: AuthSession = { ...session, user: nextUser };

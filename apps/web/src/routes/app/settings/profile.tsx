@@ -3,6 +3,8 @@ import { useState } from "react";
 
 import { useAuth } from "../../../auth/AuthProvider";
 import { AuthError } from "../../../auth/session";
+import { ROLE_LABELS } from "../../../app/team/types";
+
 
 export const Route = createFileRoute("/app/settings/profile")({
   component: ProfilePage,
@@ -34,6 +36,12 @@ function ProfilePage() {
   return (
     <form className="kalenda-panel kalenda-stack" onSubmit={onSubmit}>
       <h2 className="kalenda-title">Profil</h2>
+      {user.role ? (
+        <p className="kalenda-muted">
+          Rolle: <span className="kalenda-status">{ROLE_LABELS[user.role]}</span> — Multi-User Light
+          aktiv. Team unter Navigation.
+        </p>
+      ) : null}
       {error ? (
         <p className="kalenda-error" role="alert">
           {error}

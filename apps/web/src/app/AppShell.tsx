@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 
 import { applyBranding, loadBranding } from "../admin/branding";
 import { useAuth } from "../auth/AuthProvider";
+import { ensureMemberFromSession } from "./team/store";
+import { ROLE_LABELS } from "./team/types";
 import { APP_NAV } from "./nav";
+
 
 function pathActive(current: string, to: string): boolean {
   if (to === "/app") return current === "/app" || current === "/app/";
@@ -23,6 +26,11 @@ export function AppShell() {
     applyBranding(b);
     setBrandName(b.name);
   }, []);
+
+  useEffect(() => {
+    if (user) ensureMemberFromSession(user);
+  }, [user]);
+
 
   useEffect(() => {
     setMenuOpen(false);
@@ -58,9 +66,20 @@ export function AppShell() {
               onClick={() => setUserMenuOpen((o) => !o)}
             >
               {user?.name ?? "Konto"}
+              {user?.role ? (
+                <span className="kalenda-status" style={{ marginLeft: "0.35rem" }}>
+                  {ROLE_LABELS[user.role]}
+                </span>
+              ) : null}
             </button>
             {userMenuOpen ? (
               <div className="kalenda-shell-user-menu" role="menu">
+                <div className="kalenda-shell-user-item" style={{ cursor: "default" }}>
+                  <span className="kalenda-muted">
+                    {user?.email}
+                    {user?.role ? ` · ${ROLE_LABELS[user.role]}` : ""}
+                  </span>
+                </div>
                 <Link
                   to="/app/settings/profile"
                   className="kalenda-shell-user-item"
@@ -68,9 +87,21 @@ export function AppShell() {
                 >
                   Profil
                 </Link>
+                <Link to="/app/team" className="kalenda-shell-user-item" role="menuitem">
+                  Team
+                </Link>
                 <Link to="/app/settings" className="kalenda-shell-user-item" role="menuitem">
                   Einstellungen
                 </Link>
+                <button
+                  type="button"
+                  className="kalenda-shell-user-item"
+                  role="menuitem"
+                  disabled
+                  title="Mehrere Sessions später"
+                >
+                  Account wechseln (bald)
+                </button>
                 <button
                   type="button"
                   className="kalenda-shell-user-item"

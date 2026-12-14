@@ -19,8 +19,10 @@ function SettingsLayout() {
       <header className="kalenda-stack-sm">
         <h1 className="kalenda-headline">Einstellungen</h1>
         <p className="kalenda-muted">
-          Konto, Whitelabel, Kalender und Notifications — Persistenz Mock/localStorage.
+          Konto, Whitelabel, Kalender und Notifications — Multi-User Light aktiv (Team unter
+          Navigation). Persistenz Mock/localStorage.
         </p>
+
 
 
       </header>

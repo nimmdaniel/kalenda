@@ -77,12 +77,26 @@ export function normalizeConnection(raw: unknown): CalendarConnection | null {
     lastError: typeof o.lastError === "string" ? o.lastError : null,
     useForConflictCheck:
       typeof o.useForConflictCheck === "boolean" ? o.useForConflictCheck : true,
+    ownerUserId: typeof o.ownerUserId === "string" ? o.ownerUserId : undefined,
     serverUrl: typeof o.serverUrl === "string" ? o.serverUrl : undefined,
     username: typeof o.username === "string" ? o.username : undefined,
     availableCalendars: available,
     selectedCalendars: selected,
   };
 }
+
+/** Connections visible to the current user (Hosts: own only; Admin can pass all). */
+export function connectionsForUser(
+  userId: string,
+  opts?: { role?: "admin" | "host"; mode?: "mine" | "all" },
+): CalendarConnection[] {
+  const all = loadConnections();
+  const role = opts?.role ?? "host";
+  const mode = opts?.mode ?? "mine";
+  if (role === "admin" && mode === "all") return all;
+  return all.filter((c) => !c.ownerUserId || c.ownerUserId === userId);
+}
+
 
 export function disconnectConnection(id: string): CalendarConnection[] {
   const next = loadConnections().filter((c) => c.id !== id);
@@ -195,11 +209,13 @@ export async function connectCalendarMock(input: AddCalendarInput): Promise<Conn
     lastSyncAt: new Date().toISOString(),
     lastError: null,
     useForConflictCheck: true,
+    ownerUserId: input.ownerUserId,
     serverUrl,
     username: input.username?.trim() || undefined,
     availableCalendars: available,
     selectedCalendars: selected,
   };
+
 
   const list = [...loadConnections(), connection];
   saveConnections(list);

@@ -7,7 +7,7 @@ import {
   verifyAdminToken,
 } from "../../admin/api";
 import { AdminApiError } from "../../admin/types";
-import { notificationStatusesForBooking } from "../notifications/bookingNotifications";
+import { useAuth } from "../../auth/AuthProvider";
 import { createBooking, getAvailability, getEventType } from "../../booking/data";
 import {
   formatDayChip,
@@ -16,9 +16,19 @@ import {
   guestTimeZone,
 } from "../../booking/format";
 import type { Slot } from "../../booking/types";
+import { notificationStatusesForBooking } from "../notifications/bookingNotifications";
+import { ScopeFilter } from "../team/ScopeFilter";
+import {
+  claimUnownedBookingIds,
+  filterByOwner,
+  getBookingOwnerId,
+  type ScopeMode,
+} from "../team/ownership";
+
 import { loadFixtureHostBookings, patchFixtureHostBooking } from "./fixtures";
 import { filterByBucket, formatBookingStart, statusClass, statusLabel } from "./status";
 import type { BookingBucket, BookingSource, HostBooking } from "./types";
+
 
 function notifStatusClass(state: "sent" | "scheduled" | "skipped"): string {
   if (state === "sent") return "kalenda-status kalenda-status-ok";
@@ -44,6 +54,7 @@ const BUCKETS: { id: BookingBucket; label: string }[] = [
 ];
 
 export function BookingsPage() {
+  const { user } = useAuth();
   const tz = useMemo(() => guestTimeZone(), []);
   const [apiToken, setApiToken] = useState<string | null>(() => getStoredToken());
   const [tokenDraft, setTokenDraft] = useState("");
@@ -54,6 +65,7 @@ export function BookingsPage() {
   const [source, setSource] = useState<BookingSource>("api");
   const [error, setError] = useState<string | null>(null);
   const [bucket, setBucket] = useState<BookingBucket>("upcoming");
+  const [scope, setScope] = useState<ScopeMode>("mine");
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -65,11 +77,24 @@ export function BookingsPage() {
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [durationMinutes, setDurationMinutes] = useState(30);
 
+  const adoptOwners = useCallback(
+    (list: HostBooking[]) => {
+      if (user?.id) {
+        claimUnownedBookingIds(
+          list.map((b) => b.id),
+          user.id,
+        );
+      }
+      return list;
+    },
+    [user?.id],
+  );
+
   const load = useCallback(async () => {
     if (!apiToken) return;
     try {
       const data = await adminFetch<HostBooking[]>("/admin/bookings", apiToken);
-      setItems(data);
+      setItems(adoptOwners(data));
       setSource("api");
       setError(null);
       setVisible(PAGE_SIZE);
@@ -80,7 +105,7 @@ export function BookingsPage() {
         return;
       }
       // Offline / empty API → fixture demo store
-      const demo = loadFixtureHostBookings();
+      const demo = adoptOwners(loadFixtureHostBookings());
       setItems(demo);
       setSource("fixture");
       setError(
@@ -90,17 +115,18 @@ export function BookingsPage() {
       );
       setVisible(PAGE_SIZE);
     }
-  }, [apiToken]);
+  }, [apiToken, adoptOwners]);
 
   useEffect(() => {
     if (apiToken === "fixture-demo") {
-      setItems(loadFixtureHostBookings());
+      setItems(adoptOwners(loadFixtureHostBookings()));
       setSource("fixture");
       setError(null);
       return;
     }
     void load();
-  }, [load, apiToken]);
+  }, [load, apiToken, adoptOwners]);
+
 
   async function connectToken(e: React.FormEvent) {
     e.preventDefault();
@@ -119,10 +145,20 @@ export function BookingsPage() {
     }
   }
 
-  const bucketed = useMemo(() => {
+  const scopedItems = useMemo(() => {
     if (!items) return null;
-    return filterByBucket(items, bucket);
-  }, [items, bucket]);
+    return filterByOwner(items, {
+      mode: scope,
+      role: user?.role ?? "host",
+      userId: user?.id ?? "",
+      ownerOf: (b) => getBookingOwnerId(b.id),
+    });
+  }, [items, scope, user?.id, user?.role]);
+
+  const bucketed = useMemo(() => {
+    if (!scopedItems) return null;
+    return filterByBucket(scopedItems, bucket);
+  }, [scopedItems, bucket]);
 
   const filtered = useMemo(() => {
     if (!bucketed) return null;
@@ -132,6 +168,7 @@ export function BookingsPage() {
       (b) =>
         b.guest_name.toLowerCase().includes(q) ||
         b.guest_email.toLowerCase().includes(q) ||
+
         b.event_type_title.toLowerCase().includes(q),
     );
   }, [bucketed, query]);
@@ -293,7 +330,7 @@ export function BookingsPage() {
           onClick={() => {
             storeToken("fixture-demo");
             setApiToken("fixture-demo");
-            const demo = loadFixtureHostBookings();
+            const demo = adoptOwners(loadFixtureHostBookings());
             setItems(demo);
             setSource("fixture");
             setError(null);
@@ -313,6 +350,8 @@ export function BookingsPage() {
           Kommende, vergangene und stornierte Termine — Detail, Umbuchen, Storno.
         </p>
       </header>
+
+      {user ? <ScopeFilter role={user.role} mode={scope} onChange={setScope} /> : null}
 
       {error ? (
         <p className="kalenda-error" role="alert">

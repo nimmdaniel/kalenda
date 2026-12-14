@@ -35,7 +35,18 @@ function SettingsIndex() {
         </Link>
       </div>
       <div className="kalenda-panel kalenda-stack-sm">
+        <h2 className="kalenda-title">Team / Nutzer</h2>
+        <p className="kalenda-body">
+          Multi-User Light: Admins laden Hosts ein — getrennte Event Types und Buchungen, ohne
+          Seat-Preise.
+        </p>
+        <Link to="/app/team" className="kalenda-btn kalenda-btn-primary">
+          Team öffnen
+        </Link>
+      </div>
+      <div className="kalenda-panel kalenda-stack-sm">
         <h2 className="kalenda-title">Notifications</h2>
+
         <p className="kalenda-body">
           Confirmation, Reminder (24h/1h), Cancellation — Templates mit Variablen und Preview
           (Mock-Versand).

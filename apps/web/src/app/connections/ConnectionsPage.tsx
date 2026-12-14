@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { useAuth } from "../../auth/AuthProvider";
+import { ScopeFilter } from "../team/ScopeFilter";
+import type { ScopeMode } from "../team/ownership";
 import { AddCalendarModal } from "./AddCalendarModal";
 import {
+  connectionsForUser,
   disconnectConnection,
-  loadConnections,
   updateConnection,
 } from "./store";
 import {
@@ -11,6 +14,7 @@ import {
   type CalendarConnection,
   type ConnectionStatus,
 } from "./types";
+
 
 function statusClass(status: ConnectionStatus): string {
   if (status === "connected") return "kalenda-status kalenda-status-ok";
@@ -37,21 +41,33 @@ function formatSync(iso: string | null): string {
 }
 
 export function ConnectionsPage() {
+  const { user } = useAuth();
   const [list, setList] = useState<CalendarConnection[]>([]);
+  const [scope, setScope] = useState<ScopeMode>("mine");
   const [modalOpen, setModalOpen] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
-    setList(loadConnections());
-  }, []);
+    if (!user) {
+      setList([]);
+      return;
+    }
+    setList(
+      connectionsForUser(user.id, {
+        role: user.role,
+        mode: scope,
+      }),
+    );
+  }, [user, scope]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
   function onDisconnect(id: string) {
-    setList(disconnectConnection(id));
+    disconnectConnection(id);
     setConfirmId(null);
+    refresh();
   }
 
   return (
@@ -61,7 +77,7 @@ export function ConnectionsPage() {
           <h2 className="kalenda-title">Calendar Connections</h2>
           <p className="kalenda-muted">
             Bestehende Kalender verbinden — Belegung blockiert Doppelbuchungen. Sync ist Mock;
-            Passwörter werden nicht gespeichert.
+            Passwörter werden nicht gespeichert. Pro Host getrennt (Multi-User Light).
           </p>
         </div>
         <button
@@ -73,10 +89,13 @@ export function ConnectionsPage() {
         </button>
       </header>
 
+      {user ? <ScopeFilter role={user.role} mode={scope} onChange={setScope} /> : null}
+
       <p className="kalenda-body">
         Events in Kalendern mit aktivem Konflikt-Check blockieren freie Slots auf der öffentlichen
         Buchungsseite.
       </p>
+
 
       {list.length === 0 ? (
         <div className="kalenda-panel-muted kalenda-stack" role="status">
@@ -146,9 +165,9 @@ export function ConnectionsPage() {
                   type="checkbox"
                   checked={c.useForConflictCheck}
                   onChange={(e) => {
-                    setList(
-                      updateConnection(c.id, { useForConflictCheck: e.target.checked }),
-                    );
+                    updateConnection(c.id, { useForConflictCheck: e.target.checked });
+                    refresh();
+
                   }}
                 />
                 <span className="kalenda-stack-sm">
@@ -173,7 +192,9 @@ export function ConnectionsPage() {
                             const next = checked
                               ? c.selectedCalendars.filter((id) => id !== cal.id)
                               : [...c.selectedCalendars, cal.id];
-                            setList(updateConnection(c.id, { selectedCalendars: next }));
+                            updateConnection(c.id, { selectedCalendars: next });
+                            refresh();
+
                           }}
                         />
                         <span className="kalenda-body">{cal.name}</span>
@@ -219,6 +240,7 @@ export function ConnectionsPage() {
 
       <AddCalendarModal
         open={modalOpen}
+        ownerUserId={user?.id}
         onClose={() => setModalOpen(false)}
         onAdded={() => {
           refresh();
@@ -228,3 +250,4 @@ export function ConnectionsPage() {
     </div>
   );
 }
+

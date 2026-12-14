@@ -19,6 +19,8 @@ export type CalendarConnection = {
   lastError: string | null;
   /** When true, busy events from this calendar block public booking slots. */
   useForConflictCheck: boolean;
+  /** Epic 10 — owning host; connections are per-user. */
+  ownerUserId?: string;
   /** CalDAV / Nextcloud server base URL. */
   serverUrl?: string;
   username?: string;
@@ -36,7 +38,9 @@ export type AddCalendarInput = {
   /** App password — never persisted in mock store (only validated). */
   password?: string;
   selectedCalendars?: string[];
+  ownerUserId?: string;
 };
+
 
 export const PROVIDER_LABELS: Record<CalendarProvider, string> = {
   google: "Google",

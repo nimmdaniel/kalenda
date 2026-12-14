@@ -34,7 +34,7 @@ export const APP_NAV: AppNavItem[] = [
   {
     to: "/app/team",
     label: "Team",
-    description: "Trainer und Round-Robin",
+    description: "Nutzer, Rollen (Admin / Host)",
   },
   {
     to: "/app/settings",
@@ -42,3 +42,4 @@ export const APP_NAV: AppNavItem[] = [
     description: "Profil, Marke, Kalender, Notifications",
   },
 ];
+

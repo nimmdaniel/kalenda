@@ -13,7 +13,17 @@ import { bookingPath, bookingUrl, emptyEventTypeForm } from "../../admin/default
 import { slugify } from "../../admin/slug";
 import type { AdminEventType, AdminEventTypeInput } from "../../admin/types";
 import { AdminApiError } from "../../admin/types";
+import { useAuth } from "../../auth/AuthProvider";
 import { formatDuration } from "../../booking/format";
+import { ScopeFilter } from "../team/ScopeFilter";
+import {
+  claimUnownedEventSlugs,
+  filterByOwner,
+  getEventOwnerId,
+  renameEventOwner,
+  setEventOwnerId,
+  type ScopeMode,
+} from "../team/ownership";
 import { AvailabilityEditor } from "./AvailabilityEditor";
 import { getAvailabilityExtras } from "./availabilityMeta";
 import {
@@ -24,6 +34,7 @@ import {
   type EventTypeMeta,
   type LocationType,
 } from "./meta";
+
 
 type StatusFilter = "all" | "active" | "inactive";
 
@@ -63,6 +74,7 @@ function fromEvent(et: AdminEventType): FormState {
 }
 
 export function EventTypesPage() {
+  const { user } = useAuth();
   const [apiToken, setApiToken] = useState<string | null>(() => getStoredToken());
   const [tokenDraft, setTokenDraft] = useState("");
   const [tokenError, setTokenError] = useState<string | null>(null);
@@ -72,6 +84,7 @@ export function EventTypesPage() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [scope, setScope] = useState<ScopeMode>("mine");
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [editing, setEditing] = useState<AdminEventType | null>(null);
   const [creating, setCreating] = useState(false);
@@ -84,7 +97,12 @@ export function EventTypesPage() {
   const load = useCallback(async () => {
     if (!apiToken) return;
     try {
-      setItems(await listAdminEventTypes(apiToken));
+      const list = await listAdminEventTypes(apiToken);
+      if (user?.id) claimUnownedEventSlugs(
+        list.map((e) => e.slug),
+        user.id,
+      );
+      setItems(list);
       setError(null);
     } catch (err) {
       if (err instanceof AdminApiError && err.status === 401) {
@@ -95,7 +113,7 @@ export function EventTypesPage() {
       setError(err instanceof Error ? err.message : String(err));
       setItems([]);
     }
-  }, [apiToken]);
+  }, [apiToken, user?.id]);
 
   useEffect(() => {
     void load();
@@ -103,14 +121,23 @@ export function EventTypesPage() {
 
   const filtered = useMemo(() => {
     if (!items) return null;
+    const role = user?.role ?? "host";
+    const userId = user?.id ?? "";
+    const scoped = filterByOwner(items, {
+      mode: scope,
+      role,
+      userId,
+      ownerOf: (et) => getEventOwnerId(et.slug),
+    });
     const q = query.trim().toLowerCase();
-    return items.filter((et) => {
+    return scoped.filter((et) => {
       if (statusFilter === "active" && !et.active) return false;
       if (statusFilter === "inactive" && et.active) return false;
       if (!q) return true;
       return et.title.toLowerCase().includes(q) || et.slug.toLowerCase().includes(q);
     });
-  }, [items, query, statusFilter, metaTick]);
+  }, [items, query, statusFilter, metaTick, scope, user?.id, user?.role]);
+
 
   async function connectToken(e: React.FormEvent) {
     e.preventDefault();
@@ -220,6 +247,7 @@ export function EventTypesPage() {
         };
         await updateAdminEventType(apiToken, editing.slug, payload);
         setEventTypeMeta(editing.slug, meta);
+        if (editing.slug !== slug) renameEventOwner(editing.slug, slug);
       } else {
         const base = emptyEventTypeForm();
         const payload: AdminEventTypeInput = {
@@ -232,8 +260,10 @@ export function EventTypesPage() {
         };
         await createAdminEventType(apiToken, payload);
         setEventTypeMeta(slug, meta);
+        if (user?.id) setEventOwnerId(slug, user.id);
         await copyLink(slug);
       }
+
       setMetaTick((n) => n + 1);
       cancelForm();
       await load();
@@ -337,6 +367,9 @@ export function EventTypesPage() {
               autoComplete="off"
             />
           </div>
+          {user ? (
+            <ScopeFilter role={user.role} mode={scope} onChange={setScope} />
+          ) : null}
           <div className="kalenda-row" role="group" aria-label="Statusfilter">
             {(
               [

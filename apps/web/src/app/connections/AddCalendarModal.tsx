@@ -17,9 +17,11 @@ type Step = "type" | "auth" | "calendars";
 
 type Props = {
   open: boolean;
+  ownerUserId?: string;
   onClose: () => void;
   onAdded: (connection: CalendarConnection) => void;
 };
+
 
 const PROVIDERS: { id: CalendarProvider; blurb: string }[] = [
   { id: "google", blurb: "Google Calendar — OAuth (Platzhalter)." },
@@ -28,7 +30,8 @@ const PROVIDERS: { id: CalendarProvider; blurb: string }[] = [
   { id: "caldav", blurb: "Beliebiger CalDAV-Server." },
 ];
 
-export function AddCalendarModal({ open, onClose, onAdded }: Props) {
+export function AddCalendarModal({ open, ownerUserId, onClose, onAdded }: Props) {
+
   const [step, setStep] = useState<Step>("type");
   const [provider, setProvider] = useState<CalendarProvider | null>(null);
   const [serverUrl, setServerUrl] = useState("");
@@ -72,7 +75,7 @@ export function AddCalendarModal({ open, onClose, onAdded }: Props) {
     if (!provider) return;
     setBusy(true);
     setError(null);
-    const result = await connectCalendarMock({ provider });
+    const result = await connectCalendarMock({ provider, ownerUserId });
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
@@ -83,6 +86,7 @@ export function AddCalendarModal({ open, onClose, onAdded }: Props) {
   }
 
   function goCalendars() {
+
     if (!provider) return;
     const url =
       provider === "nextcloud" ? nextcloudDavUrl(serverUrl) : serverUrl.trim();
@@ -123,6 +127,7 @@ export function AddCalendarModal({ open, onClose, onAdded }: Props) {
       username,
       password,
       selectedCalendars: selected,
+      ownerUserId,
     });
     setBusy(false);
     if (!result.ok) {
