@@ -1,15 +1,21 @@
 import type { ButtonHTMLAttributes } from "react";
+import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement>;
+const buttonVariants = cva("kalenda-btn", {
+  variants: {
+    variant: {
+      default: "kalenda-btn-secondary",
+      primary: "kalenda-btn-primary",
+      danger: "kalenda-btn-danger",
+    },
+  },
+  defaultVariants: { variant: "default" },
+});
 
-export function Button({ className, type = "button", ...props }: Props) {
-  return (
-    <button
-      type={type}
-      className={cn("kalenda-btn kalenda-btn-secondary", className)}
-      {...props}
-    />
-  );
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants>;
+
+export function Button({ className, type = "button", variant, ...props }: Props) {
+  return <button type={type} className={cn(buttonVariants({ variant }), className)} {...props} />;
 }

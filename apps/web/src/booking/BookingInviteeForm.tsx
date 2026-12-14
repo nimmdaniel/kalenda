@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { attributionToAnswers, captureAttribution } from "./attribution";
+import { loadFormDraft, saveFormDraft } from "./formDraft";
 import { bookingGuestSchema, validateGuestForm } from "./bookingFormSchema";
 import { createBooking } from "./data";
 import { formatDateTime, formatDuration, formatPrice, formatTimezoneLabelShort } from "./format";
@@ -49,6 +50,28 @@ export function BookingInviteeForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const draft = loadFormDraft(slug);
+    if (!draft) return;
+    setGuestName(draft.guestName);
+    setGuestEmail(draft.guestEmail);
+    setGuestPhone(draft.guestPhone);
+    setGuestNote(draft.notes);
+    setPrivacyAccepted(draft.privacyAccepted);
+    setAnswers(draft.answers);
+  }, [slug]);
+
+  useEffect(() => {
+    saveFormDraft(slug, {
+      guestName,
+      guestEmail,
+      guestPhone,
+      notes: guestNote,
+      answers,
+      privacyAccepted,
+    });
+  }, [slug, guestName, guestEmail, guestPhone, guestNote, answers, privacyAccepted]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

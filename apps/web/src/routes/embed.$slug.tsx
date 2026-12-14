@@ -1,23 +1,27 @@
-import { createFileRoute, useSearch } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { BookingFlow } from "../booking/BookingFlow";
-
-type EmbedSearch = {
-  hideHeader?: string;
-  theme?: string;
-  primary?: string;
-  paid?: string;
-};
+import { mergeBookingSearch, type BookingFlowSearch, bookingFlowSearchSchema } from "../booking/bookingSearch";
 
 export const Route = createFileRoute("/embed/$slug")({
+  validateSearch: bookingFlowSearchSchema,
   component: EmbedBookingPage,
 });
 
 function EmbedBookingPage() {
   const { slug } = Route.useParams();
-  const search = useSearch({ strict: false }) as EmbedSearch;
+  const search = Route.useSearch();
+  const navigate = useNavigate();
   const theme =
     search.theme === "light" || search.theme === "dark" ? search.theme : "auto";
+
+  const setSearch = (patch: Partial<BookingFlowSearch>) => {
+    void navigate({
+      to: "/embed/$slug",
+      params: { slug },
+      search: (prev) => mergeBookingSearch(prev as BookingFlowSearch, patch),
+    });
+  };
 
   if (!slug?.trim()) {
     return (
@@ -37,6 +41,8 @@ function EmbedBookingPage() {
       hideHeader={search.hideHeader === "1" || search.hideHeader === "true"}
       theme={theme}
       primaryOverride={search.primary}
+      urlSearch={search}
+      onSearchChange={setSearch}
     />
   );
 }

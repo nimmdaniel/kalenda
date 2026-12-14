@@ -1,5 +1,5 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   applyBranding,
@@ -7,6 +7,9 @@ import {
   loadBranding,
   type Branding,
 } from "../admin/branding";
+import { Alert } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+
 import { BrandChrome } from "../app/branding/BrandChrome";
 import {
   annotateSlotsWithConflicts,
@@ -19,7 +22,9 @@ import { getEventTypeMeta, LOCATION_LABELS } from "../app/event-types/meta";
 import { captureAttribution } from "./attribution";
 import { BookingInviteeForm } from "./BookingInviteeForm";
 import { monthStart, parseIsoDay, todayIsoDay } from "./calendar";
-import { getAvailability, getEventType } from "./data";
+import type { BookingFlowSearch } from "./bookingSearch";
+import { clearFormDraft } from "./formDraft";
+import { getAvailability, getBookingByToken, getEventType } from "./data";
 import {
   formatDateTime,
   formatDayChip,
@@ -42,6 +47,8 @@ type Step = "pick" | "form" | "done";
 type Props = {
   slug: string;
   paidQuery?: string;
+  urlSearch?: BookingFlowSearch;
+  onSearchChange?: (patch: Partial<BookingFlowSearch>) => void;
   /** Iframe / widget surface — tighter chrome. */
   embed?: boolean;
   hideHeader?: boolean;
@@ -53,14 +60,16 @@ type Props = {
 export function BookingFlow({
   slug,
   paidQuery,
+  urlSearch = {},
+  onSearchChange,
   embed = false,
   hideHeader = false,
   theme = "auto",
   primaryOverride,
 }: Props) {
-  const navigate = useNavigate();
   const detectedTz = useMemo(() => guestTimeZone(), []);
   const [tz, setTz] = useState(detectedTz);
+  const prevTzRef = useRef(detectedTz);
   const [branding, setBranding] = useState<Branding>(() => loadBranding());
   const [eventType, setEventType] = useState<EventTypePublic | null>(null);
   const [slots, setSlots] = useState<SlotWithConflict[] | null>(null);
@@ -77,6 +86,7 @@ export function BookingFlow({
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selected, setSelected] = useState<Slot | null>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
+  const [slotStale, setSlotStale] = useState<string | null>(null);
 
   const meta = useMemo(() => getEventTypeMeta(slug), [slug]);
 
@@ -126,14 +136,34 @@ export function BookingFlow({
   }, [load]);
 
   useEffect(() => {
-    // Reset selection when timezone changes — slots regroup.
+    if (prevTzRef.current === tz) return;
+    prevTzRef.current = tz;
     setSelectedDay(null);
     setSelected(null);
     setStep("pick");
+    setSlotStale("Zeitzone geändert — bitte Tag und Uhrzeit erneut wählen.");
+    onSearchChange?.({ day: undefined, slot: undefined, step: undefined, token: undefined });
     const today = todayIsoDay(tz);
     const { year, monthIndex } = parseIsoDay(today);
     setViewDay(monthStart(year, monthIndex));
-  }, [tz]);
+  }, [tz, onSearchChange]);
+
+  useEffect(() => {
+    const token = urlSearch.token;
+    if (!token) return;
+    let cancelled = false;
+    void getBookingByToken(token).then((res) => {
+      if (cancelled) return;
+      setBooking(res.data);
+      setStep("done");
+    }).catch((e) => {
+      if (cancelled) return;
+      setError(e instanceof Error ? e.message : String(e));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [urlSearch.token]);
 
   const byDay = useMemo(
     () => (slots ? groupSlotsByDay(slots, tz) : []),
@@ -141,6 +171,32 @@ export function BookingFlow({
   );
 
   const availableDays = useMemo(() => new Set(byDay.map((d) => d.day)), [byDay]);
+
+  useEffect(() => {
+    if (urlSearch.token || !slots || slots.length === 0) return;
+    const { day, slot, step: urlStep } = urlSearch;
+    if (!day) return;
+    if (!availableDays.has(day)) {
+      setSlotStale("Der gewählte Tag ist nicht mehr verfügbar.");
+      return;
+    }
+    setSelectedDay(day);
+    setSlotStale(null);
+    if (!slot) {
+      setSelected(null);
+      setStep("pick");
+      return;
+    }
+    const match = slots.find((s) => s.start === slot);
+    if (!match) {
+      setSelected(null);
+      setStep("pick");
+      setSlotStale("Die gewählte Uhrzeit ist nicht mehr frei — bitte erneut wählen.");
+      return;
+    }
+    setSelected(match);
+    setStep(urlStep === "form" ? "form" : "pick");
+  }, [slots, availableDays, urlSearch.day, urlSearch.slot, urlSearch.step, urlSearch.token]);
 
   const daySlots = useMemo(() => {
     if (!selectedDay) return [];
@@ -156,7 +212,19 @@ export function BookingFlow({
       }
     : branding;
 
-  if (booking || step === "done") {
+  const showConfirmation = Boolean(booking) || Boolean(urlSearch.token);
+
+  if (showConfirmation && urlSearch.token && !booking) {
+    return (
+      <main className="kalenda kalenda-page kalenda-page-booking">
+        <p className="kalenda-muted" aria-busy="true">
+          Buchung wird geladen …
+        </p>
+      </main>
+    );
+  }
+
+  if (showConfirmation && booking) {
     return (
       <Confirmation
         booking={booking}
@@ -289,29 +357,36 @@ export function BookingFlow({
           <ol className="kalenda-booking-steps" aria-label="Buchungsschritte">
             <li
               data-current={step === "pick" && !selectedDay ? "true" : undefined}
-              data-done={Boolean(selectedDay) || step === "form" ? "true" : undefined}
+              data-done={Boolean(selectedDay) || step === "form" || showConfirmation ? "true" : undefined}
             >
               <span className="kalenda-booking-step-num">1</span>
               Datum
             </li>
             <li
               data-current={Boolean(selectedDay) && step === "pick" ? "true" : undefined}
-              data-done={step === "form" ? "true" : undefined}
+              data-done={step === "form" || showConfirmation ? "true" : undefined}
             >
               <span className="kalenda-booking-step-num">2</span>
               Zeit
             </li>
-            <li data-current={step === "form" ? "true" : undefined}>
+            <li
+              data-current={step === "form" ? "true" : undefined}
+              data-done={showConfirmation ? "true" : undefined}
+            >
               <span className="kalenda-booking-step-num">3</span>
               Angaben
+            </li>
+            <li data-current={showConfirmation ? "true" : undefined}>
+              <span className="kalenda-booking-step-num">4</span>
+              Bestätigung
             </li>
           </ol>
 
 
-          {error ? (
-            <p className="kalenda-error" role="alert">
-              {error}
-            </p>
+          {error ? <Alert>{error}</Alert> : null}
+
+          {slotStale ? (
+            <Alert role="status">{slotStale}</Alert>
           ) : null}
 
           {conflictHint ? (
@@ -321,9 +396,9 @@ export function BookingFlow({
           ) : null}
 
           {slots === null && !error ? (
-            <div className="kalenda-booking-loading" aria-busy="true">
+            <div className="kalenda-booking-loading kalenda-stack-sm" aria-busy="true">
               <p className="kalenda-booking-demo">Lade freie Termine …</p>
-              <div className="kalenda-catalog-skeleton" aria-hidden="true" />
+              <Skeleton className="kalenda-catalog-skeleton" />
             </div>
           ) : null}
 
@@ -348,6 +423,8 @@ export function BookingFlow({
                     onSelectDay={(day) => {
                       setSelectedDay(day);
                       setSelected(null);
+                      setSlotStale(null);
+                      onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
                     }}
                     onViewChange={setViewDay}
                   />
@@ -381,6 +458,7 @@ export function BookingFlow({
                         onClick={() => {
                           setSelectedDay(null);
                           setSelected(null);
+                          onSearchChange?.({ day: undefined, slot: undefined, step: "pick" });
                         }}
                       >
                         Zurück
@@ -423,6 +501,13 @@ export function BookingFlow({
                                 if (blocked) return;
                                 setSelected(s);
                                 setStep("form");
+                                setSlotStale(null);
+                                onSearchChange?.({
+                                  day: selectedDay ?? undefined,
+                                  slot: s.start,
+                                  step: "form",
+                                  token: undefined,
+                                });
                               }}
                             >
                               {formatTime(s.start, tz)}
@@ -459,6 +544,7 @@ export function BookingFlow({
               onChangeTime={() => {
                 setStep("pick");
                 setSelected(null);
+                onSearchChange?.({ slot: undefined, step: "pick" });
               }}
               onConflict={() => {
                 setStep("pick");
@@ -466,12 +552,21 @@ export function BookingFlow({
                 setSelectedDay(null);
                 void load();
               }}
-              onBooked={(token, checkoutUrl) => {
+              onBooked={async (token, checkoutUrl) => {
                 if (checkoutUrl) {
                   window.location.href = checkoutUrl;
                   return;
                 }
-                void navigate({ to: "/booking/$token", params: { token } });
+                clearFormDraft(slug);
+                const res = await getBookingByToken(token);
+                setBooking(res.data);
+                setStep("done");
+                onSearchChange?.({
+                  token,
+                  day: undefined,
+                  slot: undefined,
+                  step: undefined,
+                });
               }}
             />
           ) : null}
