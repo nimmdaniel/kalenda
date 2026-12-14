@@ -1,9 +1,77 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 
-export const Route = createFileRoute('/app/settings/profile')({
-  component: RouteComponent,
-})
+import { useAuth } from "../../../auth/AuthProvider";
+import { AuthError } from "../../../auth/session";
 
-function RouteComponent() {
-  return <div>Hello "/app/settings/profile"!</div>
+export const Route = createFileRoute("/app/settings/profile")({
+  component: ProfilePage,
+});
+
+function ProfilePage() {
+  const { user, updateProfile } = useAuth();
+  const [name, setName] = useState(user?.name ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSaved(false);
+    try {
+      updateProfile({ name, email });
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof AuthError ? err.message : "Speichern fehlgeschlagen.");
+    }
+  }
+
+  if (!user) {
+    return <p className="kalenda-muted">Lade Profil …</p>;
+  }
+
+  return (
+    <form className="kalenda-panel kalenda-stack" onSubmit={onSubmit}>
+      <h2 className="kalenda-title">Profil</h2>
+      {error ? (
+        <p className="kalenda-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {saved ? (
+        <p className="kalenda-muted" role="status">
+          Gespeichert (nur lokal in der Mock-Session).
+        </p>
+      ) : null}
+      <div className="kalenda-field">
+        <label className="kalenda-label" htmlFor="profile-name">
+          Name
+        </label>
+        <input
+          id="profile-name"
+          className="kalenda-input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+        />
+      </div>
+      <div className="kalenda-field">
+        <label className="kalenda-label" htmlFor="profile-email">
+          E-Mail
+        </label>
+        <input
+          id="profile-email"
+          className="kalenda-input"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+      </div>
+      <button type="submit" className="kalenda-btn kalenda-btn-primary">
+        Speichern
+      </button>
+    </form>
+  );
 }

@@ -1,9 +1,17 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute('/app')({
-  component: RouteComponent,
-})
+import { AppShell } from "../app/AppShell";
+import { RequireAuth } from "../app/RequireAuth";
 
-function RouteComponent() {
-  return <div>Hello "/app"!</div>
+export const Route = createFileRoute("/app")({
+  component: AppLayout,
+  staticData: { landing: false },
+});
+
+function AppLayout() {
+  return (
+    <RequireAuth>
+      <AppShell />
+    </RequireAuth>
+  );
 }
