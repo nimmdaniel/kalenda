@@ -2331,6 +2331,11 @@
   padding: 0;
 }
 
+.kalenda-note-list {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
 .kalenda-card-list {
   display: flex;
   flex-direction: column;

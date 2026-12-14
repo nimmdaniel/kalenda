@@ -144,11 +144,15 @@ export function EmbedPage() {
 
           <fieldset className="kalenda-panel kalenda-stack">
             <legend className="kalenda-headline">Event Type</legend>
-            {slugOptions.length === 0 ? (
-              <p className="kalenda-body">
-                Keine Event-Typen — zuerst unter{" "}
-                <Link to="/app/event-types">Event-Typen</Link> anlegen oder Demo-Fixtures nutzen.
-              </p>
+            {eventTypes === null ? (
+              <p className="kalenda-muted">Lade Event-Typen …</p>
+            ) : slugOptions.length === 0 ? (
+              <div className="kalenda-stack-sm">
+                <p className="kalenda-body">Keine Event-Typen für das Embed.</p>
+                <Link to="/app/event-types" className="kalenda-btn kalenda-btn-secondary">
+                  Event-Typ anlegen
+                </Link>
+              </div>
             ) : (
               <div className="kalenda-field">
                 <label className="kalenda-label" htmlFor="emb-slug">
@@ -170,17 +174,21 @@ export function EmbedPage() {
               </div>
             )}
             {selectedMeta && !selectedMeta.active ? (
-              <p className="kalenda-error" role="alert">
-                Event Type ist inaktiv — Embed zeigt ggf. keine Slots. Aktiviere ihn unter
-                Event-Typen.
-              </p>
+              <div className="kalenda-stack-sm" role="alert">
+                <p className="kalenda-error">
+                  Event Type ist inaktiv — Embed zeigt ggf. keine Slots.
+                </p>
+                <Link to="/app/event-types" className="kalenda-btn kalenda-btn-secondary">
+                  Event-Typ aktivieren
+                </Link>
+              </div>
             ) : null}
           </fieldset>
 
           <fieldset className="kalenda-panel kalenda-stack">
             <legend className="kalenda-headline">Parameter</legend>
-            <div className="kalenda-row" style={{ alignItems: "flex-end" }}>
-              <div className="kalenda-field" style={{ minWidth: "8rem" }}>
+            <div className="kalenda-row kalenda-align-end">
+              <div className="kalenda-field kalenda-field-grow">
                 <label className="kalenda-label" htmlFor="emb-w">
                   Breite
                 </label>
@@ -191,7 +199,7 @@ export function EmbedPage() {
                   onChange={(e) => patch({ width: e.target.value })}
                 />
               </div>
-              <div className="kalenda-field" style={{ minWidth: "8rem" }}>
+              <div className="kalenda-field kalenda-field-grow">
                 <label className="kalenda-label" htmlFor="emb-h">
                   Höhe
                 </label>
@@ -202,7 +210,7 @@ export function EmbedPage() {
                   onChange={(e) => patch({ height: e.target.value })}
                 />
               </div>
-              <div className="kalenda-field" style={{ minWidth: "8rem" }}>
+              <div className="kalenda-field kalenda-field-grow">
                 <label className="kalenda-label" htmlFor="emb-theme">
                   Theme
                 </label>
@@ -282,7 +290,7 @@ export function EmbedPage() {
             </pre>
             <div className="kalenda-row">
               <button type="button" className="kalenda-btn kalenda-btn-primary" onClick={() => void onCopy()}>
-                {copied ? "Kopiert" : "Code kopieren"}
+                Code kopieren
               </button>
               <button type="button" className="kalenda-btn kalenda-btn-secondary" onClick={onSave}>
                 Einstellungen speichern
@@ -302,7 +310,7 @@ export function EmbedPage() {
 
           <div className="kalenda-panel-muted kalenda-stack-sm">
             <h2 className="kalenda-title">Branding im Embed</h2>
-            <ul className="kalenda-body" style={{ margin: 0, paddingInlineStart: "1.25rem" }}>
+            <ul className="kalenda-body kalenda-note-list">
               <li>Primärfarbe → Buttons im iframe + Default-Buttonfarbe</li>
               <li>Logo, Name, Confirmation-Texte → Booking-Page im iframe</li>
               <li>Custom CSS/HTML → gilt im Embed-Dokument (nicht auf der Host-Seite)</li>

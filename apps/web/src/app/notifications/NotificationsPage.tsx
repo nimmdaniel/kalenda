@@ -81,7 +81,7 @@ export function NotificationsPage() {
         </p>
       </header>
 
-      <label className="kalenda-row" style={{ gap: "0.75rem", alignItems: "flex-start" }}>
+      <label className="kalenda-check">
         <input
           type="checkbox"
           checked={state.globalEnabled}
@@ -101,17 +101,20 @@ export function NotificationsPage() {
         </p>
       ) : null}
 
-      {events === null ? (
+      {events === null && !loadError ? (
         <p className="kalenda-muted">Lade Event-Typen …</p>
       ) : null}
 
       {loadError ? (
-        <p className="kalenda-error" role="alert">
-          {loadError}
-        </p>
+        <div className="kalenda-stack-sm" role="alert">
+          <p className="kalenda-error">{loadError}</p>
+          <Link to="/app/event-types" className="kalenda-btn kalenda-btn-secondary">
+            Event-Typen prüfen
+          </Link>
+        </div>
       ) : null}
 
-      {events !== null && rows.length === 0 ? (
+      {events !== null && !loadError && rows.length === 0 ? (
         <div className="kalenda-panel-muted kalenda-stack" role="status">
           <h3 className="kalenda-title">Keine Event-Typen</h3>
           <p className="kalenda-muted">
@@ -124,17 +127,14 @@ export function NotificationsPage() {
       ) : null}
 
       {rows.length > 0 ? (
-        <ul className="kalenda-stack" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        <ul className="kalenda-card-list">
           {rows.map((ev) => {
             const s = settingsFor(ev.slug);
             const active = isEventNotificationsActive(state, ev.slug);
             const open = openSlug === ev.slug;
             return (
               <li key={ev.slug} className="kalenda-panel kalenda-stack">
-                <div
-                  className="kalenda-row"
-                  style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}
-                >
+                <div className="kalenda-row kalenda-spread">
                   <div className="kalenda-stack-sm">
                     <h3 className="kalenda-title">{ev.title}</h3>
                     <p className="kalenda-muted">
@@ -152,7 +152,7 @@ export function NotificationsPage() {
                   </span>
                 </div>
 
-                <label className="kalenda-row" style={{ gap: "0.75rem" }}>
+                <label className="kalenda-check">
                   <input
                     type="checkbox"
                     checked={s.enabled}
@@ -254,7 +254,7 @@ function EventEditor({
     <div className="kalenda-stack kalenda-notif-editor">
       <section className="kalenda-stack-sm">
         <h4 className="kalenda-label">Kanäle</h4>
-        <label className="kalenda-row" style={{ gap: "0.75rem" }}>
+        <label className="kalenda-check">
           <input
             type="checkbox"
             checked={settings.confirmationEnabled}
@@ -262,7 +262,7 @@ function EventEditor({
           />
           <span className="kalenda-body">Confirmation</span>
         </label>
-        <label className="kalenda-row" style={{ gap: "0.75rem" }}>
+        <label className="kalenda-check">
           <input
             type="checkbox"
             checked={settings.cancellationEnabled}
@@ -270,7 +270,7 @@ function EventEditor({
           />
           <span className="kalenda-body">Cancellation</span>
         </label>
-        <label className="kalenda-row" style={{ gap: "0.75rem" }}>
+        <label className="kalenda-check">
           <input
             type="checkbox"
             checked={settings.rescheduleEnabled}
@@ -286,10 +286,10 @@ function EventEditor({
           Reminder werden automatisch an den Buchenden gesendet (Mock bis Backend). Defaults: 24h +
           1h.
         </p>
-        <ul className="kalenda-stack-sm" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        <ul className="kalenda-list-plain kalenda-stack-sm">
           {settings.reminders.map((r) => (
-            <li key={r.id} className="kalenda-row" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
-              <label className="kalenda-row" style={{ gap: "0.5rem", flex: 1 }}>
+            <li key={r.id} className="kalenda-row">
+              <label className="kalenda-check kalenda-field-grow">
                 <input
                   type="checkbox"
                   checked={r.enabled}
@@ -315,7 +315,7 @@ function EventEditor({
             </li>
           ))}
         </ul>
-        <div className="kalenda-row" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
+        <div className="kalenda-row">
           {REMINDER_PRESETS.map((p) => (
             <button
               key={p.minutes}
@@ -328,19 +328,18 @@ function EventEditor({
             </button>
           ))}
         </div>
-        <div className="kalenda-row" style={{ flexWrap: "wrap", gap: "0.5rem", alignItems: "end" }}>
+        <div className="kalenda-row kalenda-align-end">
           <div className="kalenda-stack-sm">
             <label className="kalenda-label" htmlFor={`custom-min-${slug}`}>
               Custom (Minuten vorher)
             </label>
             <input
               id={`custom-min-${slug}`}
-              className="kalenda-input"
+              className="kalenda-input kalenda-input-narrow"
               type="number"
               min={1}
               value={customMinutes}
               onChange={(e) => setCustomMinutes(e.target.value)}
-              style={{ maxWidth: "8rem" }}
             />
           </div>
           <button type="button" className="kalenda-btn kalenda-btn-secondary" onClick={addCustom}>
@@ -351,16 +350,17 @@ function EventEditor({
 
       <section className="kalenda-stack">
         <h4 className="kalenda-label">Templates</h4>
-        <nav className="kalenda-row" style={{ flexWrap: "wrap", gap: "0.35rem" }} aria-label="Template-Art">
+        <nav className="kalenda-row" aria-label="Template-Art">
           {KINDS.map((k) => (
             <button
               key={k}
               type="button"
               className={
                 templateKind === k
-                  ? "kalenda-btn kalenda-btn-primary"
+                  ? "kalenda-btn kalenda-filter-on"
                   : "kalenda-btn kalenda-btn-secondary"
               }
+              aria-pressed={templateKind === k}
               onClick={() => setTemplateKind(k)}
             >
               {NOTIFICATION_KIND_LABELS[k]}

@@ -80,10 +80,7 @@ export function TeamPage() {
 
   return (
     <div className="kalenda-stack">
-      <header
-        className="kalenda-row"
-        style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem" }}
-      >
+      <header className="kalenda-row kalenda-spread">
         <div className="kalenda-stack-sm">
           <h1 className="kalenda-headline">Team</h1>
           <p className="kalenda-muted">
@@ -133,13 +130,7 @@ export function TeamPage() {
             {isAdmin ? " Nutze „+ Add User“." : ""}
           </p>
           {isAdmin ? (
-            <button
-              type="button"
-              className="kalenda-btn kalenda-btn-primary"
-              onClick={() => setModalOpen(true)}
-            >
-              + Add User
-            </button>
+            <p className="kalenda-muted">Nutze „+ Add User“ oben, um die nächste Person einzuladen.</p>
           ) : null}
         </div>
       ) : null}
@@ -183,14 +174,13 @@ export function TeamPage() {
                 </td>
                 {isAdmin ? (
                   <td>
-                    <div className="kalenda-row" style={{ flexWrap: "wrap", gap: "0.35rem" }}>
+                    <div className="kalenda-row">
                       <select
-                        className="kalenda-input"
+                        className="kalenda-input kalenda-input-narrow"
                         aria-label={`Rolle für ${m.name}`}
                         value={m.role}
                         disabled={m.id === user.id && m.role === "admin"}
                         onChange={(e) => onRoleChange(m.id, e.target.value as UserRole)}
-                        style={{ maxWidth: "7rem" }}
                       >
                         <option value="admin">Admin</option>
                         <option value="host">Host</option>
@@ -333,7 +323,7 @@ function AddUserModal({
             <option value="host">Host</option>
             <option value="admin">Admin</option>
           </select>
-          <div className="kalenda-row" style={{ justifyContent: "flex-end", gap: "0.5rem" }}>
+          <div className="kalenda-row">
             <button type="button" className="kalenda-btn kalenda-btn-secondary" onClick={onClose}>
               Abbrechen
             </button>
