@@ -238,6 +238,141 @@
   color: var(--color-ink-muted);
 }
 
+/* Epic 20.2 — 14-day chip strip (public booking) */
+.kalenda-day-strip-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.kalenda-day-strip {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: var(--space-1) 0;
+}
+
+.kalenda-day-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.kalenda-day-strip-arrow {
+  flex: 0 0 auto;
+  min-width: var(--hit-min);
+  min-height: var(--hit-min);
+  padding: 0;
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .kalenda-day-strip-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.kalenda-day-chip {
+  position: relative;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-width: 3.25rem;
+  min-height: var(--hit-min);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: var(--shadow-rest);
+}
+
+.kalenda-day-chip-available {
+  border-color: var(--color-primary);
+}
+
+.kalenda-day-chip-muted {
+  color: var(--color-muted-foreground);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.kalenda-day-chip-selected {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.kalenda-day-chip-week {
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+}
+
+.kalenda-day-chip-selected .kalenda-day-chip-week,
+.kalenda-day-chip-selected .kalenda-day-chip-date {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-primary-foreground);
+}
+
+.kalenda-day-chip-date {
+  font-size: var(--text-meta);
+}
+
+.kalenda-day-chip-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.kalenda-host-skeleton-line {
+  height: 0.875rem;
+  width: 8rem;
+  max-width: 100%;
+}
+
+.kalenda-host-skeleton-short {
+  width: 4rem;
+}
+
+.kalenda-host-skeleton-title {
+  height: 1.75rem;
+  width: min(100%, 14rem);
+  margin-block: var(--space-2);
+}
+
+.kalenda-host-skeleton-para {
+  height: 3rem;
+  width: 100%;
+}
+
+.kalenda-booking-avatar-fallback {
+  color: var(--color-primary-foreground);
+  font-weight: var(--weight-semibold);
+}
+
+.kalenda-day-chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .kalenda-field {
   display: flex;
   flex-direction: column;

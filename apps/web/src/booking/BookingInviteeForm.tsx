@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -142,7 +144,7 @@ export function BookingInviteeForm({
     <form className="kalenda-stack kalenda-invitee" onSubmit={submit} noValidate>
       <h2 className="kalenda-booking-panel-title">Deine Angaben</h2>
 
-      <div className="kalenda-booking-summary-card kalenda-stack-sm">
+      <Card className="kalenda-booking-summary-card kalenda-stack-sm">
         <p className="kalenda-headline">{eventType.title}</p>
         <p className="kalenda-body">
           {formatDateTime(selected.start, tz)} Uhr · {formatTimezoneLabelShort(tz)}
@@ -153,10 +155,10 @@ export function BookingInviteeForm({
           {formatPrice(eventType.price_cents ?? 0)}
           {locationLabel ? ` · ${locationLabel}` : ""}
         </p>
-        <button type="button" className="kalenda-btn kalenda-btn-secondary" onClick={onChangeTime}>
+        <Button type="button" onClick={onChangeTime}>
           Ändern
-        </button>
-      </div>
+        </Button>
+      </Card>
 
       {formError ? (
         <p className="kalenda-error" role="alert">
@@ -164,9 +166,9 @@ export function BookingInviteeForm({
           {formError.includes("erneut") ? null : (
             <>
               {" "}
-              <button type="submit" className="kalenda-link-btn">
+              <Button type="submit" variant="primary" className="kalenda-link-btn">
                 Erneut versuchen
-              </button>
+              </Button>
             </>
           )}
         </p>
@@ -312,9 +314,9 @@ export function BookingInviteeForm({
         ) : null}
       </div>
 
-      <button type="submit" className="kalenda-btn kalenda-btn-primary" disabled={submitting}>
+      <Button type="submit" variant="primary" disabled={submitting}>
         {submitting ? "Wird gebucht …" : "Termin bestätigen"}
-      </button>
+      </Button>
     </form>
   );
 }

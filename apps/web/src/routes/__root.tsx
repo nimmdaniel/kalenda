@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { Analytics } from "@vercel/analytics/react";
 import type { ReactNode } from "react";
+import { Toaster } from "sonner";
 
 import { DEFAULT_APP_NAME } from "../app-name";
 import { useRootTexts } from "../root-screens";
@@ -40,6 +41,7 @@ const RootDocument = ({ children }: { children: ReactNode }) => {
       </head>
       <body>
         {children}
+        <Toaster position="bottom-center" richColors closeButton />
         <Analytics />
         <Scripts />
       </body>

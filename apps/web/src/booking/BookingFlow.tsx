@@ -8,7 +8,11 @@ import {
   type Branding,
 } from "../admin/branding";
 import { Alert } from "@/components/ui/alert";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 
 import { BrandChrome } from "../app/branding/BrandChrome";
 import {
@@ -21,7 +25,7 @@ import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifica
 import { getEventTypeMeta, LOCATION_LABELS } from "../app/event-types/meta";
 import { captureAttribution } from "./attribution";
 import { BookingInviteeForm } from "./BookingInviteeForm";
-import { monthStart, parseIsoDay, todayIsoDay } from "./calendar";
+import { todayIsoDay } from "./calendar";
 import type { BookingFlowSearch } from "./bookingSearch";
 import { clearFormDraft } from "./formDraft";
 import { getAvailability, getBookingByToken, getEventType } from "./data";
@@ -36,7 +40,7 @@ import {
   guestTimeZone,
 } from "./format";
 import { hostInitials } from "./hostDisplay";
-import { MonthCalendar } from "./MonthCalendar";
+import { DayChipStrip } from "./DayChipStrip";
 import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
 
@@ -78,11 +82,6 @@ export function BookingFlow({
   const [error, setError] = useState<string | null>(null);
 
   const [step, setStep] = useState<Step>("pick");
-  const [viewDay, setViewDay] = useState(() => {
-    const today = todayIsoDay(detectedTz);
-    const { year, monthIndex } = parseIsoDay(today);
-    return monthStart(year, monthIndex);
-  });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selected, setSelected] = useState<Slot | null>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -143,9 +142,6 @@ export function BookingFlow({
     setStep("pick");
     setSlotStale("Zeitzone geändert — bitte Tag und Uhrzeit erneut wählen.");
     onSearchChange?.({ day: undefined, slot: undefined, step: undefined, token: undefined });
-    const today = todayIsoDay(tz);
-    const { year, monthIndex } = parseIsoDay(today);
-    setViewDay(monthStart(year, monthIndex));
   }, [tz, onSearchChange]);
 
   useEffect(() => {
@@ -241,10 +237,12 @@ export function BookingFlow({
   }
 
 
-  const locationLabel =
+  const placeLabel =
     eventType?.location?.trim() ||
     LOCATION_LABELS[meta.location_type] ||
     null;
+  const videoLabel = eventType?.video_link?.trim() || null;
+  const locationLabel = placeLabel || videoLabel;
 
   return (
     <main
@@ -270,29 +268,43 @@ export function BookingFlow({
           aria-labelledby="booking-event-title"
         >
           <div className="kalenda-booking-host-top">
-            {branding.logoDataUrl ? (
-              <img
-                src={branding.logoDataUrl}
-                alt=""
-                className="kalenda-booking-logo kalenda-booking-avatar-round"
-              />
-            ) : (
-              <span
-                className="kalenda-booking-avatar kalenda-booking-avatar-round"
-                style={{ background: branding.primary }}
-                aria-hidden="true"
-              >
+            <Avatar className="kalenda-booking-host-avatar" style={{ background: branding.primary }}>
+              {branding.logoDataUrl ? (
+                <AvatarImage
+                  src={branding.logoDataUrl}
+                  alt=""
+                  className="kalenda-booking-logo kalenda-booking-avatar-round"
+                />
+              ) : null}
+              <AvatarFallback className="kalenda-booking-avatar-fallback">
                 {hostInitials(branding.name)}
-              </span>
-            )}
+              </AvatarFallback>
+            </Avatar>
             <div className="kalenda-stack-sm">
-              <p className="kalenda-booking-host-name">{branding.name}</p>
-              <p className="kalenda-booking-host-role">Host</p>
+              {!eventType ? (
+                <>
+                  <Skeleton className="kalenda-host-skeleton-line" />
+                  <Skeleton className="kalenda-host-skeleton-line kalenda-host-skeleton-short" />
+                </>
+              ) : (
+                <>
+                  <p className="kalenda-booking-host-name">{branding.name}</p>
+                  <p className="kalenda-booking-host-role">Host</p>
+                </>
+              )}
             </div>
           </div>
           <h1 id="booking-event-title" className="kalenda-booking-event-title">
-            {eventType?.title ?? "Termin buchen"}
+            {eventType?.title ??
+              (slots === null ? <Skeleton className="kalenda-host-skeleton-title" /> : "Termin buchen")}
           </h1>
+          {!eventType && slots === null ? (
+            <div className="kalenda-stack-sm" aria-busy="true">
+              <Skeleton className="kalenda-host-skeleton-line" />
+              <Skeleton className="kalenda-host-skeleton-line" />
+              <Skeleton className="kalenda-host-skeleton-para" />
+            </div>
+          ) : null}
           {eventType ? (
             <ul className="kalenda-booking-facts">
               <li>
@@ -307,10 +319,16 @@ export function BookingFlow({
                   {formatPrice(eventType.price_cents)}
                 </span>
               </li>
-              {locationLabel ? (
+              {placeLabel ? (
                 <li>
                   <span className="kalenda-booking-fact-label">Ort</span>
-                  <span className="kalenda-booking-fact-value">{locationLabel}</span>
+                  <span className="kalenda-booking-fact-value">{placeLabel}</span>
+                </li>
+              ) : null}
+              {videoLabel ? (
+                <li>
+                  <span className="kalenda-booking-fact-label">Video</span>
+                  <span className="kalenda-booking-fact-value">Online-Termin</span>
                 </li>
               ) : null}
             </ul>
@@ -324,11 +342,8 @@ export function BookingFlow({
                   Wähle Datum und Uhrzeit — du erhältst danach eine Bestätigung.
                 </p>
               )}
-              {locationLabel ? (
-                <p className="kalenda-muted">
-                  Format: {LOCATION_LABELS[meta.location_type]}
-                  {eventType?.location?.trim() ? ` · ${eventType.location.trim()}` : ""}
-                </p>
+              {videoLabel && !placeLabel ? (
+                <p className="kalenda-muted">Video-Meeting nach der Buchung.</p>
               ) : null}
             </div>
           ) : null}
@@ -415,18 +430,17 @@ export function BookingFlow({
                 ) : null}
 
                 {slots !== null && byDay.length > 0 ? (
-                  <MonthCalendar
-                    viewDay={viewDay}
-                    selectedDay={selectedDay}
+                  <DayChipStrip
+                    timeZone={tz}
                     todayDay={todayIsoDay(tz)}
                     availableDays={availableDays}
+                    selectedDay={selectedDay}
                     onSelectDay={(day) => {
                       setSelectedDay(day);
                       setSelected(null);
                       setSlotStale(null);
                       onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
                     }}
-                    onViewChange={setViewDay}
                   />
                 ) : null}
 
@@ -452,9 +466,8 @@ export function BookingFlow({
                         {formatDayChip(selectedDay, tz).weekday},{" "}
                         {formatDayChip(selectedDay, tz).date}
                       </h2>
-                      <button
+                      <Button
                         type="button"
-                        className="kalenda-btn kalenda-btn-secondary"
                         onClick={() => {
                           setSelectedDay(null);
                           setSelected(null);
@@ -462,7 +475,7 @@ export function BookingFlow({
                         }}
                       >
                         Zurück
-                      </button>
+                      </Button>
                     </div>
                     {daySlots.length === 0 ? (
                       <p className="kalenda-cal-empty" role="status">
@@ -475,7 +488,7 @@ export function BookingFlow({
                             "blockedByCalendar" in s &&
                             Boolean((s as SlotWithConflict).blockedByCalendar);
                           return (
-                            <button
+                            <Button
                               key={s.start}
                               type="button"
                               role="option"
@@ -514,7 +527,7 @@ export function BookingFlow({
                               {blocked ? (
                                 <span className="kalenda-slot-blocked-hint">Kalender</span>
                               ) : null}
-                            </button>
+                            </Button>
                           );
                         })}
                       </div>
@@ -561,6 +574,7 @@ export function BookingFlow({
                 const res = await getBookingByToken(token);
                 setBooking(res.data);
                 setStep("done");
+                toast.success("Termin gebucht");
                 onSearchChange?.({
                   token,
                   day: undefined,
@@ -615,7 +629,8 @@ function Confirmation({
     <main className="kalenda kalenda-page kalenda-page-booking">
       <BrandChrome branding={branding}>
       <div className="kalenda-confirm">
-        <div className="kalenda-panel kalenda-success kalenda-stack">
+        <Card className="kalenda-success kalenda-stack">
+          <CardContent className="kalenda-stack">
           {branding.logoDataUrl ? (
             <img src={branding.logoDataUrl} alt="" className="kalenda-brand-logo" />
           ) : null}
@@ -673,7 +688,8 @@ function Confirmation({
           {source === "fixture" ? (
             <p className="kalenda-muted">Demo-Buchung — nicht im echten Kalender gespeichert.</p>
           ) : null}
-        </div>
+          </CardContent>
+        </Card>
       </div>
       </BrandChrome>
     </main>

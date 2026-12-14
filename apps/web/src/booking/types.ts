@@ -13,6 +13,7 @@ export type EventTypePublic = {
   duration_minutes: number;
   price_cents?: number | null;
   location?: string | null;
+  video_link?: string | null;
   intake_fields?: IntakeField[];
   collect_guest_phone?: boolean;
 };

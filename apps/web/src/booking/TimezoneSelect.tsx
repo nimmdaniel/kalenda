@@ -1,3 +1,5 @@
+import { Label } from "@/components/ui/label";
+
 import { formatTimezoneLabel, timezoneChoices } from "./timezones";
 
 type Props = {
@@ -19,9 +21,7 @@ export function TimezoneSelect({
   const zones = timezoneChoices(detected);
   return (
     <div className={compact ? "kalenda-field kalenda-tz kalenda-tz-compact" : "kalenda-field kalenda-tz"}>
-      <label className="kalenda-label" htmlFor={id}>
-        Zeitzone
-      </label>
+      <Label htmlFor={id}>Zeitzone</Label>
       <select
         id={id}
         className="kalenda-select"
