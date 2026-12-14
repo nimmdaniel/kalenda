@@ -1,6 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import {
+  attributionToAnswers,
+  captureAttribution,
+  hasTrackingConsent,
+  setTrackingConsent,
+} from "./attribution";
 import { createBooking, getAvailability, getEventType } from "./data";
 import {
   formatDateTime,
@@ -35,6 +41,7 @@ export function BookingFlow({ slug, paidQuery }: Props) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [booking, setBooking] = useState<Booking | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [trackingConsent, setTrackingConsentState] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -50,6 +57,8 @@ export function BookingFlow({ slug, paidQuery }: Props) {
   }, [slug, tz]);
 
   useEffect(() => {
+    setTrackingConsentState(hasTrackingConsent());
+    captureAttribution();
     void load();
   }, [load]);
 
@@ -69,6 +78,7 @@ export function BookingFlow({ slug, paidQuery }: Props) {
     setSubmitting(true);
     setError(null);
     try {
+      const attr = attributionToAnswers(captureAttribution());
       const created = await createBooking(
         {
           event_type_slug: slug,
@@ -77,7 +87,7 @@ export function BookingFlow({ slug, paidQuery }: Props) {
           guest_email: guestEmail.trim(),
           notes: notes.trim(),
           tz,
-          answers,
+          answers: { ...attr, ...answers },
         },
         eventType.duration_minutes,
         source === "fixture",
@@ -259,6 +269,23 @@ export function BookingFlow({ slug, paidQuery }: Props) {
               onChange={(e) => setNotes(e.target.value)}
             />
           </div>
+
+          <label className="kalenda-row">
+            <input
+              type="checkbox"
+              checked={trackingConsent}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setTrackingConsent(on);
+                setTrackingConsentState(on);
+                captureAttribution();
+              }}
+            />
+            <span className="kalenda-muted">
+              Marketing-Parameter 30 Tage speichern (First-Touch, optional). UTM aus dem Link
+              gehen ohnehin in diese Buchung.
+            </span>
+          </label>
 
           {(eventType?.intake_fields ?? []).map((f) => (
             <div className="kalenda-field" key={f.key}>
