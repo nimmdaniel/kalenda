@@ -41,7 +41,13 @@ const RootDocument = ({ children }: { children: ReactNode }) => {
       </head>
       <body>
         {children}
-        <Toaster position="bottom-center" richColors closeButton />
+        <Toaster
+          position="bottom-center"
+          richColors
+          closeButton
+          visibleToasts={3}
+          toastOptions={{ className: "kalenda-toast" }}
+        />
         <Analytics />
         <Scripts />
       </body>

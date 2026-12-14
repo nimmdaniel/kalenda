@@ -46,6 +46,7 @@ import { OtherDatePicker } from "./OtherDatePicker";
 import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
 import { BookingApiError } from "./types";
+import { useBookingStepAnnounce } from "./useBookingStepAnnounce";
 
 
 
@@ -243,13 +244,27 @@ export function BookingFlow({
 
   const showConfirmation = Boolean(booking) || Boolean(urlSearch.token);
 
+  const { liveMessage, pickDateTitleRef, pickTimeTitleRef } = useBookingStepAnnounce({
+    step,
+    selectedDay,
+    showConfirmation: showConfirmation && Boolean(booking),
+    tz,
+  });
+
+  useEffect(() => {
+    if (!slugNotFound) return;
+    document.getElementById("kalenda-slug-missing-title")?.focus();
+  }, [slugNotFound]);
+
   if (slugNotFound) {
     return (
       <main className="kalenda kalenda-page kalenda-page-booking">
         <BrandChrome branding={chromeBranding}>
           <Card className="kalenda-stack">
             <CardContent className="kalenda-stack">
-              <h1 className="kalenda-title">Termin nicht gefunden</h1>
+              <h1 className="kalenda-title" id="kalenda-slug-missing-title" tabIndex={-1}>
+                Termin nicht gefunden
+              </h1>
               <p className="kalenda-body">
                 Dieser Buchungslink ist ungültig oder der Termintyp ist nicht mehr aktiv.
               </p>
@@ -422,8 +437,16 @@ export function BookingFlow({
         </aside>
 
         <section className="kalenda-booking-main" aria-label="Terminwahl">
+          <div
+            className="kalenda-visually-hidden"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {liveMessage}
+          </div>
           <ol className="kalenda-booking-steps" aria-label="Buchungsschritte">
             <li
+              aria-current={step === "pick" && !selectedDay && !showConfirmation ? "step" : undefined}
               data-current={step === "pick" && !selectedDay ? "true" : undefined}
               data-done={Boolean(selectedDay) || step === "form" || showConfirmation ? "true" : undefined}
             >
@@ -431,6 +454,7 @@ export function BookingFlow({
               Datum
             </li>
             <li
+              aria-current={Boolean(selectedDay) && step === "pick" && !showConfirmation ? "step" : undefined}
               data-current={Boolean(selectedDay) && step === "pick" ? "true" : undefined}
               data-done={step === "form" || showConfirmation ? "true" : undefined}
             >
@@ -438,13 +462,17 @@ export function BookingFlow({
               Zeit
             </li>
             <li
+              aria-current={step === "form" ? "step" : undefined}
               data-current={step === "form" ? "true" : undefined}
               data-done={showConfirmation ? "true" : undefined}
             >
               <span className="kalenda-booking-step-num">3</span>
               Angaben
             </li>
-            <li data-current={showConfirmation ? "true" : undefined}>
+            <li
+              aria-current={showConfirmation ? "step" : undefined}
+              data-current={showConfirmation ? "true" : undefined}
+            >
               <span className="kalenda-booking-step-num">4</span>
               Bestätigung
             </li>
@@ -485,7 +513,11 @@ export function BookingFlow({
           {step === "pick" ? (
             <div className="kalenda-booking-pick">
               <div className="kalenda-booking-cal-col">
-                <h2 className="kalenda-booking-panel-title">
+                <h2
+                  ref={pickDateTitleRef}
+                  tabIndex={-1}
+                  className="kalenda-booking-panel-title kalenda-booking-step-focus"
+                >
                   {selectedDay ? "Datum" : "Datum wählen"}
                 </h2>
                 {slots && slots.length === 0 && !error ? (
@@ -537,11 +569,18 @@ export function BookingFlow({
                 />
               </div>
 
-              <div className="kalenda-booking-slots-col">
+              <div
+                className="kalenda-booking-slots-col"
+                {...(!selectedDay ? { inert: true } : {})}
+              >
                 {selectedDay ? (
                   <>
                     <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
-                      <h2 className="kalenda-booking-panel-title">
+                      <h2
+                        ref={pickTimeTitleRef}
+                        tabIndex={-1}
+                        className="kalenda-booking-panel-title kalenda-booking-step-focus"
+                      >
                         {formatDayChip(selectedDay, tz).weekday},{" "}
                         {formatDayChip(selectedDay, tz).date}
                       </h2>
@@ -672,7 +711,7 @@ export function BookingFlow({
                 const res = await getBookingByToken(token);
                 setBooking(res.data);
                 setStep("done");
-                toast.success("Termin gebucht");
+                toast.success("Termin gebucht", { description: "Weiter zur Bestätigung." });
                 onSearchChange?.({
                   token,
                   day: undefined,
@@ -763,7 +802,9 @@ function Confirmation({
             <img src={branding.logoDataUrl} alt="" className="kalenda-brand-logo" />
           ) : null}
           <p className="kalenda-muted">{branding.name}</p>
-          <h1 className="kalenda-title">{title}</h1>
+          <h1 className="kalenda-title" id="kalenda-confirm-title" tabIndex={-1}>
+            {title}
+          </h1>
           {eventTitle ? <p className="kalenda-headline">{eventTitle}</p> : null}
           {booking.payment_status === "pending" ? (
             <p className="kalenda-body">Zahlung ausstehend — du wirst zur Kasse weitergeleitet …</p>

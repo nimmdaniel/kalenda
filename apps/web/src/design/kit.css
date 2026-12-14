@@ -472,6 +472,15 @@
   gap: var(--space-2);
 }
 
+.kalenda-booking-step-focus:focus {
+  outline: none;
+}
+
+.kalenda-booking-step-focus:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
 .kalenda-day-chip:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;

@@ -149,7 +149,13 @@ export function BookingInviteeForm({
       onSubmit={submit}
       noValidate
     >
-      <h2 className="kalenda-booking-panel-title">Deine Angaben</h2>
+      <h2
+        id="kalenda-booking-form-heading"
+        tabIndex={-1}
+        className="kalenda-booking-panel-title kalenda-booking-step-focus"
+      >
+        Deine Angaben
+      </h2>
 
       <Card className="kalenda-booking-summary-card kalenda-stack-sm">
         <p className="kalenda-headline">{eventType.title}</p>

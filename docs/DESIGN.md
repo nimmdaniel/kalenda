@@ -34,6 +34,8 @@ Kein helles Grau für Titel/Primärinfos. Wenig Deko — Lesbarkeit > Spielerei.
 
 Invitees: kein „App anmelden“. Zurück-Link „Alle Termine“ ok.
 
+**A11y & Abnahme (Epic 15):** Live-Region bei Schrittwechsel, Fokus auf Schritt-Titel, Chip-Pfeiltasten — Checkliste und Lighthouse in [`EPIC15-ABNAHME.md`](EPIC15-ABNAHME.md).
+
 ## Öffentliche Event-Übersicht (`/`)
 
 - Host-Name/Logo prominent.

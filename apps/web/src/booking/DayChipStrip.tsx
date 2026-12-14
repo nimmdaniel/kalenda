@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { formatDayChip } from "./format";
@@ -64,6 +64,32 @@ export function DayChipStrip({
     scrollRef.current?.scrollBy({ left: dx, behavior: "smooth" });
   }, []);
 
+  const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const focusChipIndex = useCallback(
+    (index: number) => {
+      const day = days[index];
+      if (!day || !availableDays.has(day)) return;
+      chipRefs.current[index]?.focus();
+    },
+    [availableDays, days],
+  );
+
+  const onChipKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      const delta = event.key === "ArrowRight" ? 1 : -1;
+      for (let i = index + delta; i >= 0 && i < days.length; i += delta) {
+        if (availableDays.has(days[i]!)) {
+          focusChipIndex(i);
+          return;
+        }
+      }
+    },
+    [availableDays, days, focusChipIndex],
+  );
+
   return (
     <div className="kalenda-day-strip-wrap">
       <button
@@ -80,7 +106,7 @@ export function DayChipStrip({
         role="listbox"
         aria-label="Verfügbare Tage"
       >
-        {days.map((day) => {
+        {days.map((day, index) => {
           const available = availableDays.has(day);
           const selected = selectedDay === day;
           const chip = formatDayChip(day, timeZone);
@@ -89,6 +115,9 @@ export function DayChipStrip({
           return (
             <button
               key={day}
+              ref={(el) => {
+                chipRefs.current[index] = el;
+              }}
               type="button"
               role="option"
               aria-selected={selected}
@@ -101,6 +130,7 @@ export function DayChipStrip({
                     ? "kalenda-day-chip kalenda-day-chip-available"
                     : "kalenda-day-chip kalenda-day-chip-muted"
               }
+              onKeyDown={(e) => onChipKeyDown(e, index)}
               onClick={() => available && onSelectDay(day)}
             >
               <span className="kalenda-day-chip-week">{label}</span>

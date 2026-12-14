@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -23,6 +23,7 @@ export function OtherDatePicker({
   onSelectDay,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [mobile, setMobile] = useState(false);
   const [viewDay, setViewDay] = useState(() => {
     const anchor = selectedDay ?? todayDay;
@@ -75,20 +76,34 @@ export function OtherDatePicker({
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         className="kalenda-other-date-link"
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-controls="kalenda-other-date-title"
         onClick={() => setOpen(true)}
       >
         Anderes Datum wählen
       </button>
       {mobile ? (
-        <Sheet open={open} onOpenChange={setOpen}>
+        <Sheet
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) triggerRef.current?.focus();
+          }}
+        >
           <SheetContent aria-labelledby="kalenda-other-date-title">{body}</SheetContent>
         </Sheet>
       ) : (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) triggerRef.current?.focus();
+          }}
+        >
           <DialogContent aria-labelledby="kalenda-other-date-title" className="kalenda-other-date-popover">
             {body}
           </DialogContent>
