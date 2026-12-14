@@ -574,10 +574,13 @@ export function BookingFlow({
                 {selectedDay ? (
                   <>
                     <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
-                      <h2 className="kalenda-booking-panel-title">
-                        {formatDayChip(selectedDay, tz).weekday},{" "}
-                        {formatDayChip(selectedDay, tz).date}
-                      </h2>
+                      <div className="kalenda-stack-sm">
+                        <h2 className="kalenda-booking-panel-title">Uhrzeit wählen</h2>
+                        <p className="kalenda-muted">
+                          {formatDayChip(selectedDay, tz).weekday},{" "}
+                          {formatDayChip(selectedDay, tz).date}
+                        </p>
+                      </div>
                       <Button
                         type="button"
                         onClick={() => {
@@ -724,7 +727,7 @@ export function BookingFlow({
               <p className="kalenda-booking-sticky-label">
                 {formatTime(selected.start, tz)} · {formatDayChip(selectedDay!, tz).date}
               </p>
-              <Button type="button" variant="primary" onClick={goToForm}>
+              <Button type="button" onClick={goToForm}>
                 Weiter zu Angaben
               </Button>
             </>
