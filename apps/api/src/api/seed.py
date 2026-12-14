@@ -4,16 +4,19 @@ Einstieg: ``python -m api.seed`` aus ``apps/api`` (siehe ``make seed``).
 Ein zweiter Lauf aktualisiert dieselben Zeilen und legt keine Duplikate an.
 """
 
+import argparse
 import asyncio
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import delete, or_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from db import dispose_engine, get_session_maker
-from db.models.booking import Booking, EventType
+from db.models.booking import Booking, EventType, Pageview, WaitlistEntry
 from db.models.trainer import Trainer
+from env.demo import env as demo_env
 
 VIENNA = ZoneInfo("Europe/Vienna")
 
@@ -262,15 +265,53 @@ async def seed_bookings(session: AsyncSession, trainer: Trainer) -> list[Booking
     return stored
 
 
+async def reset_demo(session: AsyncSession) -> bool:
+    """Demo-Zeilen entfernen. Ohne DEMO_MODE: nichts anfassen, False zurückgeben."""
+    if not demo_env.demo_mode:
+        print("DEMO_MODE ist aus. Nichts gelöscht.")
+        return False
+
+    slugs = [spec["slug"] for spec in DEMO_EVENTS]
+    tokens = [spec["token"] for spec in DEMO_BOOKINGS]
+    event_rows = (await session.execute(select(EventType).where(EventType.slug.in_(slugs)))).scalars().all()
+    event_ids = [row.id for row in event_rows]
+
+    booking_clauses = [Booking.cancel_token.in_(tokens)]
+    if event_ids:
+        booking_clauses.append(Booking.event_type_id.in_(event_ids))
+    await session.execute(delete(Booking).where(or_(*booking_clauses)))
+
+    if event_ids:
+        await session.execute(delete(WaitlistEntry).where(WaitlistEntry.event_type_id.in_(event_ids)))
+        await session.execute(delete(Pageview).where(Pageview.event_type_id.in_(event_ids)))
+        await session.execute(delete(EventType).where(EventType.id.in_(event_ids)))
+
+    trainer_rows = (await session.execute(select(Trainer).where(Trainer.email == DEMO_HOST_EMAIL))).scalars().all()
+    trainer_ids = [row.id for row in trainer_rows]
+    if trainer_ids:
+        await session.execute(
+            update(Booking).where(Booking.trainer_id.in_(trainer_ids)).values(trainer_id=None)
+        )
+        await session.execute(delete(Trainer).where(Trainer.id.in_(trainer_ids)))
+
+    await session.flush()
+    print("Demo-Daten gelöscht.")
+    return True
+
+
 async def seed_catalog(session: AsyncSession) -> Trainer:
     trainer = await upsert_host(session)
     await upsert_event_types(session, trainer)
     return trainer
 
 
-async def run_seed() -> None:
+async def run_seed(reset: bool = False) -> None:
     try:
         async with get_session_maker()() as session:
+            if reset:
+                wiped = await reset_demo(session)
+                if not wiped:
+                    return
             trainer = await seed_catalog(session)
             bookings = await seed_bookings(session, trainer)
             await session.commit()
@@ -284,7 +325,14 @@ async def run_seed() -> None:
 
 
 def main() -> None:
-    asyncio.run(run_seed())
+    parser = argparse.ArgumentParser(description="Demo-Daten für den Vitaltrainer-Host anlegen.")
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Nur mit DEMO_MODE: Demo-Zeilen löschen und neu schreiben. Sonst No-Op.",
+    )
+    args = parser.parse_args()
+    asyncio.run(run_seed(reset=args.reset))
 
 
 if __name__ == "__main__":
