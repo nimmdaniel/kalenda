@@ -60,7 +60,7 @@ export function EventList() {
             </div>
           </div>
           <p className="kalenda-catalog-lede">
-            Wähle einen Termin — Dauer und Ort siehst du auf einen Blick.
+            Wähle einen Termin. Danach Datum, Uhrzeit und deine Angaben — Schritt für Schritt.
           </p>
           {source === "fixture" ? (
             <p className="kalenda-catalog-demo">

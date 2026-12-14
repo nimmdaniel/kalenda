@@ -211,6 +211,11 @@ export function BookingFlow({
       }
     >
       <BrandChrome branding={chromeBranding}>
+      {!embed ? (
+        <p className="kalenda-booking-back">
+          <Link to="/">← Alle Termine</Link>
+        </p>
+      ) : null}
       <div className="kalenda-booking">
         <aside
           className={
@@ -222,47 +227,78 @@ export function BookingFlow({
         >
           <div className="kalenda-booking-host-top">
             {branding.logoDataUrl ? (
-              <img src={branding.logoDataUrl} alt="" className="kalenda-brand-logo" />
+              <img src={branding.logoDataUrl} alt="" className="kalenda-booking-logo" />
             ) : (
               <span
-                className="kalenda-swatch kalenda-booking-swatch"
-                style={{ background: meta.color || branding.accent }}
+                className="kalenda-booking-avatar"
+                style={{ background: branding.primary }}
                 aria-hidden="true"
-              />
+              >
+                {branding.name.trim().charAt(0).toUpperCase() || "K"}
+              </span>
             )}
-            <p className="kalenda-muted">{branding.name}</p>
+            <p className="kalenda-booking-host-name">{branding.name}</p>
           </div>
-          <h1 id="booking-event-title" className="kalenda-display">
+          <h1 id="booking-event-title" className="kalenda-booking-event-title">
             {eventType?.title ?? "Termin buchen"}
           </h1>
           {eventType ? (
             <ul className="kalenda-booking-facts">
-              <li>{formatDuration(eventType.duration_minutes)}</li>
-              <li>{formatPrice(eventType.price_cents)}</li>
-              {locationLabel ? <li>{locationLabel}</li> : null}
+              <li>
+                <span className="kalenda-booking-fact-label">Dauer</span>
+                <span className="kalenda-booking-fact-value">
+                  {formatDuration(eventType.duration_minutes)}
+                </span>
+              </li>
+              <li>
+                <span className="kalenda-booking-fact-label">Preis</span>
+                <span className="kalenda-booking-fact-value">
+                  {formatPrice(eventType.price_cents)}
+                </span>
+              </li>
+              {locationLabel ? (
+                <li>
+                  <span className="kalenda-booking-fact-label">Ort</span>
+                  <span className="kalenda-booking-fact-value">{locationLabel}</span>
+                </li>
+              ) : null}
             </ul>
           ) : null}
           {eventType?.description && !hideHeader ? (
             <p className="kalenda-body kalenda-booking-desc">{eventType.description}</p>
           ) : null}
           {source === "fixture" ? (
-            <p className="kalenda-muted">Demo-Daten — Backend nicht erreichbar oder leer.</p>
+            <p className="kalenda-booking-demo">Demo-Daten — Backend nicht erreichbar oder leer.</p>
           ) : null}
           {selected ? (
             <div className="kalenda-booking-summary kalenda-stack-sm">
-              <p className="kalenda-label">Gewählt</p>
-              <p className="kalenda-body">{formatDateTime(selected.start, tz)} Uhr</p>
-              <p className="kalenda-muted">{formatTimezoneLabelShort(tz)}</p>
+              <p className="kalenda-booking-fact-label">Gewählt</p>
+              <p className="kalenda-booking-fact-value">
+                {formatDateTime(selected.start, tz)} Uhr
+              </p>
+              <p className="kalenda-booking-demo">{formatTimezoneLabelShort(tz)}</p>
             </div>
           ) : selectedDay ? (
             <div className="kalenda-booking-summary kalenda-stack-sm">
-              <p className="kalenda-label">Tag</p>
-              <p className="kalenda-body">{formatDayChip(selectedDay, tz).weekday}, {formatDayChip(selectedDay, tz).date}</p>
+              <p className="kalenda-booking-fact-label">Tag</p>
+              <p className="kalenda-booking-fact-value">
+                {formatDayChip(selectedDay, tz).weekday}, {formatDayChip(selectedDay, tz).date}
+              </p>
             </div>
           ) : null}
         </aside>
 
         <section className="kalenda-booking-main" aria-label="Terminwahl">
+          <nav className="kalenda-booking-steps" aria-label="Buchungsschritte">
+            <span data-done={Boolean(selectedDay) || step === "form"}>1. Datum</span>
+            <span aria-hidden="true">→</span>
+            <span data-current={Boolean(selectedDay) && step === "pick"} data-done={step === "form"}>
+              2. Zeit
+            </span>
+            <span aria-hidden="true">→</span>
+            <span data-current={step === "form"}>3. Angaben</span>
+          </nav>
+
           {error ? (
             <p className="kalenda-error" role="alert">
               {error}
@@ -270,12 +306,18 @@ export function BookingFlow({
           ) : null}
 
           {slots === null && !error ? (
-            <p className="kalenda-muted">Lade freie Termine …</p>
+            <div className="kalenda-booking-loading" aria-busy="true">
+              <p className="kalenda-booking-demo">Lade freie Termine …</p>
+              <div className="kalenda-catalog-skeleton" aria-hidden="true" />
+            </div>
           ) : null}
 
           {step === "pick" ? (
             <div className="kalenda-booking-pick">
               <div className="kalenda-booking-cal-col">
+                <h2 className="kalenda-booking-panel-title">
+                  {selectedDay ? "Datum" : "Datum wählen"}
+                </h2>
                 {slots && slots.length === 0 && !error ? (
                   <p className="kalenda-body">Keine freien Termine in den nächsten 14 Tagen.</p>
                 ) : null}
@@ -300,8 +342,9 @@ export function BookingFlow({
                 {selectedDay ? (
                   <>
                     <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
-                      <h2 className="kalenda-headline">
-                        {formatDayChip(selectedDay, tz).weekday}, {formatDayChip(selectedDay, tz).date}
+                      <h2 className="kalenda-booking-panel-title">
+                        {formatDayChip(selectedDay, tz).weekday},{" "}
+                        {formatDayChip(selectedDay, tz).date}
                       </h2>
                       <button
                         type="button"
@@ -334,8 +377,8 @@ export function BookingFlow({
                     </div>
                   </>
                 ) : byDay.length > 0 ? (
-                  <p className="kalenda-muted kalenda-booking-slots-hint">
-                    Wähle einen Tag im Kalender.
+                  <p className="kalenda-booking-slots-hint">
+                    Wähle links einen Tag — danach erscheinen die Uhrzeiten.
                   </p>
                 ) : null}
               </div>
@@ -343,11 +386,11 @@ export function BookingFlow({
           ) : null}
 
           {step === "form" && selected ? (
-            <form className="kalenda-panel kalenda-stack kalenda-invitee" onSubmit={submit}>
+            <form className="kalenda-stack kalenda-invitee" onSubmit={submit}>
               <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
                 <div className="kalenda-stack-sm">
-                  <h2 className="kalenda-headline">Deine Angaben</h2>
-                  <p className="kalenda-muted">
+                  <h2 className="kalenda-booking-panel-title">Deine Angaben</h2>
+                  <p className="kalenda-booking-demo">
                     {formatDateTime(selected.start, tz)} Uhr · {formatTimezoneLabelShort(tz)}
                   </p>
                 </div>
