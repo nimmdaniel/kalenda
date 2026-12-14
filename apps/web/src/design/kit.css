@@ -546,6 +546,15 @@
   color: var(--color-ink-muted);
 }
 
+.kalenda-swatch {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
 .kalenda-shell-user {
   position: relative;
 }
