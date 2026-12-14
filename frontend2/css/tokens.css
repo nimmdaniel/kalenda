@@ -110,4 +110,8 @@
 
   --grain-image: url("../grain.svg");
   --grain-opacity: 0.14;
+  --grain-size: 140px;
+
+  /* Themes in themes/*.css override the brand tokens above. Success and danger stay here. */
+  --style-display: italic;
 }

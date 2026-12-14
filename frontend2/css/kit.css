@@ -67,7 +67,7 @@
   pointer-events: none;
   opacity: var(--grain-opacity);
   background-image: var(--grain-image);
-  background-size: 140px 140px;
+  background-size: var(--grain-size) var(--grain-size);
   mix-blend-mode: multiply;
 }
 
@@ -130,7 +130,7 @@
 }
 
 .kal-italic {
-  font-style: italic;
+  font-style: var(--style-display);
 }
 
 .kal-title {
@@ -488,7 +488,7 @@ summary.kal-btn {
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--style-display);
   font-size: var(--text-meta);
   color: var(--color-on-cover);
 }
@@ -532,7 +532,7 @@ summary.kal-btn {
 .kal-weekday {
   text-align: center;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--style-display);
   font-size: var(--text-meta);
   color: var(--color-ink-soft);
   padding-block: var(--space-1);
@@ -640,7 +640,8 @@ summary.kal-btn {
   transition: transform var(--duration-fast) var(--ease);
 }
 
-.kal-ledger-link:hover .kal-go {
+.kal-ledger-link:hover .kal-go,
+.kal-theme:hover .kal-go {
   transform: translateX(var(--space-1));
 }
 
@@ -665,7 +666,7 @@ summary.kal-btn {
 
 .kal-wordmark {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--style-display);
   font-weight: var(--weight-display);
   font-size: var(--text-title);
   letter-spacing: var(--track-display);
@@ -869,6 +870,64 @@ summary.kal-btn {
     animation: none;
     transition: none;
     transform: none;
+  }
+}
+
+/* Theme gallery. Colours come from the card's own data-theme. */
+
+.kal-theme-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kal-theme {
+  display: grid;
+  grid-template-columns: calc(var(--space-8) + var(--space-7) + var(--space-2)) minmax(0, 1fr);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-lift);
+  text-decoration: none;
+}
+
+.kal-theme[aria-current="true"] {
+  box-shadow: var(--shadow-lift), inset 0 0 0 var(--line-width-strong) var(--color-accent);
+}
+
+.kal-theme-cover {
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-4);
+  background: var(--color-cover);
+  color: var(--color-on-cover);
+  border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+  box-shadow: inset var(--spine) 0 0 var(--color-spine);
+  font-family: var(--font-display);
+  font-style: var(--style-display);
+  font-size: var(--text-title);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--track-display);
+}
+
+.kal-theme-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+}
+
+@media (min-width: 800px) {
+  .kal-theme-list {
+    grid-template-columns: 1fr 1fr;
   }
 }
 

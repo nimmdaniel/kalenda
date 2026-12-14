@@ -1,0 +1,39 @@
+/* Werkstatt. Holzdeckel, schmale Schrift, Marine nur für die Aktion. */
+
+:root[data-theme="werkstatt"],
+[data-theme="werkstatt"] {
+  --color-paper: #efe4d2;
+  --color-sheet: #fbf6ec;
+  --color-ink: #24170e;
+  --color-ink-soft: #5c4632;
+  --color-faint: #8a7158;
+  --color-line: #d7c6ae;
+  --color-line-control: #6e5640;
+  --color-cover: #3a2414;
+  --color-spine: #2a1b0d;
+  --color-on-cover: #f8f1e4;
+  --color-on-cover-soft: #e4d3b8;
+  --color-accent: #1b2c4a;
+  --color-accent-hover: #121e36;
+  --color-on-accent: #f7f3ea;
+  --color-accent-wash: #e6ebf4;
+  --color-scrim: rgb(36 23 14 / 50%);
+
+  --font-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --font-ui: "Barlow", "Avenir Next", "Segoe UI", sans-serif;
+  --style-display: normal;
+  --text-display: clamp(2.75rem, 6.5vw, 4.75rem);
+  --text-display-lh: 0.95;
+  --text-cover: clamp(2.1rem, 2.6vw, 3rem);
+  --weight-display: 600;
+  --track-display: 0.01em;
+  --track-kicker: 0.16em;
+
+  --radius-control: 0.125rem;
+  --radius-panel: 0.25rem;
+  --shadow-rest: none;
+  --shadow-lift: 0 14px 28px rgb(36 23 14 / 12%);
+  --shadow-dialog: 0 22px 50px rgb(36 23 14 / 22%);
+  --spine: 0.875rem;
+  --grain-opacity: 0.22;
+}

@@ -1,0 +1,39 @@
+/* Praxis. Ordination. Kühles Weiß, dunkle Decke, ruhige Serife. */
+
+:root[data-theme="praxis"],
+[data-theme="praxis"] {
+  --color-paper: #eef1f4;
+  --color-sheet: #f7f9fb;
+  --color-ink: #1a1e24;
+  --color-ink-soft: #454d5a;
+  --color-faint: #66707c;
+  --color-line: #d3d9e0;
+  --color-line-control: #556070;
+  --color-cover: #121820;
+  --color-spine: #0c1016;
+  --color-on-cover: #f4f7fa;
+  --color-on-cover-soft: #c9d2dc;
+  --color-accent: #1a3f72;
+  --color-accent-hover: #122c52;
+  --color-on-accent: #f4f7fb;
+  --color-accent-wash: #e4ebf5;
+  --color-scrim: rgb(18 24 32 / 46%);
+
+  --font-display: "Newsreader", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+  --font-ui: "Public Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --style-display: italic;
+  --text-display: clamp(2.5rem, 6vw, 4.25rem);
+  --text-display-lh: 1.08;
+  --text-cover: clamp(1.85rem, 2.2vw, 2.5rem);
+  --weight-display: 500;
+  --track-display: -0.01em;
+  --track-kicker: 0.12em;
+
+  --radius-control: 0.25rem;
+  --radius-panel: 0.5rem;
+  --shadow-rest: none;
+  --shadow-lift: 0 16px 40px rgb(18 24 32 / 8%);
+  --shadow-dialog: 0 24px 60px rgb(18 24 32 / 18%);
+  --spine: 0.5rem;
+  --grain-opacity: 0;
+}

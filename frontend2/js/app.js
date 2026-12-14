@@ -1,11 +1,64 @@
 (function () {
-  const data = KalendaData;
   const app = document.getElementById("app");
   const today = startOfDay(new Date());
 
+  function themeById(id) {
+    return KalendaThemes.find((item) => item.id === id);
+  }
+
+  function initialThemeId() {
+    const params = new URLSearchParams(location.search);
+    if (params.has("theme")) {
+      const id = params.get("theme");
+      if (themeById(id)) return id;
+      return "siegelstunde";
+    }
+    const stored = sessionStorage.getItem("kalenda-theme");
+    if (themeById(stored)) return stored;
+    return "siegelstunde";
+  }
+
+  function syncThemeUrl() {
+    try {
+      const url = new URL(location.href);
+      const current = url.searchParams.get("theme");
+      if (themeById(current) && current === theme.id) return;
+      if (!url.searchParams.has("theme") && theme.id === "siegelstunde") return;
+      if (theme.id === "siegelstunde" && url.searchParams.has("theme") && !themeById(current)) {
+        url.searchParams.delete("theme");
+        history.replaceState(null, "", url);
+        return;
+      }
+      if (theme.id !== "siegelstunde" && current !== theme.id) {
+        url.searchParams.set("theme", theme.id);
+        history.replaceState(null, "", url);
+      }
+    } catch {
+      /* file:// may refuse replaceState. The page still renders. */
+    }
+  }
+
+  function cloneEvents(source) {
+    return source.events.map((item) => ({ ...item, active: item.active !== false }));
+  }
+
+  function cloneBookings(source) {
+    return source.bookings.map((item) => ({ ...item }));
+  }
+
+  let theme = themeById(initialThemeId()) || themeById("siegelstunde");
+  document.documentElement.dataset.theme = theme.id;
+  sessionStorage.setItem("kalenda-theme", theme.id);
+  syncThemeUrl();
+
+  const data = {
+    host: theme.host,
+    zones: KalendaZones,
+  };
+
   const state = {
-    events: data.events.map((e) => ({ ...e, active: true })),
-    bookings: data.bookings.map((b) => ({ ...b })),
+    events: cloneEvents(theme),
+    bookings: cloneBookings(theme),
     session: readSession(),
     zone: "Europe/Vienna",
     month: today.getMonth(),
@@ -187,12 +240,45 @@
         </details>
       </header>
       <main class="kal-page" id="inhalt">${inner}</main>
-      <footer class="kal-footer"><span>kalenda · Schreibtisch</span><a class="kal-link" href="#/">Buchungsseite</a></footer>
+      <footer class="kal-footer"><span>kalenda · Schreibtisch</span><span class="kal-cluster"><a class="kal-link" href="#/themes">Themes</a><a class="kal-link" href="#/">Buchungsseite</a></span></footer>
     </div>`;
   }
 
   function publicFoot() {
-    return `<footer class="kal-footer"><span>kalenda</span><a class="kal-link" href="#/login">Für Hosts</a></footer>`;
+    return `<footer class="kal-footer"><span>kalenda</span><span class="kal-cluster"><a class="kal-link" href="#/themes">Themes</a><a class="kal-link" href="#/login">Für Hosts</a></span></footer>`;
+  }
+
+  function viewThemes() {
+    state.title = "Themes · kalenda";
+    const cards = KalendaThemes.map((item) => {
+      const current = item.id === theme.id ? ' aria-current="true"' : "";
+      return `<li>
+        <a class="kal-theme kal-rise" data-theme="${esc(item.id)}" href="?theme=${esc(item.id)}#/"${current}>
+          <span class="kal-theme-cover">${esc(item.host.monogram)}</span>
+          <span class="kal-theme-body">
+            <span class="kal-kicker">${esc(item.label)}</span>
+            <span class="kal-title">${esc(item.host.name)}</span>
+            <span class="kal-meta">${esc(item.trade)} · ${esc(item.fonts)}</span>
+            <span class="kal-meta">${esc(item.note)}</span>
+            <span class="kal-go">${item.id === theme.id ? "Gerade aktiv" : "Ansehen"}</span>
+          </span>
+        </a>
+      </li>`;
+    }).join("");
+    return `<div class="kal-root">
+      <a class="kal-skip" href="#inhalt">Zum Inhalt</a>
+      <main class="kal-page" id="inhalt">
+        <header class="kal-mast kal-rise">
+          <div class="kal-stack-sm">
+            <p class="kal-kicker">Themes</p>
+            <h1 class="kal-display">Die Firma trägt ihr eigenes Buch.</h1>
+            <p class="kal-lede">Ein eigener Terminkalender auf dem Server der Firma, in ihrem Aussehen. Beides ist in der Dienstleistung enthalten.</p>
+          </div>
+        </header>
+        <ul class="kal-theme-list">${cards}</ul>
+      </main>
+      ${publicFoot()}
+    </div>`;
   }
 
   function viewCatalog(empty) {
@@ -388,7 +474,7 @@
     if (!record) {
       return `<div class="kal-root"><main class="kal-page" id="inhalt"><div class="kal-stack"><h1 class="kal-display">Unter diesem Link liegt kein Termin.</h1><a class="kal-btn kal-btn-primary" href="#/">Alle Termine</a></div></main>${publicFoot()}</div>`;
     }
-    const event = anyEvent(record.slug) || { name: record.event, minutes: 60, where: "Studio Wien", summary: "", price: "" };
+    const event = anyEvent(record.slug) || { name: record.event, minutes: 60, where: theme.places[0], summary: "", price: "" };
     const cancelled = record.status === "storniert" || (own && state.cancelled);
     const body = cancelled
       ? `<p class="kal-kicker">Verwalten</p><h2 class="kal-display">Der Termin ist storniert.</h2><a class="kal-btn kal-btn-primary" href="#/">Neuen Termin wählen</a>`
@@ -564,7 +650,7 @@
           <div class="kal-dialog-body">
             ${field({ id: "new-name", name: "name", label: "Name", value: state.draft.name, error: state.errors.draftName, autocomplete: "off", autofocus: true })}
             ${field({ id: "new-min", name: "minutes", label: "Dauer", value: state.draft.minutes, options: [["20", "20 min"], ["30", "30 min"], ["60", "60 min"]] })}
-            ${field({ id: "new-where", name: "where", label: "Ort", value: state.draft.where, options: [["Video", "Video"], ["Studio Wien", "Studio Wien"], ["Telefon", "Telefon"]] })}
+            ${field({ id: "new-where", name: "where", label: "Ort", value: state.draft.where, options: theme.places.map((place) => [place, place]) })}
             <div class="kal-cluster">
               <button type="button" class="kal-btn kal-btn-secondary" data-act="close-dialog">Abbrechen</button>
               <button type="submit" class="kal-btn kal-btn-primary">Anlegen</button>
@@ -599,6 +685,7 @@
       return;
     }
     if (path === "/" || path === "") html = viewCatalog(false);
+    else if (path === "/themes") html = viewThemes();
     else if (path === "/leer") html = viewCatalog(true);
     else if (path === "/login") html = viewLogin();
     else if (path === "/kit") html = viewKit();

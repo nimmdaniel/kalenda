@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -124,6 +124,75 @@ test("washes stay on hue and accent is not a state colour", () => {
   const accent = hue(token("--color-accent"));
   if (hueDelta(accent, hue(token("--color-success"))) < 20) throw new Error("accent near success");
   if (hueDelta(accent, hue(token("--color-danger"))) < 20) throw new Error("accent near danger");
+});
+
+function decls(css) {
+  const map = new Map();
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const match of stripped.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+    map.set(match[1], match[2].trim());
+  }
+  return map;
+}
+
+const themeDir = path.join(root, "themes");
+const themeFiles = readdirSync(themeDir).filter((name) => name.endsWith(".css") && !name.startsWith("_"));
+const brandKeys = [
+  "--color-paper", "--color-sheet", "--color-ink", "--color-ink-soft",
+  "--color-line-control", "--color-cover", "--color-on-cover", "--color-on-cover-soft",
+  "--color-accent", "--color-accent-hover", "--color-on-accent", "--color-accent-wash",
+  "--font-display", "--font-ui",
+];
+
+test("each theme clears contrast and stays off the state hues", () => {
+  const base = decls(tokensCss);
+  const success = base.get("--color-success");
+  const danger = base.get("--color-danger");
+  const floors = [
+    ["--color-ink", "--color-paper", 4.5],
+    ["--color-ink", "--color-sheet", 4.5],
+    ["--color-ink-soft", "--color-paper", 4.5],
+    ["--color-ink-soft", "--color-sheet", 4.5],
+    ["--color-on-accent", "--color-accent", 4.5],
+    ["--color-on-accent", "--color-accent-hover", 4.5],
+    ["--color-on-cover", "--color-cover", 4.5],
+    ["--color-on-cover-soft", "--color-cover", 4.5],
+    ["--color-line-control", "--color-sheet", 3],
+    ["--color-accent", "--color-sheet", 3],
+  ];
+  for (const file of themeFiles) {
+    const css = readFileSync(path.join(themeDir, file), "utf8");
+    if (/--color-success\s*:|--color-danger\s*:/.test(css)) {
+      throw new Error(`${file} overrides a state colour`);
+    }
+    const own = decls(css);
+    const get = (name) => {
+      const value = own.get(name);
+      if (!value) throw new Error(`${file} missing ${name}`);
+      return value;
+    };
+    for (const name of brandKeys) get(name);
+    for (const [fg, bg, min] of floors) {
+      const ratio = contrast(get(fg), get(bg));
+      if (ratio < min) throw new Error(`${file} ${fg} on ${bg} is ${ratio}:1`);
+    }
+    const accent = hue(get("--color-accent"));
+    const washDelta = hueDelta(accent, hue(get("--color-accent-wash")));
+    const hoverDelta = hueDelta(accent, hue(get("--color-accent-hover")));
+    if (washDelta > 8) throw new Error(`${file} wash hue Δ ${washDelta}`);
+    if (hoverDelta > 8) throw new Error(`${file} hover hue Δ ${hoverDelta}`);
+    if (hueDelta(accent, hue(success)) < 20) throw new Error(`${file} accent near success`);
+    if (hueDelta(accent, hue(danger)) < 20) throw new Error(`${file} accent near danger`);
+  }
+});
+
+test("theme files match the registry", () => {
+  const registry = readFileSync(path.join(themeDir, "registry.js"), "utf8");
+  const ids = [...registry.matchAll(/id:\s*"([a-z0-9-]+)",\s*\n\s*label:/g)].map((match) => match[1]).sort();
+  const files = themeFiles.map((name) => name.replace(/\.css$/, "")).sort();
+  if (ids.join() !== files.join()) throw new Error(`registry ${ids} vs files ${files}`);
+  const htmlThemes = [...html.matchAll(/themes\/([a-z0-9-]+)\.css/g)].map((match) => match[1]).sort();
+  if (htmlThemes.join() !== files.join()) throw new Error(`index ${htmlThemes} vs files ${files}`);
 });
 
 test("theme-color and favicon mirror tokens", () => {

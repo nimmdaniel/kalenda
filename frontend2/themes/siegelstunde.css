@@ -1,0 +1,39 @@
+/* Siegelstunde. Studio. Warmes Papier, dunkler Einband, Tide nur für die Aktion. */
+
+:root[data-theme="siegelstunde"],
+[data-theme="siegelstunde"] {
+  --color-paper: #e7e0d4;
+  --color-sheet: #faf6f0;
+  --color-ink: #1c1714;
+  --color-ink-soft: #5e564e;
+  --color-faint: #8a7f72;
+  --color-line: #c4b7a6;
+  --color-line-control: #6f6458;
+  --color-cover: #1c1714;
+  --color-spine: #100e0c;
+  --color-on-cover: #faf6f0;
+  --color-on-cover-soft: #d4c9ba;
+  --color-accent: #164a56;
+  --color-accent-hover: #0f3842;
+  --color-on-accent: #fffaf4;
+  --color-accent-wash: #e5f1f3;
+  --color-scrim: rgb(28 23 20 / 46%);
+
+  --font-display: "Fraunces", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+  --font-ui: "Figtree", "Avenir Next", "Segoe UI", sans-serif;
+  --style-display: italic;
+  --text-display: clamp(2.5rem, 6vw, 4.25rem);
+  --text-display-lh: 1.05;
+  --text-cover: clamp(2rem, 2.4vw, 2.7rem);
+  --weight-display: 500;
+  --track-display: -0.02em;
+  --track-kicker: 0.14em;
+
+  --radius-control: 0.625rem;
+  --radius-panel: 1.25rem;
+  --shadow-rest: none;
+  --shadow-lift: 0 18px 40px rgb(28 23 20 / 8%);
+  --shadow-dialog: 0 24px 70px rgb(28 23 20 / 22%);
+  --spine: 0.75rem;
+  --grain-opacity: 0.14;
+}
