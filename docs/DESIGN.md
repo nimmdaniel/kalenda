@@ -71,6 +71,8 @@ Invitees: kein „App anmelden“. Zurück-Link „Alle Termine“ ok.
 
 Greift auf `/`, `/b/*`, Embed-iframe: Logo, Primärfarbe, Confirmation-Texte, Powered-by-Toggle, Custom CSS/HTML (Host-owned).
 
+Firmen-Themes als Dienstleistung sind eine eigene Fläche (`frontend2/`, Ablauf in [`THEMES.md`](THEMES.md)). Sie ersetzen dieses Kit nicht.
+
 ## Agenten-Hinweise
 
 - Öffentliche Flächen: Klassen `kalenda-page-catalog`, `kalenda-page-booking`, `kalenda-event-card` — nicht Tailwind-`dark:` für Produkt-UI.

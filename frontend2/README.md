@@ -2,7 +2,7 @@
 
 Arbeitskopie von `frontend/`. Dort bleibt Siegelstunde als erstes Theme stehen und wird nicht mehr geändert. Neue Brandings gehören hierher.
 
-Angebot, Stand 2026-12-14, noch keine Produktentscheidung in `PRODUCT.md`: ein eigener Terminkalender auf dem Server der Firma, im Aussehen der Firma. Beides ist in der Dienstleistung enthalten. Kommt ein Auftrag, wird aus `themes/_template.css` ein Theme gebaut. Die vier Themes hier zeigen die Spanne.
+Angebot und Ablauf: [`docs/THEMES.md`](../docs/THEMES.md). Kommt ein Auftrag, wird aus `themes/_template.css` ein Theme gebaut. Die vier Themes hier zeigen die Spanne.
 
 Öffnen: `index.html` im Browser (kein Build). Klassische Skripte, kein Server nötig. `?theme=nordkante` wählt das Branding, ebenso `praxis`, `werkstatt`, `siegelstunde`. Ohne Parameter gilt die letzte Wahl in diesem Browser, sonst Siegelstunde. Die Übersicht liegt auf `#/themes`.
 

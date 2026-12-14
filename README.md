@@ -8,6 +8,7 @@ Self-hosted Calendly-style booking (FastAPI + TanStack Start).
 - [Admin bookings (host)](docs/ADMIN_BOOKINGS.md) — `/app/bookings`, API, migrations
 - [Deploy](docs/DEPLOY.md)
 - [Product plan](docs/PLAN.md)
+- [Firmen-Themes](docs/THEMES.md) — Self-Hosting plus firmeneigenes Theme, Vorlage und Beispiele
 
 ## Dev
 
