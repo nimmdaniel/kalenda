@@ -14,6 +14,8 @@ import { slugify } from "../../admin/slug";
 import type { AdminEventType, AdminEventTypeInput } from "../../admin/types";
 import { AdminApiError } from "../../admin/types";
 import { formatDuration } from "../../booking/format";
+import { AvailabilityEditor } from "./AvailabilityEditor";
+import { getAvailabilityExtras } from "./availabilityMeta";
 import {
   DEFAULT_META,
   LOCATION_LABELS,
@@ -73,6 +75,7 @@ export function EventTypesPage() {
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [editing, setEditing] = useState<AdminEventType | null>(null);
   const [creating, setCreating] = useState(false);
+  const [availabilityFor, setAvailabilityFor] = useState<AdminEventType | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [slugTouched, setSlugTouched] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -130,6 +133,7 @@ export function EventTypesPage() {
   }
 
   function startCreate() {
+    setAvailabilityFor(null);
     setEditing(null);
     setCreating(true);
     setForm(emptyForm());
@@ -138,10 +142,18 @@ export function EventTypesPage() {
   }
 
   function startEdit(et: AdminEventType) {
+    setAvailabilityFor(null);
     setCreating(false);
     setEditing(et);
     setForm(fromEvent(et));
     setSlugTouched(true);
+    setError(null);
+  }
+
+  function startAvailability(et: AdminEventType) {
+    setCreating(false);
+    setEditing(null);
+    setAvailabilityFor(et);
     setError(null);
   }
 
@@ -274,6 +286,20 @@ export function EventTypesPage() {
   }
 
   const showForm = creating || editing;
+
+  if (availabilityFor && apiToken) {
+    return (
+      <AvailabilityEditor
+        eventType={availabilityFor}
+        apiToken={apiToken}
+        onClose={() => setAvailabilityFor(null)}
+        onSaved={() => {
+          setMetaTick((n) => n + 1);
+          void load();
+        }}
+      />
+    );
+  }
 
   return (
     <section className="kalenda-stack">
@@ -513,6 +539,13 @@ export function EventTypesPage() {
                   {formatDuration(et.duration_minutes)}
                   {" · "}
                   {LOCATION_LABELS[meta.location_type]}
+                  {" · "}
+                  {et.weekly_windows.length} Fenster
+                  {" · "}
+                  {getAvailabilityExtras(et.slug).timezone}
+                  {getAvailabilityExtras(et.slug).overrides.length
+                    ? ` · ${getAvailabilityExtras(et.slug).overrides.length} Overrides`
+                    : ""}
                 </p>
                 {et.description ? <p className="kalenda-body">{et.description}</p> : null}
                 <div className="kalenda-row">
@@ -536,6 +569,13 @@ export function EventTypesPage() {
                     onClick={() => startEdit(et)}
                   >
                     Bearbeiten
+                  </button>
+                  <button
+                    type="button"
+                    className="kalenda-btn kalenda-btn-secondary"
+                    onClick={() => startAvailability(et)}
+                  >
+                    Verfügbarkeit
                   </button>
                   <button
                     type="button"
