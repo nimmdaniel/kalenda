@@ -14,22 +14,63 @@ import type {
   BookingSource,
   CreateBookingInput,
   EventTypePublic,
+  PublicCreateBookingBody,
   Slot,
 } from "./types";
 import { BookingApiError } from "./types";
 
 type Result<T> = { data: T; source: BookingSource };
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${apiOrigin(env.VITE_API_URL)}/api/booking${path}`, init);
+type ErrorBody = {
+  detail?:
+    | string
+    | { field_errors?: Record<string, string>; missing_required?: string[] }
+    | Array<{ loc?: (string | number)[]; msg?: string }>;
+};
+
+function parseApiError(status: number, body: ErrorBody): BookingApiError {
+  const detail = body.detail;
+  if (Array.isArray(detail)) {
+    const fieldErrors: Record<string, string> = {};
+    for (const item of detail) {
+      const loc = item.loc ?? [];
+      const key = String(loc[loc.length - 1] ?? "_form");
+      if (item.msg && !fieldErrors[key]) fieldErrors[key] = item.msg;
+    }
+    if (Object.keys(fieldErrors).length > 0) {
+      return new BookingApiError(status, "Bitte prüfe deine Angaben.", fieldErrors);
+    }
+  }
+  if (typeof detail === "object" && detail !== null && "field_errors" in detail && detail.field_errors) {
+    return new BookingApiError(status, "Bitte prüfe deine Angaben.", detail.field_errors);
+  }
+  if (typeof detail === "string") {
+    if (status === 409) {
+      return new BookingApiError(
+        status,
+        "Dieser Termin wurde gerade vergeben. Bitte wähle eine andere Uhrzeit.",
+      );
+    }
+    return new BookingApiError(status, detail);
+  }
+  return new BookingApiError(status, `Anfrage fehlgeschlagen (${status})`);
+}
+
+async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { detail?: string };
-    throw new BookingApiError(
-      res.status,
-      body.detail ?? `Anfrage fehlgeschlagen (${res.status})`,
-    );
+    const body = (await res.json().catch(() => ({}))) as ErrorBody;
+    throw parseApiError(res.status, body);
   }
   return res.json() as Promise<T>;
+}
+
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  return requestJson(`${apiOrigin(env.VITE_API_URL)}/api/booking${path}`, init);
+}
+
+async function publicFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  return requestJson(`${apiOrigin(env.VITE_API_URL)}/api/public${path}`, init);
 }
 
 export async function listEventTypes(): Promise<Result<EventTypePublic[]>> {
@@ -77,18 +118,48 @@ export async function createBooking(
   if (preferFixture) {
     return { data: fixtureBooking(input, durationMinutes), source: "fixture" };
   }
-  const data = await apiFetch<Booking>("/bookings", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  return { data, source: "api" };
+  const slug = input.event_type_slug;
+  const publicBody: PublicCreateBookingBody = {
+    start: input.start,
+    guest_name: input.guest_name,
+    guest_email: input.guest_email,
+    guest_phone: input.guest_phone,
+    guest_note: input.notes,
+    tz: input.tz,
+    privacy_accepted: input.privacy_accepted ?? true,
+    website: input.website ?? "",
+    answers: input.answers,
+  };
+  try {
+    const data = await publicFetch<Booking>(
+      `/event-types/${encodeURIComponent(slug)}/bookings`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(publicBody),
+      },
+    );
+    return { data, source: "api" };
+  } catch (err) {
+    if (err instanceof BookingApiError) throw err;
+    const data = await apiFetch<Booking>("/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    return { data, source: "api" };
+  }
 }
 
 export async function getBookingByToken(token: string): Promise<Result<Booking>> {
   try {
-    const data = await apiFetch<Booking>(`/bookings/${encodeURIComponent(token)}`);
-    return { data, source: "api" };
+    try {
+      const data = await publicFetch<Booking>(`/bookings/${encodeURIComponent(token)}`);
+      return { data, source: "api" };
+    } catch {
+      const data = await apiFetch<Booking>(`/bookings/${encodeURIComponent(token)}`);
+      return { data, source: "api" };
+    }
   } catch (err) {
     const fixture = getFixtureBooking(token);
     if (fixture) return { data: fixture, source: "fixture" };

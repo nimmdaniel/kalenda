@@ -76,3 +76,16 @@ export function groupSlotsByDay<T extends { start: string }>(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([day, daySlots]) => ({ day, slots: daySlots }));
 }
+
+export function formatTimezoneLabelShort(tz: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat(DE, {
+      timeZone: tz,
+      timeZoneName: "shortOffset",
+    }).formatToParts(new Date());
+    const offset = parts.find((p) => p.type === "timeZoneName")?.value ?? "";
+    return offset ? `${tz} · ${offset}` : tz;
+  } catch {
+    return tz;
+  }
+}

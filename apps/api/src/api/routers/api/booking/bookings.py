@@ -29,6 +29,7 @@ class BookingCreate(BaseModel):
     start: datetime
     guest_name: str
     guest_email: EmailStr
+    guest_phone: str | None = None
     notes: str = ""
     tz: str = "Europe/Vienna"  # guest IANA timezone, validated; windows stay in business tz
     answers: dict[str, str] = Field(default_factory=dict)  # intake answers, keyed by field key
@@ -40,8 +41,11 @@ class BookingPublic(BaseModel):
     end: datetime
     guest_name: str
     guest_email: str
+    guest_phone: str | None = None
+    guest_timezone: str = "Europe/Vienna"
     status: str
     cancel_token: str
+    public_token: str = ""  # Epic 13: same as cancel_token for confirmation URLs
     event_type_slug: str = ""
     video_url: str | None = None
     payment_status: str = "none"
@@ -61,8 +65,11 @@ def _to_public(
         end=booking.end,
         guest_name=booking.guest_name,
         guest_email=booking.guest_email,
+        guest_phone=booking.guest_phone,
+        guest_timezone=booking.guest_timezone,
         status=booking.status,
         cancel_token=booking.cancel_token,
+        public_token=booking.cancel_token,
         event_type_slug=event_type_slug,
         video_url=booking.video_url,
         payment_status=booking.payment_status,
@@ -195,6 +202,8 @@ async def create_booking(
         end=end,
         guest_name=payload.guest_name,
         guest_email=payload.guest_email,
+        guest_phone=(payload.guest_phone or "").strip() or None,
+        guest_timezone=payload.tz,
         notes=payload.notes,
         answers=payload.answers,
         trainer_id=trainer.id if trainer else None,

@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
@@ -16,20 +16,17 @@ import {
 import { loadConnections } from "../app/connections/store";
 import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifications";
 import { getEventTypeMeta, LOCATION_LABELS } from "../app/event-types/meta";
-import {
-  attributionToAnswers,
-  captureAttribution,
-  hasTrackingConsent,
-  setTrackingConsent,
-} from "./attribution";
+import { captureAttribution } from "./attribution";
+import { BookingInviteeForm } from "./BookingInviteeForm";
 import { monthStart, parseIsoDay, todayIsoDay } from "./calendar";
-import { createBooking, getAvailability, getEventType } from "./data";
+import { getAvailability, getEventType } from "./data";
 import {
   formatDateTime,
   formatDayChip,
   formatDuration,
   formatPrice,
   formatTime,
+  formatTimezoneLabelShort,
   groupSlotsByDay,
   guestTimeZone,
 } from "./format";
@@ -61,6 +58,7 @@ export function BookingFlow({
   theme = "auto",
   primaryOverride,
 }: Props) {
+  const navigate = useNavigate();
   const detectedTz = useMemo(() => guestTimeZone(), []);
   const [tz, setTz] = useState(detectedTz);
   const [branding, setBranding] = useState<Branding>(() => loadBranding());
@@ -78,13 +76,7 @@ export function BookingFlow({
   });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selected, setSelected] = useState<Slot | null>(null);
-  const [guestName, setGuestName] = useState("");
-  const [guestEmail, setGuestEmail] = useState("");
-  const [notes, setNotes] = useState("");
-  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [booking, setBooking] = useState<Booking | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [trackingConsent, setTrackingConsentState] = useState(false);
 
   const meta = useMemo(() => getEventTypeMeta(slug), [slug]);
 
@@ -123,7 +115,6 @@ export function BookingFlow({
     );
     applyBranding(b);
     setBranding(b);
-    setTrackingConsentState(hasTrackingConsent());
     captureAttribution();
     return () => {
       document.documentElement.setAttribute("data-theme", "light");
@@ -155,40 +146,6 @@ export function BookingFlow({
     if (!selectedDay) return [];
     return byDay.find((d) => d.day === selectedDay)?.slots ?? [];
   }, [byDay, selectedDay]);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!selected || !eventType) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      const attr = attributionToAnswers(captureAttribution());
-      const created = await createBooking(
-        {
-          event_type_slug: slug,
-          start: selected.start,
-          guest_name: guestName.trim(),
-          guest_email: guestEmail.trim(),
-          notes: notes.trim(),
-          tz,
-          answers: { ...attr, ...answers },
-        },
-        eventType.duration_minutes,
-        source === "fixture",
-      );
-      setBooking(created.data);
-      setSource(created.source);
-      setStep("done");
-      if (created.data.checkout_url) {
-        window.location.href = created.data.checkout_url;
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-      void load();
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   const chromeBranding: Branding = hideHeader
     ? {
@@ -490,149 +447,39 @@ export function BookingFlow({
             </div>
           ) : null}
 
-          {step === "form" && selected ? (
-            <form className="kalenda-stack kalenda-invitee" onSubmit={submit}>
-              <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
-                <div className="kalenda-stack-sm">
-                  <h2 className="kalenda-booking-panel-title">Deine Angaben</h2>
-                  <p className="kalenda-booking-demo">
-                    {formatDateTime(selected.start, tz)} Uhr · {formatTimezoneLabelShort(tz)}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="kalenda-btn kalenda-btn-secondary"
-                  onClick={() => {
-                    setStep("pick");
-                    setSelected(null);
-                  }}
-                >
-                  Andere Uhrzeit
-                </button>
-              </div>
-
-              <div className="kalenda-field">
-                <label className="kalenda-label" htmlFor="guest-name">
-                  Name
-                </label>
-                <input
-                  id="guest-name"
-                  className="kalenda-input"
-                  required
-                  autoComplete="name"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                />
-              </div>
-
-              <div className="kalenda-field">
-                <label className="kalenda-label" htmlFor="guest-email">
-                  E-Mail
-                </label>
-                <input
-                  id="guest-email"
-                  className="kalenda-input"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={guestEmail}
-                  onChange={(e) => setGuestEmail(e.target.value)}
-                />
-              </div>
-
-              <div className="kalenda-field">
-                <label className="kalenda-label" htmlFor="guest-notes">
-                  Anmerkungen (optional)
-                </label>
-                <textarea
-                  id="guest-notes"
-                  className="kalenda-textarea"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </div>
-
-              <label className="kalenda-row kalenda-consent">
-                <input
-                  type="checkbox"
-                  checked={trackingConsent}
-                  onChange={(e) => {
-                    const on = e.target.checked;
-                    setTrackingConsent(on);
-                    setTrackingConsentState(on);
-                    captureAttribution();
-                  }}
-                />
-                <span className="kalenda-muted">
-                  Marketing-Parameter 30 Tage speichern (First-Touch, optional). UTM aus dem Link
-                  gehen ohnehin in diese Buchung.
-                </span>
-              </label>
-
-              {(eventType?.intake_fields ?? []).map((f) => (
-                <div className="kalenda-field" key={f.key}>
-                  <label className="kalenda-label" htmlFor={`intake-${f.key}`}>
-                    {f.label}
-                    {f.required ? " *" : ""}
-                  </label>
-                  {f.type === "textarea" ? (
-                    <textarea
-                      id={`intake-${f.key}`}
-                      className="kalenda-textarea"
-                      required={f.required}
-                      value={answers[f.key] ?? ""}
-                      onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
-                    />
-                  ) : f.type === "select" ? (
-                    <select
-                      id={`intake-${f.key}`}
-                      className="kalenda-select"
-                      required={f.required}
-                      value={answers[f.key] ?? ""}
-                      onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
-                    >
-                      <option value="">Bitte wählen</option>
-                      {(f.options ?? []).map((o) => (
-                        <option key={o} value={o}>
-                          {o}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      id={`intake-${f.key}`}
-                      className="kalenda-input"
-                      required={f.required}
-                      value={answers[f.key] ?? ""}
-                      onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
-                    />
-                  )}
-                </div>
-              ))}
-
-              <button type="submit" className="kalenda-btn kalenda-btn-primary" disabled={submitting}>
-                {submitting ? "Wird gebucht …" : "Termin fixieren"}
-              </button>
-            </form>
+          {step === "form" && selected && eventType ? (
+            <BookingInviteeForm
+              slug={slug}
+              eventType={eventType}
+              selected={selected}
+              tz={tz}
+              source={source}
+              locationLabel={locationLabel}
+              intakeFields={eventType.intake_fields ?? []}
+              onChangeTime={() => {
+                setStep("pick");
+                setSelected(null);
+              }}
+              onConflict={() => {
+                setStep("pick");
+                setSelected(null);
+                setSelectedDay(null);
+                void load();
+              }}
+              onBooked={(token, checkoutUrl) => {
+                if (checkoutUrl) {
+                  window.location.href = checkoutUrl;
+                  return;
+                }
+                void navigate({ to: "/booking/$token", params: { token } });
+              }}
+            />
           ) : null}
         </section>
       </div>
       </BrandChrome>
     </main>
   );
-}
-
-function formatTimezoneLabelShort(tz: string): string {
-  try {
-    const parts = new Intl.DateTimeFormat("de-AT", {
-      timeZone: tz,
-      timeZoneName: "shortOffset",
-    }).formatToParts(new Date());
-    const offset = parts.find((p) => p.type === "timeZoneName")?.value ?? "";
-    return offset ? `${tz} · ${offset}` : tz;
-  } catch {
-    return tz;
-  }
 }
 
 function Confirmation({

@@ -23,6 +23,7 @@ class EventTypePublic(BaseModel):
     buffer_minutes: int
     intake_fields: list[dict] = []
     price_cents: int | None = None  # epic #19: null/0 = free
+    collect_guest_phone: bool = False
 
 
 def _to_public(et: EventType) -> EventTypePublic:
@@ -35,6 +36,7 @@ def _to_public(et: EventType) -> EventTypePublic:
         buffer_minutes=et.buffer_minutes,
         intake_fields=et.intake_fields or [],
         price_cents=et.price_cents,
+        collect_guest_phone=et.collect_guest_phone,
     )
 
 

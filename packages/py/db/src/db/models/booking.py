@@ -38,6 +38,8 @@ class EventType(SQLModel, table=True):
     price_cents: int | None = None
     # Round-robin (epic #22): trainer ids eligible for this event type; empty = all active trainers.
     assigned_trainer_ids: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # Epic 13: show optional phone field on the public invitee form.
+    collect_guest_phone: bool = False
     active: bool = True
     created_at: datetime = Field(default_factory=_utcnow)
 
@@ -51,6 +53,8 @@ class Booking(SQLModel, table=True):
     end: datetime
     guest_name: str
     guest_email: str = Field(index=True)
+    guest_phone: str | None = None
+    guest_timezone: str = "Europe/Vienna"
     notes: str = ""
     # Answers to the event type's intake fields (epic #7): {"key": "value"}.
     answers: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
