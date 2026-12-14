@@ -173,7 +173,7 @@ export function BookingInviteeForm({
           {formError.includes("erneut") ? null : (
             <>
               {" "}
-              <Button type="submit" variant="primary" className="kalenda-link-btn">
+              <Button type="submit" className="kalenda-link-btn">
                 Erneut versuchen
               </Button>
             </>
@@ -247,6 +247,11 @@ export function BookingInviteeForm({
           onChange={(e) => setGuestNote(e.target.value)}
           aria-invalid={Boolean(fieldErrors.guest_note)}
         />
+        {fieldErrors.guest_note ? (
+          <p className="kalenda-field-error" role="alert">
+            {fieldErrors.guest_note}
+          </p>
+        ) : null}
       </div>
 
       {intakeFields.map((f) => (
@@ -259,6 +264,7 @@ export function BookingInviteeForm({
             <Textarea
               id={`intake-${f.key}`}
               required={f.required}
+              aria-invalid={Boolean(fieldErrors[f.key])}
               value={answers[f.key] ?? ""}
               onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
             />
@@ -267,6 +273,7 @@ export function BookingInviteeForm({
               id={`intake-${f.key}`}
               className="kalenda-select"
               required={f.required}
+              aria-invalid={Boolean(fieldErrors[f.key])}
               value={answers[f.key] ?? ""}
               onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
             >
@@ -281,12 +288,18 @@ export function BookingInviteeForm({
             <Input
               id={`intake-${f.key}`}
               required={f.required}
+              aria-invalid={Boolean(fieldErrors[f.key])}
               inputMode={f.key.includes("phone") || f.key.includes("tel") ? "tel" : undefined}
               autoComplete={f.key.includes("phone") || f.key.includes("tel") ? "tel" : undefined}
               value={answers[f.key] ?? ""}
               onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })}
             />
           )}
+          {fieldErrors[f.key] ? (
+            <p className="kalenda-field-error" role="alert">
+              {fieldErrors[f.key]}
+            </p>
+          ) : null}
         </div>
       ))}
 
@@ -309,7 +322,7 @@ export function BookingInviteeForm({
             onCheckedChange={(v) => setPrivacyAccepted(v === true)}
             aria-invalid={Boolean(fieldErrors.privacy_accepted)}
           />
-          <Label htmlFor="privacy" className="kalenda-body" style={{ fontWeight: "inherit" }}>
+          <Label htmlFor="privacy" className="kalenda-privacy-note">
             {PRIVACY_CHECKBOX_LABEL}{" "}
             <a href={privacyUrl} target="_blank" rel="noopener noreferrer">
               Datenschutzerklärung
@@ -324,7 +337,7 @@ export function BookingInviteeForm({
       </div>
 
       <Button type="submit" variant="primary" className="kalenda-invitee-submit" disabled={submitting}>
-        {submitting ? "Wird gebucht …" : "Termin bestätigen"}
+        {submitting ? "Wird gebucht …" : "Termin buchen"}
       </Button>
     </form>
   );

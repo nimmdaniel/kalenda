@@ -752,7 +752,7 @@ export function BookingFlow({
             <p className="kalenda-booking-sticky-hint">Uhrzeit wählen</p>
           ) : step === "form" ? (
             <Button type="submit" form="kalenda-booking-form" variant="primary">
-              Termin bestätigen
+              Termin buchen
             </Button>
           ) : null}
         </div>
