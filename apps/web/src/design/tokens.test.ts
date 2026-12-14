@@ -62,7 +62,7 @@ describe("tokens theme sets", () => {
     for (const name of COLOR_NAMES) {
       expect(light.has(name)).toBe(true);
     }
-    expect(light.get("color-scheme") ?? light.get("--unused")).toBeDefined();
+    expect(css.slice(open + 1, end)).toContain("color-scheme: light");
   });
 
   test("no prefers-color-scheme auto-dark (light is product default)", () => {
