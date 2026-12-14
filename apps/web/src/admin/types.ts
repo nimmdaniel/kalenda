@@ -20,7 +20,10 @@ export type AdminEventType = {
   max_bookings_per_day: number | null;
   intake_fields: IntakeField[];
   video_link: string;
+  location_kind: "video" | "phone" | "in_person";
+  location_text: string;
   price_cents?: number | null;
+  collect_guest_phone?: boolean;
   assigned_trainer_ids: string[];
   active: boolean;
 };

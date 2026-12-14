@@ -1,4 +1,15 @@
+import type { HostBrandingPublic } from "../branding/types";
 import type { Booking, CreateBookingInput, EventTypePublic, Slot } from "./types";
+
+const FIXTURE_BRANDING: HostBrandingPublic = {
+  display_name: "Demo Host",
+  subtitle: "",
+  logo_url: "",
+  accent_color: "#b8956c",
+  privacy_url: "",
+  imprint_url: "",
+  footer_text: "",
+};
 
 const DEMO: EventTypePublic[] = [
   {
@@ -7,7 +18,10 @@ const DEMO: EventTypePublic[] = [
     description: "Unverbindliches Kennenlernen: Ziele, Alltag und nächste Schritte.",
     duration_minutes: 30,
     price_cents: null,
-    location: "Online (Link nach Buchung)",
+    location_kind: "video",
+    location_label: "",
+    video_hint: "Videocall – Link kommt mit der Bestätigung",
+    branding: FIXTURE_BRANDING,
     intake_fields: [
       {
         key: "ziel",
@@ -23,7 +37,10 @@ const DEMO: EventTypePublic[] = [
     description: "1:1-Training vor Ort — Fokus Kraft und Beweglichkeit.",
     duration_minutes: 60,
     price_cents: 7500,
-    location: "Studio / vor Ort",
+    location_kind: "in_person",
+    location_label: "Studio / vor Ort",
+    video_hint: "",
+    branding: FIXTURE_BRANDING,
     intake_fields: [
       {
         key: "erfahrung",

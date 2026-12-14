@@ -40,7 +40,10 @@ class EventTypeIn(BaseModel):
     max_bookings_per_day: int | None = Field(default=None, ge=1)
     intake_fields: list[IntakeField] = Field(default_factory=list)
     video_link: str = ""
+    location_kind: str = Field(default="video", pattern="^(video|phone|in_person)$")
+    location_text: str = ""
     price_cents: int | None = Field(default=None, ge=0)  # epic #19: null/0 = free
+    collect_guest_phone: bool = False
     # Epic #22: trainer ids eligible for this event type; empty = all active trainers (round-robin).
     assigned_trainer_ids: list[uuid.UUID] = Field(default_factory=list)
     active: bool = True
@@ -75,7 +78,10 @@ async def create_event_type(
         max_bookings_per_day=payload.max_bookings_per_day,
         intake_fields=[f.model_dump() for f in payload.intake_fields],
         video_link=payload.video_link,
+        location_kind=payload.location_kind,
+        location_text=payload.location_text,
         price_cents=payload.price_cents,
+        collect_guest_phone=payload.collect_guest_phone,
         assigned_trainer_ids=[str(t) for t in payload.assigned_trainer_ids],
         active=payload.active,
     )

@@ -6,16 +6,22 @@ export type IntakeField = {
   options?: string[];
 };
 
+import type { HostBrandingPublic } from "../branding/types";
+
 export type EventTypePublic = {
+  id?: string;
   slug: string;
   title: string;
   description: string;
   duration_minutes: number;
+  buffer_minutes?: number;
   price_cents?: number | null;
-  location?: string | null;
-  video_link?: string | null;
+  location_kind?: string;
+  location_label?: string;
+  video_hint?: string;
   intake_fields?: IntakeField[];
   collect_guest_phone?: boolean;
+  branding: HostBrandingPublic;
 };
 
 export type Slot = {

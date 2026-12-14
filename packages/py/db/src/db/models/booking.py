@@ -40,6 +40,9 @@ class EventType(SQLModel, table=True):
     assigned_trainer_ids: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     # Epic 13: show optional phone field on the public invitee form.
     collect_guest_phone: bool = False
+    # Epic 16: how/where the appointment happens (public copy only; not the meeting URL).
+    location_kind: str = "video"  # video | phone | in_person
+    location_text: str = ""
     active: bool = True
     created_at: datetime = Field(default_factory=_utcnow)
 

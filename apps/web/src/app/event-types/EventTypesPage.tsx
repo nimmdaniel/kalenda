@@ -44,9 +44,14 @@ type FormState = {
   description: string;
   duration_minutes: number;
   location_type: LocationType;
+  location_text: string;
   color: string;
   active: boolean;
 };
+
+function mapLocationKind(t: LocationType): AdminEventTypeInput["location_kind"] {
+  return t;
+}
 
 function emptyForm(): FormState {
   return {
@@ -55,6 +60,7 @@ function emptyForm(): FormState {
     description: "",
     duration_minutes: 30,
     location_type: DEFAULT_META.location_type,
+    location_text: "",
     color: DEFAULT_META.color,
     active: true,
   };
@@ -67,7 +73,8 @@ function fromEvent(et: AdminEventType): FormState {
     slug: et.slug,
     description: et.description,
     duration_minutes: et.duration_minutes,
-    location_type: meta.location_type,
+    location_type: et.location_kind ?? meta.location_type,
+    location_text: et.location_text ?? "",
     color: meta.color,
     active: et.active,
   };
@@ -244,6 +251,8 @@ export function EventTypesPage() {
           description: form.description.trim(),
           duration_minutes: form.duration_minutes,
           active: form.active,
+          location_kind: mapLocationKind(form.location_type),
+          location_text: form.location_text?.trim() ?? "",
         };
         await updateAdminEventType(apiToken, editing.slug, payload);
         setEventTypeMeta(editing.slug, meta);
@@ -257,6 +266,8 @@ export function EventTypesPage() {
           description: form.description.trim(),
           duration_minutes: form.duration_minutes,
           active: form.active,
+          location_kind: mapLocationKind(form.location_type),
+          location_text: form.location_text?.trim() ?? "",
         };
         await createAdminEventType(apiToken, payload);
         setEventTypeMeta(slug, meta);
@@ -490,7 +501,19 @@ export function EventTypesPage() {
                 <option value="phone">Telefon</option>
                 <option value="in_person">Vor Ort</option>
               </select>
-              <p className="kalenda-muted">Lokal gespeichert bis API-Feld existiert.</p>
+              <p className="kalenda-muted">Art wird in der API gespeichert; Farbe bleibt lokal.</p>
+            </div>
+            <div className="kalenda-field">
+              <label className="kalenda-label" htmlFor="et-location-text">
+                Ortsbeschreibung (Gast-Ansicht)
+              </label>
+              <input
+                id="et-location-text"
+                className="kalenda-input"
+                value={form.location_text}
+                onChange={(e) => setForm((f) => ({ ...f, location_text: e.target.value }))}
+                placeholder="z. B. Studio oder Adresse"
+              />
             </div>
             <div className="kalenda-field" style={{ flex: 1, minWidth: "8rem" }}>
               <label className="kalenda-label" htmlFor="et-color">

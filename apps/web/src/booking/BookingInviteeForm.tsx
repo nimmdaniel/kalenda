@@ -164,8 +164,7 @@ export function BookingInviteeForm({
         </p>
         <p className="kalenda-muted">
           {formatDuration(eventType.duration_minutes)}
-          {" · "}
-          {formatPrice(eventType.price_cents ?? 0)}
+          {formatPrice(eventType.price_cents) ? ` · ${formatPrice(eventType.price_cents)}` : ""}
           {locationLabel ? ` · ${locationLabel}` : ""}
         </p>
         <Button type="button" onClick={onChangeTime}>

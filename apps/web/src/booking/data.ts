@@ -114,7 +114,10 @@ export async function getEventType(slug: string): Promise<Result<EventTypePublic
     const data = await apiFetch<EventTypePublic>(`/eventtypes/${encodeURIComponent(slug)}`);
     return { data, source: "api" };
   } catch (err) {
-    if (!demoEnabled || (err instanceof BookingApiError && err.status === 404)) {
+    if (err instanceof BookingApiError && err.status === 404) {
+      throw err;
+    }
+    if (!demoEnabled) {
       throw err;
     }
     const data = fixtureEventType(slug);

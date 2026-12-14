@@ -1,12 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { applyBranding, loadBranding, type Branding } from "../admin/branding";
+import { applyHostAccent } from "../branding/apply-host-accent";
+import { fetchPublicHostBranding } from "../branding/api";
+import { chromeFromHost, type GuestChrome } from "../branding/types";
 import { BrandChrome } from "../app/branding/BrandChrome";
-import {
-  getEventTypeMeta,
-  LOCATION_LABELS,
-} from "../app/event-types/meta";
 import { getSession } from "../auth/session";
 import { listEventTypes } from "./data";
 import { formatDuration, formatPrice } from "./format";
@@ -16,39 +14,62 @@ export function EventList() {
   const [items, setItems] = useState<EventTypePublic[] | null>(null);
   const [source, setSource] = useState<BookingSource | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [branding, setBranding] = useState<Branding>(() => loadBranding());
+  const [chrome, setChrome] = useState<GuestChrome | null>(null);
   const [hostSession, setHostSession] = useState(false);
 
   useEffect(() => {
-    const b = loadBranding();
-    applyBranding(b);
-    setBranding(b);
     setHostSession(Boolean(getSession()));
+    void fetchPublicHostBranding()
+      .then((b) => {
+        const c = chromeFromHost(b);
+        setChrome(c);
+        applyHostAccent(c.accentColor);
+      })
+      .catch(() => {
+        setChrome(chromeFromHost({ display_name: "kalenda", subtitle: "", logo_url: "", accent_color: "#b8956c", privacy_url: "", imprint_url: "", footer_text: "" }));
+      });
     listEventTypes()
       .then((r) => {
         setItems(r.data);
         setSource(r.source);
+        const fromList = r.data[0]?.branding;
+        if (fromList) {
+          const c = chromeFromHost(fromList);
+          setChrome(c);
+          applyHostAccent(c.accentColor);
+        }
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
 
-  const initial = branding.name.trim().charAt(0).toUpperCase() || "K";
+  const guestChrome =
+    chrome ??
+    chromeFromHost({
+      display_name: "kalenda",
+      subtitle: "",
+      logo_url: "",
+      accent_color: "#b8956c",
+      privacy_url: "",
+      imprint_url: "",
+      footer_text: "",
+    });
+  const initial = guestChrome.name.trim().charAt(0).toUpperCase() || "K";
 
   return (
     <main className="kalenda kalenda-page kalenda-page-catalog">
-      <BrandChrome branding={branding}>
+      <BrandChrome chrome={guestChrome}>
         <header className="kalenda-catalog-hero">
           <div className="kalenda-catalog-identity">
-            {branding.logoDataUrl ? (
+            {guestChrome.logoUrl ? (
               <img
-                src={branding.logoDataUrl}
+                src={guestChrome.logoUrl}
                 alt=""
                 className="kalenda-catalog-logo"
               />
             ) : (
               <span
                 className="kalenda-catalog-avatar"
-                style={{ background: branding.primary }}
+                style={{ background: guestChrome.accentColor }}
                 aria-hidden="true"
               >
                 {initial}
@@ -56,7 +77,7 @@ export function EventList() {
             )}
             <div className="kalenda-catalog-identity-text">
               <p className="kalenda-catalog-eyebrow">Termin buchen</p>
-              <h1 className="kalenda-catalog-title">{branding.name}</h1>
+              <h1 className="kalenda-catalog-title">{guestChrome.name}</h1>
             </div>
           </div>
           <p className="kalenda-catalog-lede">
@@ -129,9 +150,9 @@ export function EventList() {
 }
 
 function EventTypeCard({ et }: { et: EventTypePublic }) {
-  const meta = getEventTypeMeta(et.slug);
   const location =
-    et.location?.trim() || LOCATION_LABELS[meta.location_type] || null;
+    et.location_label?.trim() || et.video_hint?.trim() || null;
+  const price = formatPrice(et.price_cents);
 
   return (
     <Link
@@ -141,7 +162,7 @@ function EventTypeCard({ et }: { et: EventTypePublic }) {
     >
       <span
         className="kalenda-event-card-accent"
-        style={{ background: meta.color || "var(--color-accent)" }}
+        style={{ background: "var(--color-accent)" }}
         aria-hidden="true"
       />
       <div className="kalenda-event-card-body">
@@ -151,7 +172,7 @@ function EventTypeCard({ et }: { et: EventTypePublic }) {
         ) : null}
         <ul className="kalenda-event-card-meta">
           <li>{formatDuration(et.duration_minutes)}</li>
-          <li>{formatPrice(et.price_cents)}</li>
+          {price ? <li>{price}</li> : null}
           {location ? <li>{location}</li> : null}
         </ul>
         <span className="kalenda-event-card-cta">Weiter</span>
