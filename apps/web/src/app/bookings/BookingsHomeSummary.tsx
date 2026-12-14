@@ -75,9 +75,12 @@ export function BookingsHomeSummary() {
       <div className="kalenda-stat kalenda-stack-sm">
         <p className="kalenda-title">Heute</p>
         {error ? (
-          <p className="kalenda-error" role="alert">
-            {error}
-          </p>
+          <div className="kalenda-stack-sm" role="alert">
+            <p className="kalenda-error">{error}</p>
+            <button type="button" className="kalenda-btn kalenda-btn-secondary" onClick={() => void load()}>
+              Erneut versuchen
+            </button>
+          </div>
         ) : today === null ? (
           <p className="kalenda-muted">Lade …</p>
         ) : (
@@ -86,7 +89,7 @@ export function BookingsHomeSummary() {
             {today.length === 0 ? (
               <p className="kalenda-muted">Keine Termine heute.</p>
             ) : (
-              <ul className="kalenda-stack-sm" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              <ul className="kalenda-list-plain kalenda-stack-sm">
                 {today.slice(0, 4).map((b) => (
                   <li key={b.id} className="kalenda-body">
                     {formatBookingStart(b.start, tz)} — {b.guest_name} ({b.event_type_title})
@@ -98,7 +101,7 @@ export function BookingsHomeSummary() {
         )}
       </div>
 
-      <Link to="/app/bookings" className="kalenda-stat kalenda-stack-sm" style={{ textDecoration: "none" }}>
+      <Link to="/app/bookings" className="kalenda-stat kalenda-stack-sm">
         <p className="kalenda-title">Nächste 7 Tage</p>
         {weekCount === null ? (
           <p className="kalenda-muted">Lade …</p>

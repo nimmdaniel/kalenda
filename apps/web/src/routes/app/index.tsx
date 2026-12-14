@@ -28,7 +28,6 @@ function DashboardPage() {
             key={item.to}
             href={item.to}
             className="kalenda-stat"
-            style={{ textDecoration: "none", minHeight: "var(--hit-min)" }}
           >
             <p className="kalenda-title">{item.label}</p>
             <p className="kalenda-muted">{item.description}</p>
@@ -37,7 +36,6 @@ function DashboardPage() {
         <Link
           to="/app/bookings"
           className="kalenda-stat"
-          style={{ textDecoration: "none", minHeight: "var(--hit-min)" }}
         >
           <p className="kalenda-title">Alle Buchungen</p>
           <p className="kalenda-muted">Liste, Filter, Detail & Storno</p>

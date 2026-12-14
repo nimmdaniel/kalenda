@@ -459,15 +459,12 @@ export function BookingsPage({ urlSearch = {} }: Props) {
       {user ? <ScopeFilter role={user.role} mode={scope} onChange={setScope} /> : null}
 
       {error ? (
-        <div className="kalenda-panel kalenda-stack-sm" role="alert">
-          <p className="kalenda-error" style={{ margin: 0 }}>
-            {error}
-          </p>
+        <div className="kalenda-stack-sm" role="alert">
+          <p className="kalenda-error">{error}</p>
           {source === "api" ? (
             <button
               type="button"
               className="kalenda-btn kalenda-btn-secondary"
-              style={{ minHeight: "var(--hit-min)", alignSelf: "flex-start" }}
               onClick={() => void load()}
             >
               Erneut versuchen
@@ -487,7 +484,6 @@ export function BookingsPage({ urlSearch = {} }: Props) {
             type="button"
             role="tab"
             className="kalenda-segment-btn"
-            style={{ minHeight: "var(--hit-min)" }}
             aria-selected={bucket === b.id}
             onClick={() => {
               setBucket(b.id);
@@ -523,8 +519,8 @@ export function BookingsPage({ urlSearch = {} }: Props) {
             autoComplete="off"
           />
         </div>
-        <div className="kalenda-row" style={{ flexWrap: "wrap", gap: "var(--space-2)" }}>
-          <div className="kalenda-field" style={{ flex: "1 1 12rem" }}>
+        <div className="kalenda-row kalenda-align-end">
+          <div className="kalenda-field kalenda-field-grow">
             <label className="kalenda-label" htmlFor="bk-event-type">
               Event Type
             </label>
@@ -579,7 +575,6 @@ export function BookingsPage({ urlSearch = {} }: Props) {
           <button
             type="button"
             className="kalenda-btn kalenda-btn-secondary"
-            style={{ alignSelf: "flex-end", minHeight: "var(--hit-min)" }}
             onClick={() => {
               setQuery("");
               setDebouncedQuery("");
@@ -600,21 +595,61 @@ export function BookingsPage({ urlSearch = {} }: Props) {
       </div>
 
       {page === null && source === "api" ? (
-        <BookingsListSkeleton />
+        <div className="kalenda-stack-sm">
+          <p className="kalenda-muted">Lade Buchungen …</p>
+          <BookingsListSkeleton />
+        </div>
       ) : items !== null && counts[bucket] === 0 && !filtersActive ? (
         bucket === "upcoming" ? (
           <BookingsEmptyState primarySlug={primarySlug} />
         ) : (
-          <p className="kalenda-body">
-            {bucket === "past" ? "Keine vergangenen Buchungen." : "Keine stornierten Buchungen."}
-          </p>
+          <div className="kalenda-panel kalenda-stack-sm">
+            <p className="kalenda-title">
+              {bucket === "past" ? "Keine vergangenen Buchungen." : "Keine stornierten Buchungen."}
+            </p>
+            <p className="kalenda-body">Kommende Termine stehen im anderen Filter.</p>
+            <button
+              type="button"
+              className="kalenda-btn kalenda-btn-secondary"
+              onClick={() => {
+                setBucket("upcoming");
+                pushUrlFilters({ bucket: "upcoming" });
+              }}
+            >
+              Kommende anzeigen
+            </button>
+          </div>
         )
       ) : filtered !== null && filtered.length === 0 ? (
-        <p className="kalenda-body">Keine Treffer für „{query.trim()}“.</p>
+        <div className="kalenda-panel kalenda-stack-sm">
+          <p className="kalenda-title">Keine Treffer</p>
+          <p className="kalenda-body">
+            {query.trim() ? `Nichts passt auf „${query.trim()}“.` : "Der Filter ist leer."}
+          </p>
+          <button
+            type="button"
+            className="kalenda-btn kalenda-btn-secondary"
+            onClick={() => {
+              setQuery("");
+              setDebouncedQuery("");
+              setEventTypeFilter("");
+              setDateFrom("");
+              setDateTo("");
+              pushUrlFilters({
+                q: undefined,
+                eventType: undefined,
+                from: undefined,
+                to: undefined,
+              });
+            }}
+          >
+            Filter zurücksetzen
+          </button>
+        </div>
       ) : (
-        <div className="kalenda-stack">
+        <div className="kalenda-card-list">
           {dayGroups!.map((group) => (
-            <section key={group.dayKey} className="kalenda-stack-sm">
+            <section key={group.dayKey} className="kalenda-card-list">
               <h2 className="kalenda-title">{group.label}</h2>
               {group.items.map((b) => {
             const rescheduling = rescheduleId === b.id;
@@ -622,7 +657,7 @@ export function BookingsPage({ urlSearch = {} }: Props) {
 
             return (
               <article key={b.id} className="kalenda-panel kalenda-stack-sm kalenda-booking-card">
-                <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
+                <div className="kalenda-row kalenda-spread">
                   <h2 className="kalenda-title">{b.event_type_title}</h2>
                   <span className={statusClass(b.status)}>{statusLabel(b.status)}</span>
                 </div>
@@ -635,8 +670,7 @@ export function BookingsPage({ urlSearch = {} }: Props) {
                 <div className="kalenda-row">
                   <button
                     type="button"
-                    className="kalenda-btn kalenda-btn-secondary"
-                    style={{ minHeight: "var(--hit-min)" }}
+                    className="kalenda-btn kalenda-btn-ghost"
                     onClick={() => setDetailId(b.id)}
                   >
                     Detail
@@ -732,17 +766,14 @@ export function BookingsPage({ urlSearch = {} }: Props) {
                               <button
                                 key={d.day}
                                 type="button"
-                                className="kalenda-day"
+                                className="kalenda-chip"
                                 aria-pressed={selectedDay === d.day}
                                 onClick={() => {
                                   setSelectedDay(d.day);
                                   setSelectedSlot(null);
                                 }}
                               >
-                                <span className="kalenda-day-label">{chip.weekday}</span>
-                                <span className="kalenda-day-sub">
-                                  {chip.date} · {d.slots.length} frei
-                                </span>
+                                {chip.weekday} {chip.date} · {d.slots.length} frei
                               </button>
                             );
                           })}
@@ -753,7 +784,7 @@ export function BookingsPage({ urlSearch = {} }: Props) {
                               <button
                                 key={s.start}
                                 type="button"
-                                className="kalenda-slot"
+                                className="kalenda-chip"
                                 aria-pressed={selectedSlot?.start === s.start}
                                 onClick={() => setSelectedSlot(s)}
                               >
