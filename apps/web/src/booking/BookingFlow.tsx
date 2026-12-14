@@ -521,7 +521,7 @@ export function BookingFlow({
                     ))}
                   </div>
                 ) : null}
-                {error ? (
+                {error && !selectedDay ? (
                   <Alert role="alert" className="kalenda-stack-sm kalenda-cal-error">
                     <p>{error}</p>
                     <Button type="button" variant="primary" onClick={() => void load()}>
@@ -592,7 +592,24 @@ export function BookingFlow({
                         Zurück
                       </Button>
                     </div>
-                    {daySlots.length === 0 ? (
+                    {slots === null && !error ? (
+                      <div
+                        className="kalenda-slot-list"
+                        aria-busy="true"
+                        aria-label="Uhrzeiten werden geladen"
+                      >
+                        <Skeleton className="kalenda-slot-skeleton" />
+                        <Skeleton className="kalenda-slot-skeleton" />
+                        <Skeleton className="kalenda-slot-skeleton" />
+                      </div>
+                    ) : error ? (
+                      <Alert role="alert" className="kalenda-stack-sm">
+                        <p>{error}</p>
+                        <Button type="button" variant="primary" onClick={() => void load()}>
+                          Erneut versuchen
+                        </Button>
+                      </Alert>
+                    ) : daySlots.length === 0 ? (
                       <div className="kalenda-stack-sm" role="status">
                         <p className="kalenda-cal-empty">An diesem Tag keine freien Zeiten.</p>
                         {suggestedDay ? (
