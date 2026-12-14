@@ -1,12 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { PlaceholderPage } from "../../app/PlaceholderPage";
+import { BookingsPage } from "../../app/bookings/BookingsPage";
 
 export const Route = createFileRoute("/app/bookings")({
-  component: () => (
-    <PlaceholderPage
-      title="Buchungen"
-      description="Kommende und vergangene Termine — Platzhalter bis zum Buchungs-Epic."
-    />
-  ),
+  component: BookingsPage,
 });

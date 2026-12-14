@@ -640,6 +640,60 @@
   }
 }
 
+/* ——— Segmented control (app bookings filters) ——— */
+
+.kalenda-segment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-muted);
+}
+
+.kalenda-segment-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--hit-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-label);
+  cursor: pointer;
+}
+
+.kalenda-segment-btn:hover {
+  color: var(--color-ink);
+}
+
+.kalenda-segment-btn[aria-selected="true"] {
+  background: var(--color-bg);
+  border-color: var(--color-border);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-hover);
+}
+
+.kalenda-segment-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-regular);
+}
+
+.kalenda-segment-btn[aria-selected="true"] .kalenda-segment-count {
+  color: var(--color-ink);
+}
+
+.kalenda-booking-detail {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
 /* ——— Public booking page (/b/$slug) ——— */
 
 .kalenda-page-booking {
