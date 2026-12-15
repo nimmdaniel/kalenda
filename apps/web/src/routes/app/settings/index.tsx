@@ -45,11 +45,10 @@ function SettingsIndex() {
         </Link>
       </div>
       <div className="kalenda-panel kalenda-stack-sm">
-        <h2 className="kalenda-title">Notifications</h2>
-
+        <h2 className="kalenda-title">E-Mail & Notifications</h2>
         <p className="kalenda-body">
-          Confirmation, Reminder (24h/1h), Cancellation — Templates mit Variablen und Preview
-          (Mock-Versand).
+          Bestätigung, Reminder, Storno — Templates mit Vorschau. Produktivversand per SMTP auf dem
+          API-Server (SMTP_HOST, SMTP_FROM in .env.example); ohne SMTP bleibt Mock-Versand.
         </p>
         <Link to="/app/settings/notifications" className="kalenda-btn kalenda-btn-primary">
           Notifications öffnen
