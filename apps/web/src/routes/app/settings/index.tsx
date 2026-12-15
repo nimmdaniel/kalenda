@@ -45,23 +45,12 @@ function SettingsIndex() {
         </Link>
       </div>
       <div className="kalenda-panel kalenda-stack-sm">
-        <h2 className="kalenda-title">E-Mail (SMTP)</h2>
+        <h2 className="kalenda-title">E-Mail & Notifications</h2>
         <p className="kalenda-body">
-          Versand läuft über SMTP in der Server-Umgebung (SMTP_HOST, SMTP_FROM usw. — siehe
-          .env.example). Templates und Vorschau hier:
+          Bestätigung, Reminder, Storno — Templates mit Vorschau. Produktivversand per SMTP auf dem
+          API-Server (SMTP_HOST, SMTP_FROM in .env.example); ohne SMTP bleibt Mock-Versand.
         </p>
         <Link to="/app/settings/notifications" className="kalenda-btn kalenda-btn-primary">
-          Notifications & Templates
-        </Link>
-      </div>
-      <div className="kalenda-panel kalenda-stack-sm">
-        <h2 className="kalenda-title">Notifications</h2>
-
-        <p className="kalenda-body">
-          Confirmation, Reminder (24h/1h), Cancellation — Templates mit Variablen und Preview
-          (Mock-Versand ohne SMTP).
-        </p>
-        <Link to="/app/settings/notifications" className="kalenda-btn kalenda-btn-secondary">
           Notifications öffnen
         </Link>
       </div>
