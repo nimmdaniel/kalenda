@@ -1,12 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  applyBranding,
-  formatConfirmDescription,
-  loadBranding,
-  type Branding,
-} from "../admin/branding";
+import { defaultBranding, formatConfirmDescription, type Branding } from "../admin/branding";
+import { applyHostAccent } from "../branding/apply-host-accent";
+import { fetchPublicHostBranding } from "../branding/api";
+import { chromeFromHost, type GuestChrome } from "../branding/types";
 import { Alert } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -22,7 +20,6 @@ import {
 } from "../app/connections/conflictStub";
 import { loadConnections } from "../app/connections/store";
 import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifications";
-import { getEventTypeMeta, LOCATION_LABELS } from "../app/event-types/meta";
 import { captureAttribution } from "./attribution";
 import { BookingInviteeForm } from "./BookingInviteeForm";
 import { addMonths, monthStart, parseIsoDay, todayIsoDay } from "./calendar";
@@ -45,6 +42,7 @@ import { MonthCalendar } from "./MonthCalendar";
 import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
 import { BookingApiError } from "./types";
+import { useBookingStepAnnounce } from "./useBookingStepAnnounce";
 
 
 
@@ -59,9 +57,28 @@ type Props = {
   embed?: boolean;
   hideHeader?: boolean;
   theme?: "light" | "dark" | "auto";
-  /** Hex without # or with # — overrides branding primary for this view. */
-  primaryOverride?: string;
 };
+
+function legacyBranding(chrome: GuestChrome): Branding {
+  const base = defaultBranding();
+  return {
+    ...base,
+    name: chrome.name,
+    primary: chrome.accentColor,
+    logoDataUrl: chrome.logoUrl || null,
+    showPoweredBy: chrome.showPoweredBy,
+  };
+}
+
+const EMPTY_HOST: GuestChrome = chromeFromHost({
+  display_name: "",
+  subtitle: "",
+  logo_url: "",
+  accent_color: "#b8956c",
+  privacy_url: "",
+  imprint_url: "",
+  footer_text: "",
+});
 
 export function BookingFlow({
   slug,
@@ -71,12 +88,11 @@ export function BookingFlow({
   embed = false,
   hideHeader = false,
   theme = "auto",
-  primaryOverride,
 }: Props) {
   const detectedTz = useMemo(() => guestTimeZone(), []);
   const [tz, setTz] = useState(detectedTz);
   const prevTzRef = useRef(detectedTz);
-  const [branding, setBranding] = useState<Branding>(() => loadBranding());
+  const [guestChrome, setGuestChrome] = useState<GuestChrome>(EMPTY_HOST);
   const [eventType, setEventType] = useState<EventTypePublic | null>(null);
   const [slots, setSlots] = useState<SlotWithConflict[] | null>(null);
   const [conflictHint, setConflictHint] = useState<string | null>(null);
@@ -95,14 +111,15 @@ export function BookingFlow({
   const [booking, setBooking] = useState<Booking | null>(null);
   const [slotStale, setSlotStale] = useState<string | null>(null);
 
-  const meta = useMemo(() => getEventTypeMeta(slug), [slug]);
-
   const load = useCallback(async () => {
     setError(null);
     setSlugNotFound(false);
     try {
       const [et, avail] = await Promise.all([getEventType(slug), getAvailability(slug, tz)]);
       const connections = loadConnections();
+      const chrome = chromeFromHost(et.data.branding);
+      setGuestChrome(chrome);
+      applyHostAccent(chrome.accentColor);
       setEventType(et.data);
       setSlots(annotateSlotsWithConflicts(avail.data, connections));
       setConflictHint(conflictBannerText(connections));
@@ -113,6 +130,14 @@ export function BookingFlow({
         setEventType(null);
         setSlots([]);
         setConflictHint(null);
+        try {
+          const remote = await fetchPublicHostBranding();
+          const chrome = chromeFromHost(remote);
+          setGuestChrome(chrome);
+          applyHostAccent(chrome.accentColor);
+        } catch {
+          /* keep EMPTY_HOST */
+        }
         return;
       }
       setError(e instanceof Error ? e.message : String(e));
@@ -123,28 +148,15 @@ export function BookingFlow({
 
 
   useEffect(() => {
-    let b = loadBranding();
-    if (primaryOverride) {
-      const hex = primaryOverride.startsWith("#")
-        ? primaryOverride
-        : `#${primaryOverride}`;
-      if (/^#[0-9a-fA-F]{6}$/.test(hex)) {
-        b = { ...b, primary: hex };
-      }
-    }
-    // Light is product default. Never strip data-theme — that let OS/Tailwind
-    // dark hints win. Only embed ?theme=dark may pin dark.
     document.documentElement.setAttribute(
       "data-theme",
       theme === "dark" ? "dark" : "light",
     );
-    applyBranding(b);
-    setBranding(b);
     captureAttribution();
     return () => {
       document.documentElement.setAttribute("data-theme", "light");
     };
-  }, [primaryOverride, theme, embed]);
+  }, [theme]);
 
   useEffect(() => {
     void load();
@@ -254,24 +266,32 @@ export function BookingFlow({
     });
   }, [selected, selectedDay, onSearchChange]);
 
-  const chromeBranding: Branding = hideHeader
-    ? {
-        ...branding,
-        headerHtml: "",
-        footerHtml: "",
-        showPoweredBy: embed ? false : branding.showPoweredBy,
-      }
-    : branding;
-
   const showConfirmation = Boolean(booking) || Boolean(urlSearch.token);
+  const priceLine = eventType ? formatPrice(eventType.price_cents) : null;
+  const placeLabel = eventType?.location_label?.trim() || null;
+  const videoHint = eventType?.video_hint?.trim() || null;
+
+  const { liveMessage, pickDateTitleRef, pickTimeTitleRef } = useBookingStepAnnounce({
+    step,
+    selectedDay,
+    showConfirmation: showConfirmation && Boolean(booking),
+    tz,
+  });
+
+  useEffect(() => {
+    if (!slugNotFound) return;
+    document.getElementById("kalenda-slug-missing-title")?.focus();
+  }, [slugNotFound]);
 
   if (slugNotFound) {
     return (
       <main className="kalenda kalenda-page kalenda-page-booking">
-        <BrandChrome branding={chromeBranding}>
+        <BrandChrome chrome={guestChrome} showPoweredBy={embed ? false : undefined}>
           <Card className="kalenda-stack">
             <CardContent className="kalenda-stack">
-              <h1 className="kalenda-title">Termin nicht gefunden</h1>
+              <h1 className="kalenda-title" id="kalenda-slug-missing-title" tabIndex={-1}>
+                Termin nicht gefunden
+              </h1>
               <p className="kalenda-body">
                 Dieser Buchungslink ist ungültig oder der Termintyp ist nicht mehr aktiv.
               </p>
@@ -304,20 +324,15 @@ export function BookingFlow({
         tz={tz}
         eventSlug={slug}
         eventTitle={eventType?.title}
-        branding={chromeBranding}
+        chrome={guestChrome}
+        branding={legacyBranding(guestChrome)}
         durationMinutes={eventType?.duration_minutes}
-        location={eventType?.location}
+        location={placeLabel || videoHint || undefined}
       />
     );
   }
 
-
-  const placeLabel =
-    eventType?.location?.trim() ||
-    LOCATION_LABELS[meta.location_type] ||
-    null;
-  const videoLabel = eventType?.video_link?.trim() || null;
-  const locationLabel = placeLabel || videoLabel;
+  const locationLabel = placeLabel || videoHint;
 
   return (
     <main
@@ -327,7 +342,7 @@ export function BookingFlow({
           : "kalenda kalenda-page kalenda-page-booking"
       }
     >
-      <BrandChrome branding={chromeBranding}>
+      <BrandChrome chrome={guestChrome} showPoweredBy={embed ? false : undefined}>
       {!embed ? (
         <p className="kalenda-booking-back">
           <Link to="/">← Alle Termine</Link>
@@ -343,16 +358,16 @@ export function BookingFlow({
           aria-labelledby="booking-event-title"
         >
           <div className="kalenda-booking-host-top">
-            <Avatar className="kalenda-booking-host-avatar" style={{ background: branding.primary }}>
-              {branding.logoDataUrl ? (
+            <Avatar className="kalenda-booking-host-avatar" style={{ background: guestChrome.accentColor }}>
+              {guestChrome.logoUrl ? (
                 <AvatarImage
-                  src={branding.logoDataUrl}
+                  src={guestChrome.logoUrl}
                   alt=""
                   className="kalenda-booking-logo kalenda-booking-avatar-round"
                 />
               ) : null}
               <AvatarFallback className="kalenda-booking-avatar-fallback">
-                {hostInitials(branding.name)}
+                {hostInitials(guestChrome.name)}
               </AvatarFallback>
             </Avatar>
             <div className="kalenda-stack-sm">
@@ -363,8 +378,10 @@ export function BookingFlow({
                 </>
               ) : (
                 <>
-                  <p className="kalenda-booking-host-name">{branding.name}</p>
-                  <p className="kalenda-booking-host-role">Host</p>
+                  <p className="kalenda-booking-host-name">{guestChrome.name}</p>
+                  <p className="kalenda-booking-host-role">
+                    {guestChrome.subtitle?.trim() || "Host"}
+                  </p>
                 </>
               )}
             </div>
@@ -388,22 +405,22 @@ export function BookingFlow({
                   {formatDuration(eventType.duration_minutes)}
                 </span>
               </li>
-              <li>
-                <span className="kalenda-booking-fact-label">Preis</span>
-                <span className="kalenda-booking-fact-value">
-                  {formatPrice(eventType.price_cents)}
-                </span>
-              </li>
+              {priceLine ? (
+                <li>
+                  <span className="kalenda-booking-fact-label">Preis</span>
+                  <span className="kalenda-booking-fact-value">{priceLine}</span>
+                </li>
+              ) : null}
               {placeLabel ? (
                 <li>
                   <span className="kalenda-booking-fact-label">Ort</span>
                   <span className="kalenda-booking-fact-value">{placeLabel}</span>
                 </li>
               ) : null}
-              {videoLabel ? (
+              {videoHint ? (
                 <li>
                   <span className="kalenda-booking-fact-label">Video</span>
-                  <span className="kalenda-booking-fact-value">Online-Termin</span>
+                  <span className="kalenda-booking-fact-value">{videoHint}</span>
                 </li>
               ) : null}
             </ul>
@@ -417,9 +434,6 @@ export function BookingFlow({
                   Wähle Datum und Uhrzeit — du erhältst danach eine Bestätigung.
                 </p>
               )}
-              {videoLabel && !placeLabel ? (
-                <p className="kalenda-muted">Video-Meeting nach der Buchung.</p>
-              ) : null}
             </div>
           ) : null}
           {source === "fixture" ? (
@@ -444,8 +458,16 @@ export function BookingFlow({
         </aside>
 
         <section className="kalenda-booking-main" aria-label="Terminwahl">
+          <div
+            className="kalenda-visually-hidden"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {liveMessage}
+          </div>
           <ol className="kalenda-booking-steps" aria-label="Buchungsschritte">
             <li
+              aria-current={step === "pick" && !selectedDay && !showConfirmation ? "step" : undefined}
               data-current={step === "pick" && !selectedDay ? "true" : undefined}
               data-done={Boolean(selectedDay) || step === "form" || showConfirmation ? "true" : undefined}
             >
@@ -453,6 +475,7 @@ export function BookingFlow({
               Datum
             </li>
             <li
+              aria-current={Boolean(selectedDay) && step === "pick" && !showConfirmation ? "step" : undefined}
               data-current={Boolean(selectedDay) && step === "pick" ? "true" : undefined}
               data-done={step === "form" || showConfirmation ? "true" : undefined}
             >
@@ -460,13 +483,17 @@ export function BookingFlow({
               Zeit
             </li>
             <li
+              aria-current={step === "form" ? "step" : undefined}
               data-current={step === "form" ? "true" : undefined}
               data-done={showConfirmation ? "true" : undefined}
             >
               <span className="kalenda-booking-step-num">3</span>
               Angaben
             </li>
-            <li data-current={showConfirmation ? "true" : undefined}>
+            <li
+              aria-current={showConfirmation ? "step" : undefined}
+              data-current={showConfirmation ? "true" : undefined}
+            >
               <span className="kalenda-booking-step-num">4</span>
               Bestätigung
             </li>
@@ -507,7 +534,11 @@ export function BookingFlow({
           {step === "pick" ? (
             <div className="kalenda-booking-pick">
               <div className="kalenda-booking-cal-col">
-                <h2 className="kalenda-booking-panel-title">
+                <h2
+                  ref={pickDateTitleRef}
+                  tabIndex={-1}
+                  className="kalenda-booking-panel-title kalenda-booking-step-focus"
+                >
                   {selectedDay ? "Datum" : "Datum wählen"}
                 </h2>
                 {slots === null && !error ? (
@@ -570,12 +601,21 @@ export function BookingFlow({
                 />
               </div>
 
-              <div className="kalenda-booking-slots-col">
+              <div
+                className="kalenda-booking-slots-col"
+                {...(!selectedDay ? { inert: true } : {})}
+              >
                 {selectedDay ? (
                   <>
                     <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
                       <div className="kalenda-stack-sm">
-                        <h2 className="kalenda-booking-panel-title">Uhrzeit wählen</h2>
+                        <h2
+                          ref={pickTimeTitleRef}
+                          tabIndex={-1}
+                          className="kalenda-booking-panel-title kalenda-booking-step-focus"
+                        >
+                          Uhrzeit wählen
+                        </h2>
                         <p className="kalenda-muted">
                           {formatDayChip(selectedDay, tz).weekday},{" "}
                           {formatDayChip(selectedDay, tz).date}
@@ -725,7 +765,7 @@ export function BookingFlow({
                 const res = await getBookingByToken(token);
                 setBooking(res.data);
                 setStep("done");
-                toast.success("Termin gebucht");
+                toast.success("Termin gebucht", { description: "Weiter zur Bestätigung." });
                 onSearchChange?.({
                   token,
                   day: undefined,
@@ -769,6 +809,7 @@ function Confirmation({
   tz,
   eventSlug,
   eventTitle,
+  chrome,
   branding,
   durationMinutes,
   location,
@@ -779,6 +820,7 @@ function Confirmation({
   tz: string;
   eventSlug: string;
   eventTitle?: string;
+  chrome: GuestChrome;
   branding: Branding;
   durationMinutes?: number;
   location?: string | null;
@@ -808,15 +850,17 @@ function Confirmation({
 
   return (
     <main className="kalenda kalenda-page kalenda-page-booking">
-      <BrandChrome branding={branding}>
+      <BrandChrome chrome={chrome}>
       <div className="kalenda-confirm">
         <Card className="kalenda-success kalenda-stack">
           <CardContent className="kalenda-stack">
-          {branding.logoDataUrl ? (
-            <img src={branding.logoDataUrl} alt="" className="kalenda-brand-logo" />
+          {chrome.logoUrl ? (
+            <img src={chrome.logoUrl} alt="" className="kalenda-brand-logo" />
           ) : null}
-          <p className="kalenda-muted">{branding.name}</p>
-          <h1 className="kalenda-title">{title}</h1>
+          <p className="kalenda-muted">{chrome.name}</p>
+          <h1 className="kalenda-title" id="kalenda-confirm-title" tabIndex={-1}>
+            {title}
+          </h1>
           {eventTitle ? <p className="kalenda-headline">{eventTitle}</p> : null}
           {booking.payment_status === "pending" ? (
             <p className="kalenda-body">Zahlung ausstehend — du wirst zur Kasse weitergeleitet …</p>

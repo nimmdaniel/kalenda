@@ -372,6 +372,20 @@
   text-decoration: underline;
 }
 
+.kalenda-booking-step-focus:focus {
+  outline: none;
+}
+
+.kalenda-booking-step-focus:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+.kalenda-day-chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .kalenda-field {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { getStoredToken } from "../../admin/api";
 import {
   FONT_OPTIONS,
   applyBranding,
@@ -7,21 +8,78 @@ import {
   isHex,
   loadBranding,
   mergeBranding,
-  persistBrandingMock,
   type Branding,
   type FontChoice,
 } from "../../admin/branding";
+import { applyAccentColor } from "../../branding/accent-tokens";
+import { fetchAdminBranding, saveAdminBranding, uploadAdminLogo } from "../../branding/api";
+import type { HostBrandingPublic } from "../../branding/types";
 import { BookingPreview } from "./BookingPreview";
 
-const LOGO_MAX_BYTES = 200_000;
+const LOGO_MAX_BYTES = 2_500_000;
+
+type ServerExtras = {
+  subtitle: string;
+  privacy_url: string;
+  imprint_url: string;
+  footer_text: string;
+};
+
+function stripHtml(html: string): string {
+  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
 
 export function BrandingSettingsPage() {
-  const [draft, setDraft] = useState<Branding>(() => loadBranding());
-  const [saved, setSaved] = useState<Branding>(() => loadBranding());
+  const [draft, setDraft] = useState<Branding>(() => defaultBranding());
+  const [saved, setSaved] = useState<Branding>(() => defaultBranding());
+  const [serverExtras, setServerExtras] = useState<ServerExtras>({
+    subtitle: "",
+    privacy_url: "",
+    imprint_url: "",
+    footer_text: "",
+  });
+  const [savedExtras, setSavedExtras] = useState<ServerExtras>(serverExtras);
   const [previewMode, setPreviewMode] = useState<"booking" | "confirm">("booking");
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const token = getStoredToken();
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    void fetchAdminBranding(token)
+      .then((h) => {
+        const legacy = loadBranding();
+        let footer = h.footer_text;
+        if (!footer && legacy.footerHtml.trim()) {
+          footer = stripHtml(legacy.footerHtml);
+        }
+        const extras = {
+          subtitle: h.subtitle,
+          privacy_url: h.privacy_url,
+          imprint_url: h.imprint_url,
+          footer_text: footer,
+        };
+        setServerExtras(extras);
+        setSavedExtras(extras);
+        const next = mergeBranding(defaultBranding(), {
+          name: h.display_name || legacy.name,
+          primary: h.accent_color || legacy.primary,
+          logoDataUrl: h.logo_url || legacy.logoDataUrl,
+        });
+        setDraft(next);
+        setSaved(next);
+        applyAccentColor(next.primary);
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
     applyBranding(draft);
@@ -40,15 +98,41 @@ export function BrandingSettingsPage() {
 
   async function onSave(e: React.FormEvent) {
     e.preventDefault();
+    const token = getStoredToken();
+    if (!token) {
+      setError("Admin-API-Token fehlt — unter Event-Typen hinterlegen.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
-      const next = mergeBranding(draft, {});
-      const result = await persistBrandingMock(next);
-      applyBranding(next);
+      const body: HostBrandingPublic = {
+        display_name: draft.name.trim(),
+        subtitle: serverExtras.subtitle.trim(),
+        logo_url: draft.logoDataUrl?.startsWith("http") ? draft.logoDataUrl : "",
+        accent_color: draft.primary,
+        privacy_url: serverExtras.privacy_url.trim(),
+        imprint_url: serverExtras.imprint_url.trim(),
+        footer_text: serverExtras.footer_text.trim(),
+      };
+      const stored = await saveAdminBranding(token, body);
+      const next = mergeBranding(draft, {
+        name: stored.display_name,
+        primary: stored.accent_color,
+        logoDataUrl: stored.logo_url || null,
+      });
+      const extras = {
+        subtitle: stored.subtitle,
+        privacy_url: stored.privacy_url,
+        imprint_url: stored.imprint_url,
+        footer_text: stored.footer_text,
+      };
       setDraft(next);
       setSaved(next);
-      setStatus(`Gespeichert (${result.storage}) — gilt sofort auf der Booking-Page.`);
+      setServerExtras(extras);
+      setSavedExtras(extras);
+      applyAccentColor(next.primary);
+      setStatus("Gespeichert — Gäste sehen das nach dem nächsten Seitenaufruf.");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -64,48 +148,57 @@ export function BrandingSettingsPage() {
 
   function onRevert() {
     setDraft(saved);
-    applyBranding(saved);
+    setServerExtras(savedExtras);
+    applyAccentColor(saved.primary);
     setStatus("Entwurf verworfen.");
   }
 
-  function onLogo(file: File | null) {
+  async function onLogo(file: File | null) {
     if (!file) {
       patch({ logoDataUrl: null });
       return;
     }
+    if (file.type === "image/svg+xml" || file.name.endsWith(".svg")) {
+      setError("SVG ist nicht erlaubt — bitte PNG, JPEG oder WebP.");
+      return;
+    }
     if (!file.type.startsWith("image/")) {
-      setError("Logo muss ein Bild sein (PNG/SVG/JPEG/WebP).");
+      setError("Logo muss ein Bild sein (PNG/JPEG/WebP).");
       return;
     }
     if (file.size > LOGO_MAX_BYTES) {
-      setError(`Logo zu groß (max. ${Math.round(LOGO_MAX_BYTES / 1000)} KB im Stub).`);
+      setError(`Logo zu groß (max. ${Math.round(LOGO_MAX_BYTES / 1_000_000)} MB).`);
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === "string" ? reader.result : null;
-      if (!dataUrl?.startsWith("data:image/")) {
-        setError("Logo konnte nicht gelesen werden.");
-        return;
-      }
-      setError(null);
-      patch({ logoDataUrl: dataUrl });
-    };
-    reader.onerror = () => setError("Logo-Upload fehlgeschlagen.");
-    reader.readAsDataURL(file);
+    const token = getStoredToken();
+    if (!token) {
+      setError("Logo-Upload braucht den Admin-API-Token.");
+      return;
+    }
+    setError(null);
+    try {
+      const stored = await uploadAdminLogo(token, file);
+      patch({ logoDataUrl: stored.logo_url || null });
+      setStatus("Logo hochgeladen.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
   }
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const dirty =
+    JSON.stringify(draft) !== JSON.stringify(saved) ||
+    JSON.stringify(serverExtras) !== JSON.stringify(savedExtras);
 
   return (
     <div className="kalenda-brand-settings">
       <header className="kalenda-stack-sm">
         <h2 className="kalenda-title">Marke / Whitelabel</h2>
         <p className="kalenda-muted">
-          Self-hosted: kein erzwungenes Vendor-Branding. Persistenz vorerst localStorage
-          (API-Stub).
+          Branding kommt von der API — Gäste sehen dasselbe auf /b und im Embed.
         </p>
       </header>
+
+      {loading ? <p className="kalenda-muted">Lade Branding …</p> : null}
 
       {error ? (
         <p className="kalenda-error" role="alert">
@@ -130,13 +223,26 @@ export function BrandingSettingsPage() {
               />
             </div>
             <div className="kalenda-field">
+              <label className="kalenda-label" htmlFor="br-subtitle">
+                Untertitel
+              </label>
+              <input
+                id="br-subtitle"
+                className="kalenda-input"
+                value={serverExtras.subtitle}
+                onChange={(e) =>
+                  setServerExtras((s) => ({ ...s, subtitle: e.target.value }))
+                }
+              />
+            </div>
+            <div className="kalenda-field">
               <label className="kalenda-label" htmlFor="br-logo">
-                Logo (Upload-Stub, data-URL)
+                Logo
               </label>
               <input
                 id="br-logo"
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                accept="image/png,image/jpeg,image/webp"
                 className="kalenda-input"
                 onChange={(e) => onLogo(e.target.files?.[0] ?? null)}
               />
@@ -152,13 +258,72 @@ export function BrandingSettingsPage() {
                   </button>
                 </div>
               ) : (
-                <p className="kalenda-muted">Kein Remote-Storage — Bild bleibt im Browser.</p>
+                <p className="kalenda-muted">Ohne Logo zeigen Gäste deine Initialen.</p>
               )}
             </div>
           </fieldset>
 
           <fieldset className="kalenda-panel kalenda-stack">
+            <legend className="kalenda-headline">Recht & Vertrauen</legend>
+            {!serverExtras.privacy_url || !serverExtras.imprint_url ? (
+              <p className="kalenda-error" role="status">
+                Datenschutz- und Impressum-URL fehlen noch — Gäste sehen die Links erst, wenn du
+                sie setzt.
+              </p>
+            ) : null}
+            <div className="kalenda-field">
+              <label className="kalenda-label" htmlFor="br-privacy">
+                Datenschutz-URL
+              </label>
+              <input
+                id="br-privacy"
+                className="kalenda-input"
+                type="url"
+                value={serverExtras.privacy_url}
+                onChange={(e) =>
+                  setServerExtras((s) => ({ ...s, privacy_url: e.target.value }))
+                }
+                placeholder="https://…"
+              />
+            </div>
+            <div className="kalenda-field">
+              <label className="kalenda-label" htmlFor="br-imprint">
+                Impressum-URL
+              </label>
+              <input
+                id="br-imprint"
+                className="kalenda-input"
+                type="url"
+                value={serverExtras.imprint_url}
+                onChange={(e) =>
+                  setServerExtras((s) => ({ ...s, imprint_url: e.target.value }))
+                }
+                placeholder="https://…"
+              />
+            </div>
+            <div className="kalenda-field">
+              <label className="kalenda-label" htmlFor="br-footer-text">
+                Fußzeile (Plaintext)
+              </label>
+              <textarea
+                id="br-footer-text"
+                className="kalenda-textarea"
+                rows={2}
+                value={serverExtras.footer_text}
+                onChange={(e) =>
+                  setServerExtras((s) => ({ ...s, footer_text: e.target.value }))
+                }
+              />
+            </div>
+          </fieldset>
+
+          <fieldset className="kalenda-panel kalenda-stack">
             <legend className="kalenda-headline">Farben & Schrift</legend>
+            {applyAccentColor(draft.primary).contrastWarning ? (
+              <p className="kalenda-error" role="status">
+                Akzentfarbe hat knappen Kontrast — Textfarbe wird automatisch angepasst.
+              </p>
+            ) : null}
             <div className="kalenda-row kalenda-align-end">
               <ColorField
                 id="br-primary"

@@ -1,6 +1,6 @@
 # PLAN.md — kalenda: tiefe Ausarbeitung der Epics
 
-**Scope-Hinweis (Owner-Entscheid 2026-12-12):** Der private Solo-Business-Usecase (Daniel als Coach) ist NICHT der ganze Scope — kalenda ist primär als an Firmen anbietbare Software gedacht. **B2B-Modell = Self-Hosting pro Firma** (eigener Docker-Compose auf eigenem VPS, eigene Domain/Daten; siehe Epic #4). KEIN shared Multi-Tenant-SaaS, daher auch kein Org-Modell/RLS nötig. Multi-Trainer (Epic #22) bleibt pro Instanz. Whitelabel/Branding pro Instanz später per Env/Theme.
+**Scope-Hinweis (Owner-Entscheid 2026-12-12):** Der private Solo-Business-Usecase (Daniel als Coach) ist NICHT der ganze Scope — kalenda ist primär als an Firmen anbietbare Software gedacht. **B2B-Modell = Self-Hosting pro Firma** (eigener Docker-Compose auf eigenem VPS, eigene Domain/Daten; siehe Epic #4). KEIN shared Multi-Tenant-SaaS, daher auch kein Org-Modell/RLS nötig. Multi-Trainer (Epic #22) bleibt pro Instanz. Whitelabel pro Instanz: das Angebot und die Theme-Vorlagen stehen in [`THEMES.md`](THEMES.md) (Dienstleistung, nicht das Live-Kit in `apps/web`).
 
 Stand: 2026-12-12. Epics: nimmdaniel/kalenda #5–#23. Reihenfolge: #5 (TZ) → #6 (Regeln) → #7 (Intake) → #23 (Admin-UI) → #17 (Video) → #18 (Reminder) → Rest.
 

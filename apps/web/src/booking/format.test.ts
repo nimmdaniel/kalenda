@@ -13,8 +13,8 @@ describe("formatDuration", () => {
 
 describe("formatPrice", () => {
   test("free", () => {
-    expect(formatPrice(null)).toBe("kostenlos");
-    expect(formatPrice(0)).toBe("kostenlos");
+    expect(formatPrice(null)).toBeNull();
+    expect(formatPrice(0)).toBeNull();
   });
   test("euros", () => {
     expect(formatPrice(7500)).toMatch(/75/);

@@ -56,8 +56,8 @@ export function formatDuration(minutes: number): string {
   return m === 0 ? `${h} Std` : `${h} Std ${m} Min`;
 }
 
-export function formatPrice(cents: number | null | undefined): string {
-  if (cents == null || cents <= 0) return "kostenlos";
+export function formatPrice(cents: number | null | undefined): string | null {
+  if (cents == null || cents <= 0) return null;
   return new Intl.NumberFormat(DE, { style: "currency", currency: "EUR" }).format(cents / 100);
 }
 

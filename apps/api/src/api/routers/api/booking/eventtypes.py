@@ -9,6 +9,9 @@ from sqlmodel import select
 
 from db.models.booking import EventType
 
+from api.branding_public import BrandingPublic, branding_to_public, guest_location_fields
+from api.host_branding_repo import get_instance_branding
+
 from ._session import get_session
 
 router = APIRouter()
@@ -24,10 +27,14 @@ class EventTypePublic(BaseModel):
     intake_fields: list[dict] = []
     price_cents: int | None = None  # epic #19: null/0 = free
     collect_guest_phone: bool = False
-    video_link: str = ""
+    location_kind: str = "video"
+    location_label: str = ""
+    video_hint: str = ""
+    branding: BrandingPublic
 
 
-def _to_public(et: EventType) -> EventTypePublic:
+def _to_public(et: EventType, branding: BrandingPublic) -> EventTypePublic:
+    loc_label, video_hint = guest_location_fields(et)
     return EventTypePublic(
         id=str(et.id),
         slug=et.slug,
@@ -38,8 +45,15 @@ def _to_public(et: EventType) -> EventTypePublic:
         intake_fields=et.intake_fields or [],
         price_cents=et.price_cents,
         collect_guest_phone=et.collect_guest_phone,
-        video_link=et.video_link or "",
+        location_kind=(et.location_kind or "video"),
+        location_label=loc_label,
+        video_hint=video_hint,
+        branding=branding,
     )
+
+
+async def _branding_for(session: AsyncSession) -> BrandingPublic:
+    return branding_to_public(await get_instance_branding(session))
 
 
 @router.get(
@@ -48,8 +62,9 @@ def _to_public(et: EventType) -> EventTypePublic:
     summary="List the active bookable event types",
 )
 async def list_event_types(session: Annotated[AsyncSession, Depends(get_session)]) -> list[EventTypePublic]:
+    branding = await _branding_for(session)
     result = await session.execute(select(EventType).where(EventType.active.is_(True)))
-    return [_to_public(et) for et in result.scalars()]
+    return [_to_public(et, branding) for et in result.scalars()]
 
 
 @router.get(
@@ -64,4 +79,5 @@ async def get_event_type(
     et = result.scalar_one_or_none()
     if et is None:
         raise HTTPException(status_code=404, detail=f"unknown event type {slug!r}")
-    return _to_public(et)
+    branding = await _branding_for(session)
+    return _to_public(et, branding)

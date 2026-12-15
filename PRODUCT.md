@@ -33,15 +33,17 @@ Open Source / B2B: kalenda soll als self-hostbare Software für Firmen anbietbar
 - Buchungs-API: Konflikt-Erkennung (409), Storno-Endpoint.
 - Mail-Benachrichtigung bei Buchung/Storno (Issue #3 erledigt).
 - In Planung (GitHub-Epics nimmdaniel/kalenda #5–#23): Gast-Timezone, Buchungsregeln (Buffer/Lead-Time/Tageslimit), Intake-Fragen, Admin-Web-UI, Video-Link, Reminders, Stripe-Zahlung, Analytics/No-Show, Warteliste, Round-Robin/Multi-Trainer.
-- Offen: visuelle Identität (eigenständiges Branding, Details noch nicht entschieden); Sprache der UI voraussichtlich de-AT.
+- Angebot, benannt 2026-12-14: Self-Hosting plus ein firmeneigenes Theme, beides in der Dienstleistung. Ablauf und Beispiele: `docs/THEMES.md`. Die laufende App in `apps/web` bleibt vorerst beim Quiet-Desk-Kit.
+- Sprache der UI voraussichtlich de-AT.
 
 ## Brand Commitments
 
-Eigenständiges Branding, bewusst getrennt von VitalOS. Konkrete Farben/Typografie noch offen — als offener Punkt markiert, nicht erfunden.
+Eigenständiges Branding, bewusst getrennt von VitalOS. Ein Firmen-Theme wird pro Auftrag aus `frontend2/themes/_template.css` gebaut. Die vier Beispiele (Siegelstunde, Nordkante, Praxis, Werkstatt) zeigen die Spanne und sind nicht die eine Produktfarbe. Das Kit der laufenden App bleibt Quiet Desk, bis ein Theme in eine Instanz übernommen wird.
 
 ## Evidence on Hand
 
 - `docs/PLAN.md` — tiefe Ausarbeitung aller Epics mit Akzeptanzkriterien.
+- `docs/THEMES.md` — Firmen-Theme als Dienstleistung, Vorlage und Beispiele.
 - `DEPENDENCIES.md` — Abhängigkeiten. Arbeitsstand: Git-Commits + GitHub-Issues (kein RESULTS/NEXT im Repo).
 - GitHub-Repo `nimmdaniel/kalenda` mit Issues #1–#33 (davon #1, #3 geschlossen).
 

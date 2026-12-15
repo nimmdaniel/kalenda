@@ -51,6 +51,8 @@ Weiß auf `#B8956C` hat nur ca. 2,8:1 und ist für Text nicht erlaubt. `#0a0a0a`
 
 Default ist flach, mit 1px Border und ohne Schatten. Hover verdunkelt den Rand leicht oder legt `--color-muted` (`#f5f5f4`) darunter. Focus ist immer sichtbar: `outline: 2px solid var(--color-primary)` und `outline-offset: 2px` auf `:focus-visible`. Disabled ist `opacity: 0.5` und nicht klickbar. Fehler zeigen Danger-Text, Danger-Border und eine Fehlermeldung als Text. Nie nur Farbe.
 
+**A11y & Abnahme (Epic 15):** Live-Region bei Schrittwechsel, Fokus auf Schritt-Titel, Chip-Pfeiltasten — Checkliste und Lighthouse in [`EPIC15-ABNAHME.md`](EPIC15-ABNAHME.md).
+
 Selected/Active nutzt den Primary-Hintergrund für genau ein Element pro Screen. Ausnahme: im Datum-Kalender sind alle freien Tage sandgefüllte Kreise. Der gewählte Tag unterscheidet sich durch einen 2px-Ring in `#0a0a0a` mit Abstand und durch eine fette Ziffer, plus `aria-pressed` oder `aria-selected`.
 
 Motion ist nur `transition` 150ms ease auf `background-color`, `border-color` und `color`. Kein Scale, kein Slide, kein Bounce. `@media (prefers-reduced-motion: reduce)` schaltet alle Transitions ab.
@@ -82,3 +84,11 @@ Der Event-Type-Editor auf derselben Seite und die anderen Admin-Seiten werden hi
 ## Was diese Datei ablöst
 
 Slate-Text `#0F172A` und Muted `#475569`, Surface `#F8F9FA`, Border `#E2E8F0`, Radius 10px, optionales `--shadow-card`, die 14-Tage-Chip-Leiste und ein Monatskalender ohne sandgefüllte Kreise und ohne die Kontrastregel für die Ziffer gelten nicht mehr.
+
+Firmen-Themes als Dienstleistung sind eine eigene Fläche (`frontend2/`, Ablauf in [`THEMES.md`](THEMES.md)). Sie ersetzen dieses Kit nicht.
+
+## Agenten-Hinweise
+
+- Öffentliche Flächen: Klassen `kalenda-page-catalog`, `kalenda-page-booking`, `kalenda-event-card` — nicht Tailwind-`dark:` für Produkt-UI.
+- Neue Host-UI: Quiet-Desk-Kit (`kalenda-btn`, `kalenda-panel`, …).
+- Keine neuen Features unter dem Deckel „Design“ — Layout, Kontrast und Hierarchie zuerst.

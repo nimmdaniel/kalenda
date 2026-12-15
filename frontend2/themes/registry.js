@@ -1,0 +1,103 @@
+/** Sample firms. Not live clients. One entry per themes/<id>.css. */
+const KalendaThemes = [
+  {
+    id: "siegelstunde",
+    label: "Siegelstunde",
+    trade: "Studio",
+    fonts: "Fraunces + Figtree",
+    note: "Warmes Papier, dunkler Einband. Tide nur für die Aktion.",
+    places: ["Video", "Studio Wien", "Telefon"],
+    host: {
+      name: "Studio Linde",
+      person: "Mara Lind",
+      email: "mara@studio-linde.at",
+      city: "Wien",
+      monogram: "SL",
+    },
+    events: [
+      { slug: "erstgespraech", name: "Erstgespräch", summary: "Kennenlernen, Ziel und ob die Zusammenarbeit passt.", minutes: 30, where: "Video", price: "" },
+      { slug: "stunde", name: "Trainingsstunde", summary: "Eine Stunde im Studio. Kraft, die in den Alltag passt.", minutes: 60, where: "Studio Wien", price: "90 €" },
+      { slug: "checkin", name: "Check-in", summary: "Kurzes Nachfassen zwischen den Einheiten.", minutes: 20, where: "Telefon", price: "" },
+    ],
+    bookings: [
+      { id: "b1", who: "Anna Berger", email: "anna@example.com", slug: "stunde", event: "Trainingsstunde", day: "2026-12-15", time: "10:30", status: "bestaetigt" },
+      { id: "b2", who: "Lea Hofmann", email: "lea@example.com", slug: "erstgespraech", event: "Erstgespräch", day: "2026-12-16", time: "09:00", status: "bestaetigt" },
+      { id: "b3", who: "Jonas Kranz", email: "jonas@example.com", slug: "checkin", event: "Check-in", day: "2026-12-18", time: "11:00", status: "wartet" },
+    ],
+  },
+  {
+    id: "nordkante",
+    label: "Nordkante",
+    trade: "Architektur",
+    fonts: "Syne + Outfit",
+    note: "Heller Stein, scharfe Kante, kein Korn.",
+    places: ["Video", "Atelier Wien", "Telefon"],
+    host: {
+      name: "Büro Hartung",
+      person: "Lena Hartung",
+      email: "lena@example.com",
+      city: "Wien",
+      monogram: "BH",
+    },
+    events: [
+      { slug: "erstgespraech", name: "Kennenlernen", summary: "Ob das Vorhaben und das Büro zusammenpassen.", minutes: 30, where: "Video", price: "" },
+      { slug: "stunde", name: "Planung", summary: "Eine Stunde am Plan. Grundriss, Schnitt, nächster Schritt.", minutes: 60, where: "Atelier Wien", price: "180 €" },
+      { slug: "checkin", name: "Baustelle", summary: "Kurzer Ruf zur laufenden Baustelle.", minutes: 20, where: "Telefon", price: "" },
+    ],
+    bookings: [
+      { id: "b1", who: "Klara Ostermann", email: "klara@example.com", slug: "stunde", event: "Planung", day: "2026-12-15", time: "10:30", status: "bestaetigt" },
+      { id: "b2", who: "Emil Sander", email: "emil@example.com", slug: "erstgespraech", event: "Kennenlernen", day: "2026-12-16", time: "09:00", status: "bestaetigt" },
+      { id: "b3", who: "Nora Feld", email: "nora@example.com", slug: "checkin", event: "Baustelle", day: "2026-12-18", time: "11:00", status: "wartet" },
+    ],
+  },
+  {
+    id: "praxis",
+    label: "Praxis",
+    trade: "Ordination",
+    fonts: "Newsreader + Public Sans",
+    note: "Kühles Weiß, dunkle Decke, ruhige Serife.",
+    places: ["Video", "Ordination Graz", "Telefon"],
+    host: {
+      name: "Praxis Holm",
+      person: "Ida Holm",
+      email: "ida@example.com",
+      city: "Graz",
+      monogram: "PH",
+    },
+    events: [
+      { slug: "erstgespraech", name: "Erstgespräch", summary: "Anliegen klären und ob die Praxis die richtige ist.", minutes: 30, where: "Ordination Graz", price: "" },
+      { slug: "stunde", name: "Kontrolle", summary: "Nachschau. Ruhig, ohne Eile.", minutes: 30, where: "Ordination Graz", price: "" },
+      { slug: "checkin", name: "Telefonat", summary: "Kurze Rückfrage zwischen den Terminen.", minutes: 15, where: "Telefon", price: "" },
+    ],
+    bookings: [
+      { id: "b1", who: "Sara Weiß", email: "sara@example.com", slug: "stunde", event: "Kontrolle", day: "2026-12-15", time: "10:30", status: "bestaetigt" },
+      { id: "b2", who: "Martin Auer", email: "martin@example.com", slug: "erstgespraech", event: "Erstgespräch", day: "2026-12-16", time: "09:00", status: "bestaetigt" },
+      { id: "b3", who: "Eva Lind", email: "eva@example.com", slug: "checkin", event: "Telefonat", day: "2026-12-18", time: "11:00", status: "wartet" },
+    ],
+  },
+  {
+    id: "werkstatt",
+    label: "Werkstatt",
+    trade: "Werkstatt",
+    fonts: "Barlow Condensed + Barlow",
+    note: "Holzdeckel, schmale Schrift, Marine nur für die Aktion.",
+    places: ["Video", "Werkstatt Linz", "Telefon"],
+    host: {
+      name: "Werkstatt Adler",
+      person: "Otto Adler",
+      email: "otto@example.com",
+      city: "Linz",
+      monogram: "WA",
+    },
+    events: [
+      { slug: "erstgespraech", name: "Auftrag", summary: "Was ansteht, und ob die Werkstatt es richtet.", minutes: 30, where: "Werkstatt Linz", price: "" },
+      { slug: "stunde", name: "Werkbank", summary: "Eine Stunde an der Bank, am konkreten Stück.", minutes: 60, where: "Werkstatt Linz", price: "70 €" },
+      { slug: "checkin", name: "Rückruf", summary: "Kurzer Anruf zum Stand.", minutes: 15, where: "Telefon", price: "" },
+    ],
+    bookings: [
+      { id: "b1", who: "Paul Reiter", email: "paul@example.com", slug: "stunde", event: "Werkbank", day: "2026-12-15", time: "10:30", status: "bestaetigt" },
+      { id: "b2", who: "Mina Koch", email: "mina@example.com", slug: "erstgespraech", event: "Auftrag", day: "2026-12-16", time: "09:00", status: "bestaetigt" },
+      { id: "b3", who: "Lars Bode", email: "lars@example.com", slug: "checkin", event: "Rückruf", day: "2026-12-18", time: "11:00", status: "wartet" },
+    ],
+  },
+];

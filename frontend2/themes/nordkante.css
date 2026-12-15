@@ -1,0 +1,39 @@
+/* Nordkante. Architektur. Heller Stein, scharfe Kante, kein Korn. */
+
+:root[data-theme="nordkante"],
+[data-theme="nordkante"] {
+  --color-paper: #e4e7eb;
+  --color-sheet: #f6f7f8;
+  --color-ink: #161a22;
+  --color-ink-soft: #3e4656;
+  --color-faint: #6a7382;
+  --color-line: #c5ccd4;
+  --color-line-control: #5a6270;
+  --color-cover: #c3cedb;
+  --color-spine: #8d98a8;
+  --color-on-cover: #161a22;
+  --color-on-cover-soft: #3a4354;
+  --color-accent: #243056;
+  --color-accent-hover: #182038;
+  --color-on-accent: #f5f7fb;
+  --color-accent-wash: #e4e8f4;
+  --color-scrim: rgb(22 26 34 / 46%);
+
+  --font-display: "Syne", "Avenir Next", "Segoe UI", sans-serif;
+  --font-ui: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+  --style-display: normal;
+  --text-display: clamp(2.25rem, 5vw, 3.6rem);
+  --text-display-lh: 1;
+  --text-cover: clamp(1.7rem, 2vw, 2.35rem);
+  --weight-display: 600;
+  --track-display: -0.03em;
+  --track-kicker: 0.18em;
+
+  --radius-control: 0.125rem;
+  --radius-panel: 0.125rem;
+  --shadow-rest: none;
+  --shadow-lift: 8px 8px 0 #c5ccd4;
+  --shadow-dialog: 12px 12px 0 #161a22;
+  --spine: 0;
+  --grain-opacity: 0;
+}
