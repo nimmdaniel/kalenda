@@ -46,8 +46,24 @@ type FormState = {
   location_type: LocationType;
   location_text: string;
   color: string;
+  /** Empty = kostenlos; EUR with comma or dot, e.g. 75 or 75,00 */
+  price_eur: string;
   active: boolean;
 };
+
+function priceInputFromCents(cents: number | null | undefined): string {
+  if (cents == null || cents <= 0) return "";
+  const eur = cents / 100;
+  return Number.isInteger(eur) ? String(eur) : eur.toFixed(2).replace(".", ",");
+}
+
+function centsFromPriceInput(raw: string): number | null {
+  const t = raw.trim();
+  if (!t) return null;
+  const n = Number(t.replace(",", "."));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.round(n * 100);
+}
 
 function mapLocationKind(t: LocationType): AdminEventTypeInput["location_kind"] {
   return t;
@@ -62,6 +78,7 @@ function emptyForm(): FormState {
     location_type: DEFAULT_META.location_type,
     location_text: "",
     color: DEFAULT_META.color,
+    price_eur: "",
     active: true,
   };
 }
@@ -76,6 +93,7 @@ function fromEvent(et: AdminEventType): FormState {
     location_type: et.location_kind ?? meta.location_type,
     location_text: et.location_text ?? "",
     color: meta.color,
+    price_eur: priceInputFromCents(et.price_cents),
     active: et.active,
   };
 }
@@ -231,6 +249,11 @@ export function EventTypesPage() {
       setError("Dauer mindestens 5 Minuten.");
       return;
     }
+    const price_cents = centsFromPriceInput(form.price_eur);
+    if (form.price_eur.trim() && price_cents === null) {
+      setError("Preis ungültig — leer lassen für kostenlos, sonst z. B. 75 oder 75,00.");
+      return;
+    }
 
     setSaving(true);
     setError(null);
@@ -251,6 +274,7 @@ export function EventTypesPage() {
           active: form.active,
           location_kind: mapLocationKind(form.location_type),
           location_text: form.location_text?.trim() ?? "",
+          price_cents,
         };
         await updateAdminEventType(apiToken, editing.slug, payload);
         setEventTypeMeta(editing.slug, meta);
@@ -266,6 +290,7 @@ export function EventTypesPage() {
           active: form.active,
           location_kind: mapLocationKind(form.location_type),
           location_text: form.location_text?.trim() ?? "",
+          price_cents,
         };
         await createAdminEventType(apiToken, payload);
         setEventTypeMeta(slug, meta);
@@ -467,6 +492,22 @@ export function EventTypesPage() {
                 setForm({ ...form, duration_minutes: Number(e.target.value) || 30 })
               }
             />
+          </div>
+          <div className="kalenda-field">
+            <label className="kalenda-label" htmlFor="et-price">
+              Preis (EUR)
+            </label>
+            <input
+              id="et-price"
+              className="kalenda-input"
+              type="text"
+              inputMode="decimal"
+              placeholder="leer = kostenlos"
+              value={form.price_eur}
+              onChange={(e) => setForm({ ...form, price_eur: e.target.value })}
+              style={{ minHeight: "var(--hit-min)" }}
+            />
+            <p className="kalenda-muted">Nur Anzeige und Auswertung — kein Stripe-Zwang.</p>
           </div>
           <div className="kalenda-field">
             <label className="kalenda-label" htmlFor="et-desc">
