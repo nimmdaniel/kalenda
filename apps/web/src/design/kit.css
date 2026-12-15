@@ -168,6 +168,16 @@
   background: var(--color-danger-wash);
 }
 
+.kalenda-btn-danger-ghost {
+  background: transparent;
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.kalenda-btn-danger-ghost:hover:not(:disabled) {
+  background: var(--color-danger-wash);
+}
+
 .kalenda-slot {
   display: inline-flex;
   align-items: center;
@@ -188,15 +198,18 @@
     color var(--duration-fast) var(--ease-out);
 }
 
-.kalenda-slot:hover {
-  border-color: var(--color-accent);
+.kalenda-slot:hover:not(:disabled):not([aria-pressed="true"]):not([aria-selected="true"]) {
+  background: var(--color-muted);
+  border-color: var(--color-border);
 }
 
 .kalenda-slot[aria-pressed="true"],
+.kalenda-slot[aria-selected="true"],
 .kalenda-slot-selected {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-ink);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-foreground);
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px var(--color-foreground);
 }
 
 .kalenda-day {
@@ -347,6 +360,16 @@
 .kalenda-confirm-actions {
   flex-wrap: wrap;
   gap: var(--space-2);
+  align-items: center;
+}
+
+.kalenda-text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  color: var(--color-muted-foreground);
+  font-size: var(--text-meta);
+  text-decoration: underline;
 }
 
 .kalenda-field {
@@ -396,6 +419,25 @@
   margin: 0;
   font-size: var(--text-label);
   color: var(--color-danger);
+}
+
+.kalenda-page-booking .kalenda-input[aria-invalid="true"],
+.kalenda-page-booking .kalenda-textarea[aria-invalid="true"],
+.kalenda-page-booking .kalenda-select[aria-invalid="true"],
+.kalenda-page-booking .kalenda-checkbox[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.kalenda-page-booking .kalenda-privacy-note {
+  font-size: var(--text-meta);
+  font-weight: var(--weight-regular);
+  line-height: var(--text-meta-lh);
+  color: var(--color-muted-foreground);
+}
+
+.kalenda-page-booking .kalenda-btn-primary {
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .kalenda-visually-hidden {
@@ -979,10 +1021,13 @@
 }
 
 .kalenda-slot-blocked {
-  opacity: 0.55;
+  opacity: 1;
+  background: var(--color-background);
+  color: var(--color-muted-foreground);
   text-decoration: line-through;
   cursor: not-allowed;
   border-style: dashed;
+  box-shadow: none;
 }
 
 .kalenda-slot-blocked:hover {
@@ -1334,7 +1379,7 @@
 
 .kalenda-page-embed {
   max-width: none;
-  padding: var(--space-3);
+  padding: var(--space-4);
   min-height: 100dvh;
 }
 
@@ -1883,6 +1928,7 @@
   gap: var(--space-2);
   max-height: 22rem;
   overflow-y: auto;
+  padding: var(--space-1);
 }
 
 .kalenda-slot-block {

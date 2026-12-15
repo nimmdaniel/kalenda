@@ -521,7 +521,7 @@ export function BookingFlow({
                     ))}
                   </div>
                 ) : null}
-                {error ? (
+                {error && !selectedDay ? (
                   <Alert role="alert" className="kalenda-stack-sm kalenda-cal-error">
                     <p>{error}</p>
                     <Button type="button" variant="primary" onClick={() => void load()}>
@@ -574,10 +574,13 @@ export function BookingFlow({
                 {selectedDay ? (
                   <>
                     <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
-                      <h2 className="kalenda-booking-panel-title">
-                        {formatDayChip(selectedDay, tz).weekday},{" "}
-                        {formatDayChip(selectedDay, tz).date}
-                      </h2>
+                      <div className="kalenda-stack-sm">
+                        <h2 className="kalenda-booking-panel-title">Uhrzeit wählen</h2>
+                        <p className="kalenda-muted">
+                          {formatDayChip(selectedDay, tz).weekday},{" "}
+                          {formatDayChip(selectedDay, tz).date}
+                        </p>
+                      </div>
                       <Button
                         type="button"
                         onClick={() => {
@@ -589,7 +592,24 @@ export function BookingFlow({
                         Zurück
                       </Button>
                     </div>
-                    {daySlots.length === 0 ? (
+                    {slots === null && !error ? (
+                      <div
+                        className="kalenda-slot-list"
+                        aria-busy="true"
+                        aria-label="Uhrzeiten werden geladen"
+                      >
+                        <Skeleton className="kalenda-slot-skeleton" />
+                        <Skeleton className="kalenda-slot-skeleton" />
+                        <Skeleton className="kalenda-slot-skeleton" />
+                      </div>
+                    ) : error ? (
+                      <Alert role="alert" className="kalenda-stack-sm">
+                        <p>{error}</p>
+                        <Button type="button" variant="primary" onClick={() => void load()}>
+                          Erneut versuchen
+                        </Button>
+                      </Alert>
+                    ) : daySlots.length === 0 ? (
                       <div className="kalenda-stack-sm" role="status">
                         <p className="kalenda-cal-empty">An diesem Tag keine freien Zeiten.</p>
                         {suggestedDay ? (
@@ -724,7 +744,7 @@ export function BookingFlow({
               <p className="kalenda-booking-sticky-label">
                 {formatTime(selected.start, tz)} · {formatDayChip(selectedDay!, tz).date}
               </p>
-              <Button type="button" variant="primary" onClick={goToForm}>
+              <Button type="button" onClick={goToForm}>
                 Weiter zu Angaben
               </Button>
             </>
@@ -732,7 +752,7 @@ export function BookingFlow({
             <p className="kalenda-booking-sticky-hint">Uhrzeit wählen</p>
           ) : step === "form" ? (
             <Button type="submit" form="kalenda-booking-form" variant="primary">
-              Termin bestätigen
+              Termin buchen
             </Button>
           ) : null}
         </div>
@@ -830,11 +850,11 @@ function Confirmation({
             })}
           </p>
           <div className="kalenda-row kalenda-confirm-actions">
-            <a className="kalenda-btn kalenda-btn-primary" href={icsDownloadUrl(icsToken)} download>
-              Zum Kalender (.ics)
+            <a className="kalenda-btn kalenda-btn-secondary" href={icsDownloadUrl(icsToken)} download>
+              In Kalender eintragen
             </a>
             <a
-              className="kalenda-btn kalenda-btn-secondary"
+              className="kalenda-text-link"
               href={googleUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -854,9 +874,11 @@ function Confirmation({
             </p>
           ) : null}
           <p className="kalenda-muted">
+            Absagen oder umbuchen geht über{" "}
             <Link to="/t/$token" params={{ token: booking.cancel_token }}>
-              {branding.confirmCta || "Termin verwalten"}
+              Termin verwalten
             </Link>
+            .
           </p>
           {source === "fixture" ? (
             <p className="kalenda-muted">Demo-Buchung — nicht im echten Kalender gespeichert.</p>

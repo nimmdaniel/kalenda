@@ -119,7 +119,7 @@ export function ManageBooking({ token }: { token: string }) {
         await cancelBookingByToken(token, source === "fixture" || created.source === "fixture");
       } catch {
         setReplacement(created.data);
-        setError("Neuer Termin steht. Den alten Termin bitte noch einmal stornieren.");
+        setError("Neuer Termin steht. Den alten Termin bitte noch einmal absagen.");
         setView("done-reschedule");
         return;
       }
@@ -135,7 +135,9 @@ export function ManageBooking({ token }: { token: string }) {
   if (view === "load") {
     return (
       <main className="kalenda kalenda-page">
-        <p className="kalenda-muted">Lade Termin …</p>
+        <p className="kalenda-muted" aria-busy="true">
+          Termin wird geladen …
+        </p>
       </main>
     );
   }
@@ -144,7 +146,7 @@ export function ManageBooking({ token }: { token: string }) {
     return (
       <main className="kalenda kalenda-page">
         <h1 className="kalenda-display">Termin nicht gefunden</h1>
-        <p className="kalenda-body">
+        <p className="kalenda-error" role="alert">
           {error ?? "Dieser Link ist ungültig oder abgelaufen."}
         </p>
         <Link to="/" className="kalenda-btn kalenda-btn-secondary">
@@ -158,7 +160,7 @@ export function ManageBooking({ token }: { token: string }) {
     return (
       <main className="kalenda kalenda-page">
         <div className="kalenda-panel kalenda-stack">
-          <h1 className="kalenda-title">Termin storniert</h1>
+          <h1 className="kalenda-title">Termin abgesagt</h1>
           <p className="kalenda-body">{formatDateTime(booking.start, tz)} Uhr findet nicht statt.</p>
           {source === "fixture" ? (
             <p className="kalenda-muted">Demo — nicht im echten Kalender gespeichert.</p>
@@ -250,12 +252,14 @@ export function ManageBooking({ token }: { token: string }) {
               Neue Uhrzeit
               {selectedDay ? ` · ${formatDayChip(selectedDay, tz).date}` : ""}
             </h2>
-            <div className="kalenda-row">
+            <div className="kalenda-slot-list" role="listbox" aria-label="Neue Uhrzeit">
               {daySlots.map((s) => (
                 <button
                   key={s.start}
                   type="button"
-                  className="kalenda-slot"
+                  role="option"
+                  className="kalenda-slot kalenda-slot-block"
+                  aria-selected={selected?.start === s.start}
                   aria-pressed={selected?.start === s.start}
                   onClick={() => setSelected(s)}
                 >
@@ -276,7 +280,7 @@ export function ManageBooking({ token }: { token: string }) {
               </button>
               <button
                 type="button"
-                className="kalenda-btn kalenda-btn-primary"
+                className="kalenda-btn kalenda-btn-secondary"
                 disabled={!selected || busy}
                 onClick={() => void confirmReschedule()}
               >
@@ -297,7 +301,7 @@ export function ManageBooking({ token }: { token: string }) {
         <p className="kalenda-muted">
           {booking.guest_name} · {booking.guest_email}
         </p>
-        {cancelled ? <p className="kalenda-muted">Dieser Termin ist storniert.</p> : null}
+        {cancelled ? <p className="kalenda-muted">Dieser Termin ist abgesagt.</p> : null}
         {source === "fixture" ? (
           <p className="kalenda-muted">Demo-Daten — Backend nicht erreichbar oder leer.</p>
         ) : null}
@@ -307,8 +311,8 @@ export function ManageBooking({ token }: { token: string }) {
 
       {view === "confirm-cancel" ? (
         <div className="kalenda-panel kalenda-stack">
-          <h2 className="kalenda-headline">Termin wirklich stornieren?</h2>
-          <p className="kalenda-body">Der Slot wird wieder frei. Das lässt sich hier nicht rückgängig machen.</p>
+          <h2 className="kalenda-headline">Termin wirklich absagen?</h2>
+          <p className="kalenda-body">Der Termin fällt aus. Das lässt sich hier nicht rückgängig machen.</p>
           <div className="kalenda-row">
             <button
               type="button"
@@ -320,11 +324,11 @@ export function ManageBooking({ token }: { token: string }) {
             </button>
             <button
               type="button"
-              className="kalenda-btn kalenda-btn-danger"
+              className="kalenda-btn kalenda-btn-danger-ghost"
               disabled={busy}
               onClick={() => void confirmCancel()}
             >
-              {busy ? "Wird storniert …" : "Termin stornieren"}
+              {busy ? "Wird abgesagt …" : "Termin absagen"}
             </button>
           </div>
         </div>
@@ -350,11 +354,11 @@ export function ManageBooking({ token }: { token: string }) {
           </button>
           <button
             type="button"
-            className="kalenda-btn kalenda-btn-secondary"
+            className="kalenda-btn kalenda-btn-danger-ghost"
             disabled={busy}
             onClick={() => setView("confirm-cancel")}
           >
-            Stornieren
+            Absagen
           </button>
         </div>
       )}
