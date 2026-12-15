@@ -235,6 +235,20 @@ async def create_booking(
     if provider in ("meet", "zoom") and cal_env.calendar_backend != "gcal":
         provider = "link" if video_link else "none"
 
+    # Payment (epic #19): paid event types create a Stripe Checkout Session; the confirmation
+    # mails are held back until the webhook marks the booking paid.
+    checkout_url: str | None = None
+    if event_type.price_cents:
+        session_id, checkout_url = await payments.create_checkout_session(
+            booking_id=str(booking.id),
+            event_type_slug=event_type.slug,
+            title=event_type.title,
+            price_cents=event_type.price_cents,
+            guest_email=payload.guest_email,
+        )
+        booking.payment_status = "pending"
+        booking.stripe_session_id = session_id
+
     summary = f"{event_type.title} — {payload.guest_name}"
     if trainer is not None:
         summary = f"{summary} ({trainer.name})"
@@ -252,20 +266,6 @@ async def create_booking(
     except Exception:
         await session.rollback()
         raise HTTPException(status_code=502, detail="could not create calendar event")
-
-    # Payment (epic #19): paid event types create a Stripe Checkout Session; the confirmation
-    # mails are held back until the webhook marks the booking paid.
-    checkout_url: str | None = None
-    if event_type.price_cents:
-        session_id, checkout_url = await payments.create_checkout_session(
-            booking_id=str(booking.id),
-            event_type_slug=event_type.slug,
-            title=event_type.title,
-            price_cents=event_type.price_cents,
-            guest_email=payload.guest_email,
-        )
-        booking.payment_status = "pending"
-        booking.stripe_session_id = session_id
 
     await session.commit()
     if checkout_url is None:
