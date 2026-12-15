@@ -97,7 +97,9 @@ async function publicFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return requestJson(`${apiOrigin(env.VITE_API_URL)}/api/public${path}`, init);
 }
 
-const demoEnabled = import.meta.env.VITE_KALENDA_DEMO !== "false";
+/** Fixtures only in non-production dev when demo mode is on (#264). */
+const demoEnabled =
+  !import.meta.env.PROD && import.meta.env.VITE_KALENDA_DEMO !== "false";
 
 export async function listEventTypes(): Promise<Result<EventTypePublic[]>> {
   try {
