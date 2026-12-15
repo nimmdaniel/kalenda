@@ -119,11 +119,32 @@ async def upsert_host(session: AsyncSession) -> Trainer:
     return trainer
 
 
+DANIEL_HOST_NAME = "Daniel Nimmrichter"
+
+
+async def daniel_owned_slugs(session: AsyncSession) -> set[str]:
+    """Slugs `make setup-daniel` owns. The demo seed must not rewrite or delete them."""
+    trainers = (await session.execute(select(Trainer).where(Trainer.name == DANIEL_HOST_NAME))).scalars().all()
+    ids = {str(row.id) for row in trainers}
+    if not ids:
+        return set()
+    rows = (await session.execute(select(EventType))).scalars().all()
+    owned: set[str] = set()
+    for row in rows:
+        if ids.intersection(row.assigned_trainer_ids or []):
+            owned.add(row.slug)
+    return owned
+
+
 async def upsert_event_types(session: AsyncSession, trainer: Trainer) -> list[EventType]:
     windows = weekday_windows()
     trainer_ids = [str(trainer.id)]
+    owned = await daniel_owned_slugs(session)
     stored: list[EventType] = []
     for spec in DEMO_EVENTS:
+        if spec["slug"] in owned:
+            print(f"Demo-Seed überspringt {spec['slug']} (gehört zum Host {DANIEL_HOST_NAME}).")
+            continue
         result = await session.execute(select(EventType).where(EventType.slug == spec["slug"]))
         row = result.scalar_one_or_none()
         if row is None:
@@ -213,8 +234,11 @@ def slot_start(day_offset: int, hour: int) -> datetime:
 
 
 async def seed_bookings(session: AsyncSession, trainer: Trainer) -> list[Booking]:
+    owned = await daniel_owned_slugs(session)
     by_slug: dict[str, EventType] = {}
     for spec in DEMO_EVENTS:
+        if spec["slug"] in owned:
+            continue
         result = await session.execute(select(EventType).where(EventType.slug == spec["slug"]))
         row = result.scalar_one_or_none()
         if row is None:
@@ -224,7 +248,9 @@ async def seed_bookings(session: AsyncSession, trainer: Trainer) -> list[Booking
     stored: list[Booking] = []
     now = datetime.now(timezone.utc)
     for spec in DEMO_BOOKINGS:
-        event_type = by_slug[spec["slug"]]
+        event_type = by_slug.get(spec["slug"])
+        if event_type is None:
+            continue
         start = slot_start(spec["day_offset"], spec["hour"])
         end = start + timedelta(minutes=event_type.duration_minutes)
         result = await session.execute(select(Booking).where(Booking.cancel_token == spec["token"]))
@@ -271,7 +297,8 @@ async def reset_demo(session: AsyncSession) -> bool:
         print("DEMO_MODE ist aus. Nichts gelöscht.")
         return False
 
-    slugs = [spec["slug"] for spec in DEMO_EVENTS]
+    owned = await daniel_owned_slugs(session)
+    slugs = [spec["slug"] for spec in DEMO_EVENTS if spec["slug"] not in owned]
     tokens = [spec["token"] for spec in DEMO_BOOKINGS]
     event_rows = (await session.execute(select(EventType).where(EventType.slug.in_(slugs)))).scalars().all()
     event_ids = [row.id for row in event_rows]

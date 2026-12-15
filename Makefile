@@ -18,6 +18,10 @@ migrate-prod:
 seed:
 	bash tools/uv.sh run --directory apps/api python -m api.seed
 
+# Daniels Host und vier Terminarten. Idempotent, kein Demo-Katalog, keine Beispielbuchungen.
+setup-daniel:
+	bash tools/uv.sh run --directory apps/api python -m api.setup_daniel
+
 # Nacht-Reset, nur wenn DEMO_MODE=1. Ohne den Schalter löscht das Ziel nichts.
 # Cron: 0 3 * * * cd /pfad/zu/kalenda && DEMO_MODE=1 make demo-reset
 demo-reset:

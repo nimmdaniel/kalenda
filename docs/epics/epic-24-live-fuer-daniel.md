@@ -26,7 +26,7 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 
 ## 24.3 Host-Profil und vier Terminarten
 
-- [ ] Ziel: `make setup-daniel` legt Daniel und vier Terminarten idempotent an, getrennt vom Demo-Seed. Preise sind nur Anzeige.
+- [x] Ziel: `make setup-daniel` legt Daniel und vier Terminarten idempotent an, getrennt vom Demo-Seed. Preise sind nur Anzeige.
 - Dateien: `apps/api/src/api/setup_daniel.py`, `Makefile`, `apps/api/src/api/routers/api/booking/bookings.py`
 - Änderung: Host Daniel Nimmrichter, Untertitel Präventiver Vitaltrainer, Zeitzone Europe/Vienna, UI Deutsch. Terminarten `erstgespraech` (20 Min, kostenlos, online), `gym-check` (30 Min Platzhalter, kostenlos), `coaching-one2one` (40 Min, 80 €), `personal-training` (60 Min, 120 €). Zweiter Lauf überschreibt keine Wochenzeiten. Ohne Stripe bleibt ein Preis eine Anzeige und blockiert die Buchung nicht.
 - Fertig wenn: Zweimaliges Ausführen legt keine Duplikate an.

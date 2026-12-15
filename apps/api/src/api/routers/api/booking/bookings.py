@@ -156,9 +156,7 @@ async def create_booking(
     if start < earliest:
         raise HTTPException(status_code=422, detail=f"slot is too soon; earliest bookable is {earliest.isoformat()}")
 
-    if event_type.price_cents and not stripe_env.stripe_enabled:
-        raise HTTPException(status_code=503, detail="payments not configured (STRIPE_SECRET_KEY missing)")
-
+    # A price without Stripe is display-only (Daniel's appointments). It must not block the booking.
     # Serialize the availability check and calendar write across workers, including different
     # event types sharing one calendar. The DB releases this lock at commit or rollback.
     await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _BOOKING_LOCK_KEY})
@@ -253,10 +251,10 @@ async def create_booking(
         await session.rollback()
         raise HTTPException(status_code=502, detail="could not create calendar event")
 
-    # Payment (epic #19): paid event types create a Stripe Checkout Session; the confirmation
-    # mails are held back until the webhook marks the booking paid.
+    # Payment (epic #19): with Stripe, a price opens Checkout and holds the mail until paid.
+    # Without Stripe the same price is only shown to the guest.
     checkout_url: str | None = None
-    if event_type.price_cents:
+    if event_type.price_cents and stripe_env.stripe_enabled:
         session_id, checkout_url = await payments.create_checkout_session(
             booking_id=str(booking.id),
             event_type_slug=event_type.slug,
