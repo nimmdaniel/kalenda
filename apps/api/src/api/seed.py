@@ -306,6 +306,9 @@ async def seed_catalog(session: AsyncSession) -> Trainer:
 
 
 async def run_seed(reset: bool = False) -> None:
+    if demo_env.kalenda_production:
+        print("KALENDA_PRODUCTION ist an. Demo-Seed läuft in Produktion nicht.")
+        return
     try:
         async with get_session_maker()() as session:
             if reset:

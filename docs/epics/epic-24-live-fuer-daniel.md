@@ -17,7 +17,7 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 
 ## 24.2 Migration ohne Demo-Seed
 
-- [ ] Ziel: Ein Befehl spielt Alembic gegen `DATABASE_URL`. Produktion bekommt keine Demo-Daten.
+- [x] Ziel: Ein Befehl spielt Alembic gegen `DATABASE_URL`. Produktion bekommt keine Demo-Daten.
 - Dateien: `Makefile`, `packages/py/env/src/env/demo.py`, `apps/api/src/api/seed.py`
 - Änderung: `make migrate-prod` führt `alembic upgrade heads` aus (dieses Repo kann mehrere Alembic-Heads haben). `make seed` bricht ab, wenn `KALENDA_PRODUCTION` wahr ist.
 - Fertig wenn: Das Ziel existiert und der Demo-Seed in Produktion verweigert.

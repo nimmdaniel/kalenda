@@ -1,4 +1,4 @@
-.PHONY: seed demo-reset gen-api dev
+.PHONY: seed demo-reset gen-api dev migrate-prod setup-daniel
 
 # Typisierter Web-Client aus apps/api/openapi.json. Stdlib, kein Node.
 gen-api:
@@ -8,7 +8,13 @@ gen-api:
 dev:
 	bash scripts/dev.sh
 
+# Alembic gegen DATABASE_URL. Kein Seed. `heads`, weil das Repo mehr als einen Head haben kann.
+migrate-prod:
+	@test -n "$$DATABASE_URL" || { echo "DATABASE_URL fehlt. Siehe docs/DEPLOY.md" >&2; exit 1; }
+	bash tools/uv.sh run --directory packages/py/db alembic upgrade heads
+
 # Demo-Katalog: Trainer Mara Keller, drei Event-Types, Wochenfenster, Beispielbuchungen. Idempotent.
+# Bricht ab, wenn KALENDA_PRODUCTION wahr ist.
 seed:
 	bash tools/uv.sh run --directory apps/api python -m api.seed
 
