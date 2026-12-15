@@ -29,20 +29,25 @@ EVENT_TYPES: list[dict] = [
     {
         "slug": "erstgespraech",
         "title": "Kostenloses Erstgespräch",
+        # Calendly „Digitales Erstgespräch (Advent)“: 20 Min, gratis, Zoom/Google Meet/Telefon.
+        # Der Satz nennt 30 Minuten; die buchbare Dauer bleibt 20 (Epic 24).
         "description": (
-            "Kostenloses Gespräch online. Du sagst, worum es dir geht, "
-            "und wir schauen, ob ein Training dazu passt."
+            "In diesem 30-minütigen Zoom-Gespräch klären wir deine Ziele und Fragen "
+            "rund um die Advent-Vitalpaket-Aktion."
         ),
         "duration_minutes": 20,
         "price_cents": None,
         "location_kind": "video",
-        "location_text": "Online",
+        "location_text": "Zoom, Google Meet oder Telefon",
         "follow_up_slug": "coaching-one2one",
     },
     {
         "slug": "gym-check",
         "title": "Gym-Check",
-        "description": "Kurzer Check: wo du stehst und welcher nächste Schritt sinnvoll ist.",
+        # Calendly „gratis Kennenlernen“: 30 Min, gratis. Titel bleibt Gym-Check.
+        "description": (
+            "Wir klären deine Ziele und Fragen rund um Fitness, Entspannung, Ernährung & Prävention."
+        ),
         "duration_minutes": 30,
         "price_cents": None,
         "location_kind": "in_person",

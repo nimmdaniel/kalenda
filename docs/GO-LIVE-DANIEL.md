@@ -23,10 +23,12 @@ Kalenda ersetzt das kostenlose Calendly für die eigenen Termine. Die Schritte s
 
    Dabei entstehen:
 
-   - `/daniel/erstgespraech` — Kostenloses Erstgespräch, 20 Min, online, kostenlos
-   - `/daniel/gym-check` — Gym-Check, 30 Min als Platzhalter, kostenlos
-   - `/daniel/coaching-one2one` — Coaching One2One, 40 Min, 80 € Anzeige
-   - `/daniel/personal-training` — Personal Training, 60 Min, 120 € Anzeige
+   - `/daniel/erstgespraech` — Kostenloses Erstgespräch, 20 Min, Zoom / Google Meet / Telefon, kostenlos. Beschreibung wörtlich aus Calendly „Digitales Erstgespräch (Advent)“. Der Satz sagt „30-minütigen“, buchbar sind 20 Minuten.
+   - `/daniel/gym-check` — Gym-Check, 30 Min als Platzhalter, kostenlos, vor Ort. Beschreibung wörtlich aus Calendly „gratis Kennenlernen“.
+   - `/daniel/coaching-one2one` — Coaching One2One, 40 Min, 80 € Anzeige. Kein Calendly-Text: das digitale Erstgespräch dort ist 30 Min und 25 €.
+   - `/daniel/personal-training` — Personal Training, 60 Min, 120 € Anzeige. Kein Calendly-Text: „THE FIRE – Traningsstart“ ist ein geheimer Termin für bereits Bezahlte, kein öffentlicher 120-€-Termin.
+
+   Ein erneutes `make setup-daniel` schreibt Titel, Beschreibung, Dauer, Preis, Ort und Folgeangebot neu. Wochenfenster und geschlossene Tage bleiben. Beschreibung im Admin ändern und danach den Befehl nicht noch einmal laufen lassen, sonst kommt der Text aus diesem Katalog zurück.
 
 5. Deploy auf Production (`vercel --prod` oder Push auf `master`, sobald dieser Branch dort liegt).
 6. Prüfen:
@@ -54,6 +56,7 @@ Erstgespräch und Gym-Check bieten nach der Buchung Coaching One2One an, auf der
 
 ## Offen
 
+- Erstgespräch: Der übernommene Calendly-Satz sagt „30-minütigen“, der Slot dauert 20 Minuten. Text im Admin kürzen, wenn der Satz so nicht bleiben soll.
 - Gym-Check: Dauer von Daniel bestätigen.
 - Google-Kalender im Admin ist ein lokaler Entwurf und kein Schritt für diesen Start. Doppelbuchungen sperrt die Datenbank.
 - Stripe ist aus. Die Preise 80 € und 120 € sind nur Anzeige.

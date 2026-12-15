@@ -28,7 +28,7 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 
 - [x] Ziel: `make setup-daniel` legt Daniel und vier Terminarten idempotent an, getrennt vom Demo-Seed. Preise sind nur Anzeige.
 - Dateien: `apps/api/src/api/setup_daniel.py`, `Makefile`, `apps/api/src/api/routers/api/booking/bookings.py`
-- Änderung: Host Daniel Nimmrichter, Untertitel Präventiver Vitaltrainer, Zeitzone Europe/Vienna, UI Deutsch. Terminarten `erstgespraech` (20 Min, kostenlos, online), `gym-check` (30 Min Platzhalter, kostenlos), `coaching-one2one` (40 Min, 80 €), `personal-training` (60 Min, 120 €). Zweiter Lauf überschreibt keine Wochenzeiten. Ohne Stripe bleibt ein Preis eine Anzeige und blockiert die Buchung nicht.
+- Änderung: Host Daniel Nimmrichter, Untertitel Präventiver Vitaltrainer, Zeitzone Europe/Vienna, UI Deutsch. Terminarten `erstgespraech` (20 Min, kostenlos, Zoom/Google Meet/Telefon), `gym-check` (30 Min Platzhalter, kostenlos), `coaching-one2one` (40 Min, 80 €), `personal-training` (60 Min, 120 €). Beschreibungen nur dort wörtlich aus Calendly, wo Dauer und Preis passen: Erstgespräch aus „Digitales Erstgespräch (Advent)“, Gym-Check aus „gratis Kennenlernen“. Die 25-€- und die geheime Fire-Vorlage passen nicht auf 80 € / 120 € und bleiben draußen. Zweiter Lauf überschreibt keine Wochenzeiten, schreibt die Texte aber neu. Ohne Stripe bleibt ein Preis eine Anzeige und blockiert die Buchung nicht.
 - Fertig wenn: Zweimaliges Ausführen legt keine Duplikate an.
 - Nicht anfassen: wie 24.1. Keine Ortsnamen, kein Satzanfang „Ich bin Daniel Nimmrichter…“, kein „HIT-zertifiziert“, kein WhatsApp.
 - Abhängigkeiten: 24.2.
