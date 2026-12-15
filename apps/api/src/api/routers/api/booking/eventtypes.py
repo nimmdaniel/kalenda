@@ -30,11 +30,32 @@ class EventTypePublic(BaseModel):
     location_kind: str = "video"
     location_label: str = ""
     video_hint: str = ""
+    follow_up_slug: str = ""
+    follow_up_title: str = ""
+    follow_up_duration_minutes: int | None = None
+    follow_up_price_cents: int | None = None
     branding: BrandingPublic
 
 
-def _to_public(et: EventType, branding: BrandingPublic) -> EventTypePublic:
+async def _follow_up(session: AsyncSession, et: EventType) -> tuple[str, str, int | None, int | None]:
+    slug = (et.follow_up_slug or "").strip()
+    if not slug:
+        return "", "", None, None
+    other = (
+        await session.execute(select(EventType).where(EventType.slug == slug, EventType.active.is_(True)))
+    ).scalar_one_or_none()
+    if other is None:
+        return "", "", None, None
+    return other.slug, other.title, other.duration_minutes, other.price_cents
+
+
+def _to_public(
+    et: EventType,
+    branding: BrandingPublic,
+    follow: tuple[str, str, int | None, int | None] = ("", "", None, None),
+) -> EventTypePublic:
     loc_label, video_hint = guest_location_fields(et)
+    follow_slug, follow_title, follow_duration, follow_price = follow
     return EventTypePublic(
         id=str(et.id),
         slug=et.slug,
@@ -48,6 +69,10 @@ def _to_public(et: EventType, branding: BrandingPublic) -> EventTypePublic:
         location_kind=(et.location_kind or "video"),
         location_label=loc_label,
         video_hint=video_hint,
+        follow_up_slug=follow_slug,
+        follow_up_title=follow_title,
+        follow_up_duration_minutes=follow_duration,
+        follow_up_price_cents=follow_price,
         branding=branding,
     )
 
@@ -64,7 +89,8 @@ async def _branding_for(session: AsyncSession) -> BrandingPublic:
 async def list_event_types(session: Annotated[AsyncSession, Depends(get_session)]) -> list[EventTypePublic]:
     branding = await _branding_for(session)
     result = await session.execute(select(EventType).where(EventType.active.is_(True)))
-    return [_to_public(et, branding) for et in result.scalars()]
+    rows = list(result.scalars())
+    return [_to_public(et, branding, await _follow_up(session, et)) for et in rows]
 
 
 @router.get(
@@ -80,4 +106,4 @@ async def get_event_type(
     if et is None:
         raise HTTPException(status_code=404, detail=f"unknown event type {slug!r}")
     branding = await _branding_for(session)
-    return _to_public(et, branding)
+    return _to_public(et, branding, await _follow_up(session, et))

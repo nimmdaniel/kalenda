@@ -21,6 +21,10 @@ export type EventTypePublic = {
   video_hint?: string;
   intake_fields?: IntakeField[];
   collect_guest_phone?: boolean;
+  follow_up_slug?: string;
+  follow_up_title?: string;
+  follow_up_duration_minutes?: number | null;
+  follow_up_price_cents?: number | null;
   branding: HostBrandingPublic;
 };
 

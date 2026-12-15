@@ -47,6 +47,7 @@ type FormState = {
   location_text: string;
   color: string;
   active: boolean;
+  follow_up_slug: string;
 };
 
 function mapLocationKind(t: LocationType): AdminEventTypeInput["location_kind"] {
@@ -63,6 +64,7 @@ function emptyForm(): FormState {
     location_text: "",
     color: DEFAULT_META.color,
     active: true,
+    follow_up_slug: "",
   };
 }
 
@@ -77,6 +79,7 @@ function fromEvent(et: AdminEventType): FormState {
     location_text: et.location_text ?? "",
     color: meta.color,
     active: et.active,
+    follow_up_slug: et.follow_up_slug ?? "",
   };
 }
 
@@ -281,6 +284,7 @@ export function EventTypesPage({ urlSearch = {} }: Props) {
           active: form.active,
           location_kind: mapLocationKind(form.location_type),
           location_text: form.location_text?.trim() ?? "",
+          follow_up_slug: form.follow_up_slug.trim(),
         };
         await updateAdminEventType(apiToken, editing.slug, payload);
         setEventTypeMeta(editing.slug, meta);
@@ -296,6 +300,7 @@ export function EventTypesPage({ urlSearch = {} }: Props) {
           active: form.active,
           location_kind: mapLocationKind(form.location_type),
           location_text: form.location_text?.trim() ?? "",
+          follow_up_slug: form.follow_up_slug.trim(),
         };
         await createAdminEventType(apiToken, payload);
         setEventTypeMeta(slug, meta);
@@ -551,6 +556,18 @@ export function EventTypesPage({ urlSearch = {} }: Props) {
                 value={form.location_text}
                 onChange={(e) => setForm((f) => ({ ...f, location_text: e.target.value }))}
                 placeholder="z. B. Studio oder Adresse"
+              />
+            </div>
+            <div className="kalenda-field">
+              <label className="kalenda-label" htmlFor="et-follow">
+                Folgeangebot (Slug)
+              </label>
+              <input
+                id="et-follow"
+                className="kalenda-input"
+                value={form.follow_up_slug}
+                onChange={(e) => setForm((f) => ({ ...f, follow_up_slug: e.target.value }))}
+                placeholder="leer lassen"
               />
             </div>
             <div className="kalenda-field kalenda-field-grow">

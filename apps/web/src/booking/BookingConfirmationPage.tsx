@@ -8,6 +8,7 @@ import { BrandChrome } from "../app/branding/BrandChrome";
 import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifications";
 
 import { googleCalendarUrl, icsDownloadUrl } from "./calendarExport";
+import { FollowUpOffer } from "./FollowUpOffer";
 import { getBookingByToken, getEventType } from "./data";
 import { formatDateTime, formatDuration, guestTimeZone } from "./format";
 import type { Booking, BookingSource, EventTypePublic } from "./types";
@@ -168,6 +169,12 @@ export function BookingConfirmationPage({ token }: { token: string }) {
               </p>
             ) : null}
 
+            <FollowUpOffer
+              slug={eventType?.follow_up_slug}
+              title={eventType?.follow_up_title}
+              durationMinutes={eventType?.follow_up_duration_minutes}
+              priceCents={eventType?.follow_up_price_cents}
+            />
             <p className="kalenda-muted">
               Absagen oder umbuchen geht über{" "}
               <Link to="/t/$token" params={{ token: publicToken }}>

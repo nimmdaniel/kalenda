@@ -33,6 +33,7 @@ export type AdminEventType = {
   collect_guest_phone?: boolean;
   assigned_trainer_ids: string[];
   active: boolean;
+  follow_up_slug?: string;
 };
 
 export type AdminEventTypeInput = Omit<AdminEventType, "id">;

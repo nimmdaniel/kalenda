@@ -71,7 +71,7 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 
 ## 24.8 Folgeangebot nach einer Gratis-Buchung
 
-- [ ] Ziel: Nach einem kostenlosen Termin sieht der Gast auf der Bestätigungsseite und in der Bestätigungsmail ein ruhiges Folgeangebot mit einem Buchungslink.
+- [x] Ziel: Nach einem kostenlosen Termin sieht der Gast auf der Bestätigungsseite und in der Bestätigungsmail ein ruhiges Folgeangebot mit einem Buchungslink.
 - Dateien: `event_type.follow_up_slug`, Migration `0013`, öffentliche Event-Type-Antwort, `setup_daniel.py`, Bestätigungsseite, `mail.py`.
 - Änderung: Optionales Feld, das auf eine andere Terminart zeigt. Erstgespräch und Gym-Check zeigen auf Coaching One2One. Eine Primäraktion, Quiet Desk, kein Werbetext.
 - Fertig wenn: Beide Gratis-Termine den Link `/daniel/coaching-one2one` anbieten. Bezahlte Termine bleiben ohne Hinweis.

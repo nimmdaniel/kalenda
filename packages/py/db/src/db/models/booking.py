@@ -46,6 +46,8 @@ class EventType(SQLModel, table=True):
     location_kind: str = "video"  # video | phone | in_person
     location_text: str = ""
     active: bool = True
+    # Optional next offer (slug of another event type). Empty = none.
+    follow_up_slug: str = ""
     created_at: datetime = Field(default_factory=_utcnow)
 
 

@@ -90,6 +90,8 @@ async def send_booking_mails(
     guest_phone: str | None = None,
     notes: str = "",
     ics_body: str | None = None,
+    follow_up_title: str = "",
+    follow_up_url: str = "",
 ) -> None:
     """Confirmation to the guest and a full copy to the host.
 
@@ -105,6 +107,9 @@ async def send_booking_mails(
     subject = f"Termin {state}: {title} — {guest_name}"
     video_block = f"\nVideo-Call: {video_url}\n" if video_url and not cancelled else ""
     trainer_block = f"\nTrainer: {trainer_name}\n" if trainer_name and not cancelled else ""
+    follow_block = ""
+    if follow_up_url and follow_up_title and not cancelled:
+        follow_block = f"\nWenn du weitermachen willst: {follow_up_title}.\n{follow_up_url}\n"
     guest_body = (
         f"Hallo {guest_name},\n\n"
         f"dein Termin ({title}) ist {state}: {start_iso} bis {end_iso}.\n"
@@ -112,6 +117,7 @@ async def send_booking_mails(
         f"{video_block}"
         f"Kalenderdatei: {ics_link}\n"
         f"Termin ändern oder stornieren: {manage}\n"
+        f"{follow_block}"
     )
     host_body = (
         f"Buchung {state}.\n\n"

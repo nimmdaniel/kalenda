@@ -25,6 +25,7 @@ export function emptyEventTypeForm(): AdminEventTypeInput {
     price_cents: null,
     assigned_trainer_ids: [],
     active: true,
+    follow_up_slug: "",
   };
 }
 

@@ -59,6 +59,7 @@ class EventTypeIn(BaseModel):
     # Epic #22: trainer ids eligible for this event type; empty = all active trainers (round-robin).
     assigned_trainer_ids: list[uuid.UUID] = Field(default_factory=list)
     active: bool = True
+    follow_up_slug: str = ""
 
 
 class EventTypeOut(EventTypeIn):

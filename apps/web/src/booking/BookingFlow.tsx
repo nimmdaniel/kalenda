@@ -38,6 +38,7 @@ import {
 } from "./format";
 import { hostInitials } from "./hostDisplay";
 import { googleCalendarUrl, icsDownloadUrl } from "./calendarExport";
+import { FollowUpOffer } from "./FollowUpOffer";
 import { MonthCalendar } from "./MonthCalendar";
 import { TimezoneSelect } from "./TimezoneSelect";
 import type { Booking, BookingSource, EventTypePublic, Slot } from "./types";
@@ -332,6 +333,10 @@ export function BookingFlow({
         branding={legacyBranding(guestChrome)}
         durationMinutes={eventType?.duration_minutes}
         location={placeLabel || videoHint || undefined}
+        followUpSlug={eventType?.follow_up_slug}
+        followUpTitle={eventType?.follow_up_title}
+        followUpDuration={eventType?.follow_up_duration_minutes}
+        followUpPrice={eventType?.follow_up_price_cents}
       />
     );
   }
@@ -817,6 +822,10 @@ function Confirmation({
   branding,
   durationMinutes,
   location,
+  followUpSlug,
+  followUpTitle,
+  followUpDuration,
+  followUpPrice,
 }: {
   booking: Booking | null;
   paid: boolean;
@@ -828,6 +837,10 @@ function Confirmation({
   branding: Branding;
   durationMinutes?: number;
   location?: string | null;
+  followUpSlug?: string;
+  followUpTitle?: string;
+  followUpDuration?: number | null;
+  followUpPrice?: number | null;
 }) {
 
   if (!booking) {
@@ -921,6 +934,12 @@ function Confirmation({
               <a href={booking.video_url}>{booking.video_url}</a>
             </p>
           ) : null}
+          <FollowUpOffer
+            slug={followUpSlug}
+            title={followUpTitle}
+            durationMinutes={followUpDuration}
+            priceCents={followUpPrice}
+          />
           <p className="kalenda-muted">
             Absagen oder umbuchen geht über{" "}
             <Link to="/t/$token" params={{ token: booking.cancel_token }}>

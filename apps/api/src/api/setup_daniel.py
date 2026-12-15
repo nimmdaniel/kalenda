@@ -37,6 +37,7 @@ EVENT_TYPES: list[dict] = [
         "price_cents": None,
         "location_kind": "video",
         "location_text": "Online",
+        "follow_up_slug": "coaching-one2one",
     },
     {
         "slug": "gym-check",
@@ -46,6 +47,7 @@ EVENT_TYPES: list[dict] = [
         "price_cents": None,
         "location_kind": "in_person",
         "location_text": "Vor Ort",
+        "follow_up_slug": "coaching-one2one",
     },
     {
         "slug": "coaching-one2one",
@@ -135,6 +137,8 @@ async def upsert_event_types(session: AsyncSession, trainer: Trainer) -> list[st
         row.collect_guest_phone = False
         row.video_link = ""
         row.assigned_trainer_ids = trainer_ids
+        if "follow_up_slug" in spec:
+            row.follow_up_slug = spec["follow_up_slug"]
         if created:
             row.active = True
         slugs.append(spec["slug"])

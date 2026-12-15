@@ -33,6 +33,27 @@ def _mail_when(moment: datetime) -> str:
     return moment.astimezone(ZoneInfo(gcal_env.gcal_timezone)).strftime("%d.%m.%Y %H:%M")
 
 
+async def _follow_up_offer(session: AsyncSession, event_type: EventType) -> tuple[str, str]:
+    """Quiet next-offer line for a free booking. Empty when there is no active target."""
+    if event_type.price_cents:
+        return "", ""
+    slug = (event_type.follow_up_slug or "").strip()
+    if not slug:
+        return "", ""
+    other = (
+        await session.execute(select(EventType).where(EventType.slug == slug, EventType.active.is_(True)))
+    ).scalar_one_or_none()
+    if other is None:
+        return "", ""
+    label = f"{other.title}, {other.duration_minutes} Minuten"
+    if other.price_cents:
+        euros = other.price_cents / 100
+        label = f"{label}, {euros:.0f} €" if other.price_cents % 100 == 0 else f"{label}, {euros:.2f} €"
+    base = stripe_env.app_base_url.rstrip("/")
+    path = f"/daniel/{other.slug}"
+    return label, f"{base}{path}" if base else path
+
+
 def _booking_ics(booking: Booking, title: str, location: str, description: str) -> str:
     base = stripe_env.app_base_url.rstrip("/")
     return build_ics(
@@ -280,6 +301,7 @@ async def create_booking(
 
     await session.commit()
     if checkout_url is None:
+        follow_title, follow_url = await _follow_up_offer(session, event_type)
         await mail.send_booking_mails(
             guest_name=booking.guest_name,
             guest_email=booking.guest_email,
@@ -295,6 +317,8 @@ async def create_booking(
             guest_phone=booking.guest_phone,
             notes=booking.notes,
             ics_body=_booking_ics(booking, event_type.title, event_type.location_text, description),
+            follow_up_title=follow_title,
+            follow_up_url=follow_url,
         )
     # EspoCRM (epic #24): best-effort sync of contact + opportunity; never fails the booking.
     await espocrm.sync_booking_created(
