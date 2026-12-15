@@ -152,11 +152,15 @@ export function BookingFlow({
       "data-theme",
       theme === "dark" ? "dark" : "light",
     );
-    captureAttribution();
+    const utm = new URLSearchParams();
+    if (urlSearch.utm_source) utm.set("utm_source", urlSearch.utm_source);
+    if (urlSearch.utm_medium) utm.set("utm_medium", urlSearch.utm_medium);
+    if (urlSearch.utm_campaign) utm.set("utm_campaign", urlSearch.utm_campaign);
+    captureAttribution(utm.size ? `?${utm.toString()}` : undefined);
     return () => {
       document.documentElement.setAttribute("data-theme", "light");
     };
-  }, [theme]);
+  }, [theme, urlSearch.utm_source, urlSearch.utm_medium, urlSearch.utm_campaign]);
 
   useEffect(() => {
     void load();

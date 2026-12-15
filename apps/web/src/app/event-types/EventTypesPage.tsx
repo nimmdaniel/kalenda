@@ -644,7 +644,7 @@ export function EventTypesPage({ urlSearch = {} }: Props) {
                 {et.description ? <p className="kalenda-body">{et.description}</p> : null}
                 <div className="kalenda-row">
                   <Link
-                    to="/b/$slug"
+                    to="/daniel/$slug"
                     params={{ slug: et.slug }}
                     className="kalenda-btn kalenda-btn-primary"
                   >

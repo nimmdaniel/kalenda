@@ -27,6 +27,7 @@ import {
   type ScopeMode,
 } from "../team/ownership";
 
+import { channelLine } from "./channel";
 import { loadFixtureHostBookings, patchFixtureHostBooking } from "./fixtures";
 import { groupBookingsByDay } from "./groupDays";
 import { filterByBucket, formatBookingStart, statusClass, statusLabel } from "./status";
@@ -654,6 +655,7 @@ export function BookingsPage({ urlSearch = {} }: Props) {
               {group.items.map((b) => {
             const rescheduling = rescheduleId === b.id;
             const canAct = b.status === "confirmed" || b.status === "pending_payment";
+            const channel = channelLine(b.answers);
 
             return (
               <article key={b.id} className="kalenda-panel kalenda-stack-sm kalenda-booking-card">
@@ -666,6 +668,7 @@ export function BookingsPage({ urlSearch = {} }: Props) {
                   {b.guest_name} · {b.guest_email}
                   {b.trainer_name ? ` · Trainer: ${b.trainer_name}` : ""}
                 </p>
+                {channel ? <p className="kalenda-muted">Kanal: {channel}</p> : null}
 
                 <div className="kalenda-row">
                   <button

@@ -1,5 +1,6 @@
 import { icsDownloadUrl } from "../../booking/calendarExport";
 
+import { channelLine } from "./channel";
 import { formatBookingStart } from "./status";
 import type { HostBooking } from "./types";
 
@@ -26,6 +27,7 @@ export function BookingHostDetail({
   onCancel,
   canCancel,
 }: Props) {
+  const channel = channelLine(b.answers);
   const confirmUrl =
     b.cancel_token && typeof window !== "undefined"
       ? `${window.location.origin}/booking/${encodeURIComponent(b.cancel_token)}`
@@ -81,6 +83,12 @@ export function BookingHostDetail({
                   Kopieren
                 </button>
               </dd>
+            </div>
+          ) : null}
+          {channel ? (
+            <div>
+              <dt className="kalenda-muted">Kanal</dt>
+              <dd>{channel}</dd>
             </div>
           ) : null}
           {b.guest_timezone ? (

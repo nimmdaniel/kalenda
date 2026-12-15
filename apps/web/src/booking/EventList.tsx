@@ -156,7 +156,7 @@ function EventTypeCard({ et }: { et: EventTypePublic }) {
 
   return (
     <Link
-      to="/b/$slug"
+      to="/daniel/$slug"
       params={{ slug: et.slug }}
       className="kalenda-event-card"
     >

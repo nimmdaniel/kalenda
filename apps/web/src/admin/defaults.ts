@@ -27,8 +27,9 @@ export function emptyEventTypeForm(): AdminEventTypeInput {
   };
 }
 
+/** Public booking path. `/b/$slug` stays as an alias. */
 export function bookingPath(slug: string): string {
-  return `/b/${slug}`;
+  return `/daniel/${slug}`;
 }
 
 export function bookingUrl(slug: string, origin = typeof window !== "undefined" ? window.location.origin : ""): string {

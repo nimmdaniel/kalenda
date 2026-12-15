@@ -35,7 +35,7 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 
 ## 24.4 Buchungslinks und UTM
 
-- [ ] Ziel: Stabile Links `/daniel/erstgespraech`, `/daniel/gym-check`, `/daniel/coaching-one2one`, `/daniel/personal-training`. `utm_source`, `utm_medium`, `utm_campaign` bleiben an der Buchung und sind im Admin sichtbar.
+- [x] Ziel: Stabile Links `/daniel/erstgespraech`, `/daniel/gym-check`, `/daniel/coaching-one2one`, `/daniel/personal-training`. `utm_source`, `utm_medium`, `utm_campaign` bleiben an der Buchung und sind im Admin sichtbar.
 - Dateien: `apps/web/src/routes/daniel.$slug.tsx`, `apps/web/src/admin/defaults.ts`, `apps/web/src/booking/bookingSearch.ts`, `apps/web/src/booking/BookingFlow.tsx`, Admin-Buchungsliste und -detail, Katalog-Links.
 - Änderung: Neue Route neben `/b/$slug` (alte Links bleiben). UTM-Parameter überstehen den Router und landen weiter in `booking.answers`.
 - Fertig wenn: Kopier-Links im Admin die `/daniel/…`-Pfade zeigen und die drei UTM-Felder im Buchungsdetail stehen.

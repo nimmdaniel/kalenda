@@ -191,7 +191,7 @@ export function EventTypesPanel({ token, onUnauthorized }: Props) {
           <h3 className="kalenda-title">„{flash.title}“ gespeichert</h3>
           <p className="kalenda-body">
             Buchungslink:{" "}
-            <Link to="/b/$slug" params={{ slug: flash.slug }}>
+            <Link to="/daniel/$slug" params={{ slug: flash.slug }}>
               {bookingPath(flash.slug)}
             </Link>
           </p>
@@ -268,7 +268,7 @@ export function EventTypesPanel({ token, onUnauthorized }: Props) {
                   {copiedSlug === et.slug ? "Kopiert" : "Link kopieren"}
                 </button>
                 <Link
-                  to="/b/$slug"
+                  to="/daniel/$slug"
                   params={{ slug: et.slug }}
                   className="kalenda-btn kalenda-btn-secondary"
                 >

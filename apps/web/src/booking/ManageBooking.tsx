@@ -166,7 +166,7 @@ export function ManageBooking({ token }: { token: string }) {
             <p className="kalenda-muted">Demo — nicht im echten Kalender gespeichert.</p>
           ) : null}
           {slug ? (
-            <Link to="/b/$slug" params={{ slug }} className="kalenda-btn kalenda-btn-primary">
+            <Link to="/daniel/$slug" params={{ slug }} className="kalenda-btn kalenda-btn-primary">
               Neuen Termin buchen
             </Link>
           ) : (
@@ -334,7 +334,7 @@ export function ManageBooking({ token }: { token: string }) {
         </div>
       ) : cancelled ? (
         slug ? (
-          <Link to="/b/$slug" params={{ slug }} className="kalenda-btn kalenda-btn-primary">
+          <Link to="/daniel/$slug" params={{ slug }} className="kalenda-btn kalenda-btn-primary">
             Neuen Termin buchen
           </Link>
         ) : (
