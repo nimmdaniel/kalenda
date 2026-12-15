@@ -83,6 +83,6 @@ describe("tokens theme sets", () => {
   test("explicit light pin matches light canvas", () => {
     const lightPin = declarationsIn(extractBlock(':root[data-theme="light"]'));
     expect(lightPin.get("--color-bg")).toBe("#ffffff");
-    expect(lightPin.get("--color-ink")).toBe("#0f172a");
+    expect(lightPin.get("--color-ink")).toBe("#0a0a0a");
   });
 });

@@ -22,7 +22,7 @@ import { loadConnections } from "../app/connections/store";
 import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifications";
 import { captureAttribution } from "./attribution";
 import { BookingInviteeForm } from "./BookingInviteeForm";
-import { isoDayToUtcDate, monthStart, parseIsoDay, todayIsoDay } from "./calendar";
+import { addMonths, isoDayToUtcDate, monthStart, parseIsoDay, todayIsoDay } from "./calendar";
 import type { BookingFlowSearch } from "./bookingSearch";
 import { clearFormDraft } from "./formDraft";
 import { BOOKING_HORIZON_DAYS, getAvailability, getBookingByToken, getEventType } from "./data";
@@ -103,8 +103,8 @@ export function BookingFlow({
   const [step, setStep] = useState<Step>("pick");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [viewDay, setViewDay] = useState(() => {
-    const today = todayIsoDay(guestTimeZone());
-    const { year, monthIndex } = parseIsoDay(today);
+    const anchor = urlSearch.day ?? todayIsoDay(detectedTz);
+    const { year, monthIndex } = parseIsoDay(anchor);
     return monthStart(year, monthIndex);
   });
   const [selected, setSelected] = useState<Slot | null>(null);
@@ -209,10 +209,22 @@ export function BookingFlow({
   }, [todayDay]);
 
   useEffect(() => {
-    if (!selectedDay) return;
-    const { year, monthIndex } = parseIsoDay(selectedDay);
+    const anchor = selectedDay ?? urlSearch.day ?? todayIsoDay(tz);
+    const { year, monthIndex } = parseIsoDay(anchor);
     setViewDay(monthStart(year, monthIndex));
-  }, [selectedDay]);
+  }, [selectedDay, tz, urlSearch.day]);
+
+  const nextFreeDay = useMemo(() => {
+    const { year, monthIndex } = addMonths(viewDay, 1);
+    const boundary = monthStart(year, monthIndex);
+    const upcoming = byDay.find((d) => d.day >= boundary)?.day;
+    if (upcoming) return upcoming;
+    const start = monthStart(parseIsoDay(viewDay).year, parseIsoDay(viewDay).monthIndex);
+    const inView = byDay.some((d) => d.day >= start && d.day < boundary);
+    if (inView) return null;
+    const today = todayIsoDay(tz);
+    return byDay.find((d) => d.day >= today)?.day ?? byDay[0]?.day ?? null;
+  }, [byDay, tz, viewDay]);
 
   useEffect(() => {
     if (urlSearch.token || !slots || slots.length === 0) return;
@@ -500,7 +512,7 @@ export function BookingFlow({
           </ol>
 
 
-          {error ? (
+          {error && step !== "pick" ? (
             <Alert role="alert" className="kalenda-stack-sm">
               <p>{error}</p>
               <Button type="button" variant="primary" onClick={() => void load()}>
@@ -519,7 +531,7 @@ export function BookingFlow({
             </p>
           ) : null}
 
-          {slots === null && !error ? (
+          {slots === null && !error && step !== "pick" ? (
             <div className="kalenda-booking-loading kalenda-stack-sm" aria-busy="true">
               <Skeleton className="kalenda-host-skeleton-para" />
               <Skeleton className="kalenda-host-skeleton-para" />
@@ -541,13 +553,32 @@ export function BookingFlow({
                 >
                   {selectedDay ? "Datum" : "Datum wählen"}
                 </h2>
+                {slots === null && !error ? (
+                  <div
+                    className="kalenda-cal-skeleton"
+                    aria-busy="true"
+                    aria-label="Kalender wird geladen"
+                  >
+                    {Array.from({ length: 35 }, (_, i) => (
+                      <span key={i} className="kalenda-cal-skeleton-day" />
+                    ))}
+                  </div>
+                ) : null}
+                {error ? (
+                  <Alert role="alert" className="kalenda-stack-sm kalenda-cal-error">
+                    <p>{error}</p>
+                    <Button type="button" variant="primary" onClick={() => void load()}>
+                      Erneut versuchen
+                    </Button>
+                  </Alert>
+                ) : null}
                 {slots && slots.length === 0 && !error ? (
                   <p className="kalenda-cal-empty" role="status">
                     Im angezeigten Zeitraum sind keine freien Termine verfügbar.
                   </p>
                 ) : null}
 
-                {slots !== null && byDay.length > 0 ? (
+                {slots !== null && !error && slots.length > 0 ? (
                   <MonthCalendar
                     viewDay={viewDay}
                     selectedDay={selectedDay}
@@ -555,20 +586,19 @@ export function BookingFlow({
                     availableDays={availableDays}
                     startMonth={calendarBounds.startMonth}
                     endMonth={calendarBounds.endMonth}
-                    onViewChange={setViewDay}
+                    emptyLabel={
+                      nextFreeDay
+                        ? `In diesem Monat keine freien Tage. Nächster freier Tag: ${formatDayChip(nextFreeDay, tz).weekday}, ${formatDayChip(nextFreeDay, tz).date}.`
+                        : "In diesem Monat keine freien Tage."
+                    }
                     onSelectDay={(day) => {
                       setSelectedDay(day);
                       setSelected(null);
                       setSlotStale(null);
                       onSearchChange?.({ day, slot: undefined, step: "pick", token: undefined });
                     }}
+                    onViewChange={setViewDay}
                   />
-                ) : null}
-
-                {slots !== null && byDay.length === 0 && slots.length > 0 ? (
-                  <p className="kalenda-cal-empty" role="status">
-                    Keine Tage mit freien Slots in der aktuellen Ansicht.
-                  </p>
                 ) : null}
 
                 <TimezoneSelect

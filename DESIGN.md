@@ -128,6 +128,7 @@ Die Palette ist bewusst schlank: ein einzelner Akzent auf neutralem Grund. Die i
 
 - Tage im Kalender sind Kreise. Knöpfe, Uhrzeiten und Status sind Pillen. Felder 12px. Karten 20px.
 - Owner 2026-12-14: „mir ist das runde lieber.“ (nach „calendly ist relativ rund und kalenda ist kantig as fuck“).
+- Owner 2026-12-15: „Die runden Ecken gelten ab jetzt auch für alle künftigen Epics, statt 4 und 8 Pixel.“
 - Keine Verzierungen, keine Verläufe.
 
 ## Components

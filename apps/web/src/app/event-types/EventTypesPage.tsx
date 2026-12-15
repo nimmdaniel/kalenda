@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import {
   createAdminEventType,
@@ -14,7 +15,7 @@ import { slugify } from "../../admin/slug";
 import type { AdminEventType, AdminEventTypeInput } from "../../admin/types";
 import { AdminApiError } from "../../admin/types";
 import { useAuth } from "../../auth/AuthProvider";
-import { formatDuration } from "../../booking/format";
+import { formatDuration, formatPrice } from "../../booking/format";
 import { ScopeFilter } from "../team/ScopeFilter";
 import {
   claimUnownedEventSlugs,
@@ -25,7 +26,6 @@ import {
   type ScopeMode,
 } from "../team/ownership";
 import { AvailabilityEditor } from "./AvailabilityEditor";
-import { getAvailabilityExtras } from "./availabilityMeta";
 import {
   DEFAULT_META,
   LOCATION_LABELS,
@@ -92,7 +92,6 @@ export function EventTypesPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [scope, setScope] = useState<ScopeMode>("mine");
-  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [editing, setEditing] = useState<AdminEventType | null>(null);
   const [creating, setCreating] = useState(false);
   const [availabilityFor, setAvailabilityFor] = useState<AdminEventType | null>(null);
@@ -201,8 +200,7 @@ export function EventTypesPage() {
     const url = bookingUrl(slug);
     try {
       await navigator.clipboard.writeText(url);
-      setCopiedSlug(slug);
-      window.setTimeout(() => setCopiedSlug((c) => (c === slug ? null : c)), 2000);
+      toast.success("Link kopiert");
     } catch {
       setError(`Link nicht kopierbar: ${url}`);
     }
@@ -394,7 +392,7 @@ export function EventTypesPage() {
                 type="button"
                 className={
                   statusFilter === key
-                    ? "kalenda-btn kalenda-btn-primary"
+                    ? "kalenda-btn kalenda-filter-on"
                     : "kalenda-btn kalenda-btn-secondary"
                 }
                 aria-pressed={statusFilter === key}
@@ -562,65 +560,61 @@ export function EventTypesPage() {
       ) : null}
 
       {!showForm && filtered && items && items.length > 0 && filtered.length === 0 ? (
-        <p className="kalenda-body">Keine Treffer für diesen Filter.</p>
+        <div className="kalenda-stack-sm">
+          <p className="kalenda-body">Keine Treffer für diesen Filter.</p>
+          <button
+            type="button"
+            className="kalenda-btn kalenda-btn-secondary"
+            onClick={() => {
+              setQuery("");
+              setStatusFilter("all");
+            }}
+          >
+            Filter zurücksetzen
+          </button>
+        </div>
       ) : null}
 
       {!showForm && filtered && filtered.length > 0 ? (
-        <div className="kalenda-stack">
+        <div className="kalenda-et-grid">
           {filtered.map((et) => {
             const meta = getEventTypeMeta(et.slug);
-            const avail = getAvailabilityExtras(et.slug);
             return (
-              <article key={et.id} className="kalenda-panel kalenda-stack-sm">
-                <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
-                  <div className="kalenda-row">
-                    <span
-                      className="kalenda-swatch"
-                      style={{ background: meta.color }}
-                      title={meta.color}
-                      aria-hidden
-                    />
-                    <h2 className="kalenda-title">{et.title}</h2>
-                  </div>
-                  <span
-                    className={
-                      et.active ? "kalenda-status kalenda-status-ok" : "kalenda-status"
-                    }
-                  >
-                    {et.active ? "aktiv" : "inaktiv"}
-                  </span>
-                </div>
+              <article key={et.id} className="kalenda-et-card">
+                <span
+                  className={
+                    et.active ? "kalenda-status kalenda-status-ok" : "kalenda-status"
+                  }
+                >
+                  {et.active ? "aktiv" : "inaktiv"}
+                </span>
+                <h2 className="kalenda-title">{et.title}</h2>
                 <p className="kalenda-muted">
-                  <span className="kalenda-token">{et.slug}</span>
-                  {" · "}
                   {formatDuration(et.duration_minutes)}
                   {" · "}
+                  {formatPrice(et.price_cents) ?? "kostenlos"}
+                  {" · "}
                   {LOCATION_LABELS[meta.location_type]}
-                  {" · "}
-                  {et.weekly_windows.length} Fenster
-                  {" · "}
-                  {avail.timezone}
-                  {avail.overrides.length ? ` · ${avail.overrides.length} Overrides` : ""}
                 </p>
                 {et.description ? <p className="kalenda-body">{et.description}</p> : null}
                 <div className="kalenda-row">
-                  <button
-                    type="button"
-                    className="kalenda-btn kalenda-btn-primary"
-                    onClick={() => void copyLink(et.slug)}
-                  >
-                    {copiedSlug === et.slug ? "Kopiert" : "Link kopieren"}
-                  </button>
                   <Link
                     to="/b/$slug"
                     params={{ slug: et.slug }}
-                    className="kalenda-btn kalenda-btn-secondary"
+                    className="kalenda-btn kalenda-btn-primary"
                   >
                     Öffnen
                   </Link>
                   <button
                     type="button"
-                    className="kalenda-btn kalenda-btn-secondary"
+                    className="kalenda-btn kalenda-btn-ghost"
+                    onClick={() => void copyLink(et.slug)}
+                  >
+                    Link kopieren
+                  </button>
+                  <button
+                    type="button"
+                    className="kalenda-btn kalenda-btn-ghost"
                     onClick={() => startEdit(et)}
                   >
                     Bearbeiten

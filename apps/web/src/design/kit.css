@@ -121,8 +121,7 @@
   transition:
     background-color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    opacity var(--duration-fast) var(--ease-out);
+    color var(--duration-fast) var(--ease-out);
 }
 
 .kalenda-btn:disabled {
@@ -146,7 +145,17 @@
 }
 
 .kalenda-btn-secondary:hover:not(:disabled) {
-  box-shadow: var(--shadow-hover);
+  background: var(--color-muted);
+}
+
+.kalenda-btn-ghost {
+  background: transparent;
+  color: var(--color-foreground);
+  border-color: transparent;
+}
+
+.kalenda-btn-ghost:hover:not(:disabled) {
+  background: var(--color-muted);
 }
 
 .kalenda-btn-danger {
@@ -238,110 +247,6 @@
   color: var(--color-ink-muted);
 }
 
-/* Epic 20.2 — 14-day chip strip (public booking) */
-.kalenda-day-strip-wrap {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-2);
-  max-width: 100%;
-}
-
-.kalenda-day-strip {
-  display: flex;
-  flex: 1;
-  gap: var(--space-2);
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  padding: var(--space-1) 0;
-}
-
-.kalenda-day-strip::-webkit-scrollbar {
-  display: none;
-}
-
-.kalenda-day-strip-arrow {
-  flex: 0 0 auto;
-  min-width: var(--hit-min);
-  min-height: var(--hit-min);
-  padding: 0;
-  display: none;
-}
-
-@media (min-width: 48rem) {
-  .kalenda-day-strip-arrow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-}
-
-.kalenda-day-chip {
-  position: relative;
-  flex: 0 0 auto;
-  scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.125rem;
-  min-width: 3.25rem;
-  min-height: var(--hit-min);
-  padding: var(--space-2);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background: var(--color-background);
-  color: var(--color-foreground);
-  font: inherit;
-  cursor: pointer;
-  box-shadow: var(--shadow-rest);
-}
-
-.kalenda-day-chip-available {
-  border-color: var(--color-primary);
-}
-
-.kalenda-day-chip-muted {
-  color: var(--color-muted-foreground);
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-.kalenda-day-chip-selected {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-primary-foreground);
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.kalenda-day-chip-week {
-  font-size: var(--text-meta);
-  font-weight: var(--weight-semibold);
-}
-
-.kalenda-day-chip-selected .kalenda-day-chip-week,
-.kalenda-day-chip-selected .kalenda-day-chip-date {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-primary-foreground);
-}
-
-.kalenda-day-chip-date {
-  font-size: var(--text-meta);
-}
-
-.kalenda-day-chip-dot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-primary);
-}
-
 .kalenda-host-skeleton-line {
   height: 0.875rem;
   width: 8rem;
@@ -428,34 +333,6 @@
   }
 }
 
-.kalenda-other-date-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--hit-min);
-  margin-top: var(--space-2);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-muted-foreground);
-  font-size: var(--text-meta);
-  font-weight: var(--weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.kalenda-other-date-link:hover {
-  color: var(--color-ink);
-}
-
-.kalenda-other-date-popover {
-  max-width: min(100vw - 2rem, 22rem);
-}
-
-.kalenda-other-date-close {
-  align-self: flex-start;
-}
-
 .kalenda-legal-links {
   margin: var(--space-4) auto var(--space-2);
   padding: 0 var(--space-4);
@@ -480,11 +357,6 @@
 .kalenda-booking-step-focus:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 4px;
-}
-
-.kalenda-day-chip:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
 }
 
 .kalenda-field {
@@ -630,13 +502,13 @@
   color: inherit;
   text-decoration: none;
   transition:
+    background-color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    color var(--duration-fast) var(--ease-out);
 }
 
 .kalenda-event-link:hover {
   border-color: var(--color-accent);
-  box-shadow: var(--shadow-hover);
 }
 
 .kalenda-event-grid {
@@ -767,13 +639,13 @@
   overflow: hidden;
   box-shadow: var(--shadow-card);
   transition:
+    background-color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    color var(--duration-fast) var(--ease-out);
 }
 
 .kalenda-event-card:hover {
   border-color: var(--color-accent);
-  box-shadow: var(--shadow-hover);
 }
 
 .kalenda-event-card:focus-visible {
@@ -1012,6 +884,39 @@
   border-color: color-mix(in srgb, var(--color-accent) 55%, #ca8a04);
   color: #a16207;
   background: color-mix(in srgb, #fef9c3 80%, var(--color-bg));
+}
+
+.kalenda-et-grid {
+  display: grid;
+  gap: var(--admin-card-gap);
+}
+
+.kalenda-et-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  padding-right: var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  box-shadow: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.kalenda-et-card:hover {
+  background: var(--color-muted);
+}
+
+.kalenda-et-card .kalenda-status {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  font-size: var(--text-label);
 }
 
 .kalenda-conn-meta {
@@ -1258,7 +1163,7 @@
 .kalenda-shell-main {
   flex: 1;
   min-width: 0;
-  padding: var(--space-5);
+  padding: var(--admin-page-padding);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -1267,7 +1172,9 @@
 .kalenda-nav-link {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 0.125rem;
+  min-height: var(--hit-min);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
   border: 1px solid transparent;
@@ -1281,8 +1188,19 @@
 }
 
 .kalenda-nav-link-active {
-  border-color: var(--color-accent);
-  background: var(--color-selection-wash);
+  border-color: transparent;
+  background: var(--color-nav-active-bg);
+  color: var(--color-foreground);
+}
+
+.kalenda-filter-on {
+  background: var(--color-nav-active-bg);
+  color: var(--color-foreground);
+  border-color: var(--color-border);
+}
+
+.kalenda-filter-on:hover:not(:disabled) {
+  background: var(--color-nav-active-bg);
 }
 
 .kalenda-nav-label {
@@ -1796,7 +1714,7 @@
   height: 2.75rem;
   border-radius: 50%;
   color: var(--color-accent-ink);
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: var(--weight-semibold);
   flex-shrink: 0;
   letter-spacing: 0.02em;
@@ -2117,8 +2035,7 @@
   transition:
     background-color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    color var(--duration-fast) var(--ease-out);
 }
 
 .kalenda-cal-daynum {
@@ -2134,36 +2051,50 @@
 .kalenda-cal-cell:disabled,
 .kalenda-cal-cell[data-available="false"] {
   color: var(--color-ink-muted);
-  opacity: 0.35;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .kalenda-cal-cell[data-available="true"] {
-  color: var(--color-ink);
-  font-weight: var(--weight-semibold);
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
+  color: var(--color-foreground);
+  background: var(--color-primary);
   cursor: pointer;
 }
 
 .kalenda-cal-cell[data-available="true"]:hover {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-bg));
-}
-
-.kalenda-cal-cell[data-today="true"]:not([aria-pressed="true"]) {
-  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  background: var(--color-primary-hover);
+  color: var(--color-foreground);
 }
 
 .kalenda-cal-cell[aria-pressed="true"] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-ink);
-  box-shadow: none;
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-foreground);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px var(--color-foreground);
 }
 
 .kalenda-cal-cell:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+.kalenda-cal-skeleton {
+  display: grid;
+  grid-template-columns: repeat(7, var(--hit-min));
+  gap: var(--space-2);
+}
+
+.kalenda-cal-skeleton-day {
+  width: var(--hit-min);
+  height: var(--hit-min);
+  border-radius: 999px;
+  background: var(--color-muted);
+  border: 1px solid var(--color-border);
+}
+
+.kalenda-cal-error {
+  border-color: var(--color-danger);
 }
 
 .kalenda-cal-hint,
@@ -2182,6 +2113,7 @@
 
 .kalenda-rdp-root {
   width: 100%;
+  overflow-x: auto;
 }
 
 .kalenda-rdp-months {
@@ -2224,6 +2156,8 @@
 
 .kalenda-rdp-nav .kalenda-rdp-nav-btn {
   pointer-events: auto;
+  width: var(--hit-min);
+  height: var(--hit-min);
   min-width: var(--hit-min);
   min-height: var(--hit-min);
   padding: 0;
@@ -2233,7 +2167,7 @@
 }
 
 .kalenda-rdp-chevron-disabled {
-  opacity: 0.35;
+  opacity: 0.5;
 }
 
 .kalenda-rdp-weekdays {
@@ -2273,55 +2207,47 @@
   border: 1px solid transparent;
   border-radius: 50%;
   background: transparent;
-  color: var(--color-ink-muted);
+  color: var(--color-muted-foreground);
   font: inherit;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-regular);
   cursor: default;
   transition:
     background-color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+    color var(--duration-fast) var(--ease-out);
 }
 
 .kalenda-rdp-mod-available .kalenda-rdp-day-btn {
-  color: var(--color-ink);
-  font-weight: var(--weight-semibold);
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
+  color: var(--color-foreground);
+  background: var(--color-primary);
   cursor: pointer;
 }
 
 .kalenda-rdp-mod-available .kalenda-rdp-day-btn:hover {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-bg));
-}
-
-.kalenda-rdp-mod-available .kalenda-rdp-day-btn:active {
-  transform: scale(0.96);
-  background: color-mix(in srgb, var(--color-accent) 30%, var(--color-bg));
+  background: var(--color-primary-hover);
+  color: var(--color-foreground);
 }
 
 .kalenda-rdp-disabled .kalenda-rdp-day-btn {
-  opacity: 0.35;
+  opacity: 1;
+  background: transparent;
+  color: var(--color-muted-foreground);
   cursor: not-allowed;
   pointer-events: none;
 }
 
-.kalenda-rdp-today:not(.kalenda-rdp-selected) .kalenda-rdp-day-btn {
-  box-shadow: inset 0 0 0 1.5px var(--color-accent);
-}
-
 .kalenda-rdp-selected .kalenda-rdp-day-btn {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-ink);
-  box-shadow: none;
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-foreground);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px var(--color-foreground);
 }
 
 .kalenda-rdp-day-btn:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
