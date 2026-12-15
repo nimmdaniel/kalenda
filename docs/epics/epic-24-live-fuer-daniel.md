@@ -62,7 +62,7 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 
 ## 24.7 Go-live-Checkliste
 
-- [ ] Ziel: Eine kurze deutsche Liste, was Daniel einmal tut und wie er eine Testbuchung macht.
+- [x] Ziel: Eine kurze deutsche Liste, was Daniel einmal tut und wie er eine Testbuchung macht.
 - Dateien: `docs/GO-LIVE-DANIEL.md`
 - Änderung: Accounts, Domain, Variablen, Befehle, Testbuchung, offene Punkte (Gym-Check-Dauer, Google-Kalender).
 - Fertig wenn: Die Datei existiert und auf `DEPLOY.md` zeigt.
