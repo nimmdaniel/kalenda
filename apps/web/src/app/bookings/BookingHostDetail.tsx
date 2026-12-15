@@ -35,7 +35,7 @@ export function BookingHostDetail({
     <aside className="kalenda-host-sheet" role="dialog" aria-modal="true" aria-label="Buchungsdetail">
       <div className="kalenda-host-sheet-backdrop" onClick={onClose} aria-hidden />
       <div className="kalenda-host-sheet-panel kalenda-stack">
-        <header className="kalenda-row" style={{ justifyContent: "space-between" }}>
+        <header className="kalenda-row kalenda-spread">
           <h2 className="kalenda-title">{b.event_type_title}</h2>
           <button type="button" className="kalenda-btn kalenda-btn-secondary" onClick={onClose}>
             Schließen
@@ -57,7 +57,7 @@ export function BookingHostDetail({
           </div>
           <div>
             <dt className="kalenda-muted">E-Mail</dt>
-            <dd className="kalenda-row" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
+            <dd className="kalenda-row">
               <span>{b.guest_email}</span>
               <button
                 type="button"
@@ -71,7 +71,7 @@ export function BookingHostDetail({
           {b.guest_phone ? (
             <div>
               <dt className="kalenda-muted">Telefon</dt>
-              <dd className="kalenda-row" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
+              <dd className="kalenda-row">
                 <span>{b.guest_phone}</span>
                 <button
                   type="button"

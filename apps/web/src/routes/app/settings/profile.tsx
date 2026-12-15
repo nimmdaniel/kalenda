@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { useAuth } from "../../../auth/AuthProvider";
@@ -30,7 +30,15 @@ function ProfilePage() {
   }
 
   if (!user) {
-    return <p className="kalenda-muted">Lade Profil …</p>;
+    return (
+      <div className="kalenda-panel kalenda-stack-sm">
+        <p className="kalenda-title">Profil nicht geladen</p>
+        <p className="kalenda-muted">Die Session hat noch keinen Namen. Melde dich erneut an.</p>
+        <Link to="/login" className="kalenda-btn kalenda-btn-primary">
+          Zur Anmeldung
+        </Link>
+      </div>
+    );
   }
 
   return (

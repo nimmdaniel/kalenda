@@ -50,7 +50,7 @@ export function TemplateEditor({ kind, value, sampleVars, onChange, onReset }: P
         {TEMPLATE_VARIABLES.map((v) => `{{${v.key}}}`).join(", ")}.
       </p>
 
-      <div className="kalenda-notif-vars kalenda-row" style={{ flexWrap: "wrap", gap: "0.35rem" }}>
+      <div className="kalenda-notif-vars kalenda-row">
         {TEMPLATE_VARIABLES.map((v) => (
           <button
             key={v.key}
@@ -85,7 +85,7 @@ export function TemplateEditor({ kind, value, sampleVars, onChange, onReset }: P
         onChange={(e) => onChange({ ...value, body: e.target.value })}
       />
 
-      <div className="kalenda-row" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
+      <div className="kalenda-row">
         <button type="button" className="kalenda-btn kalenda-btn-secondary" onClick={onReset}>
           Reset to Default
         </button>

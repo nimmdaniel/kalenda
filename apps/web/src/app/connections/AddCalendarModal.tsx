@@ -174,7 +174,7 @@ export function AddCalendarModal({ open, ownerUserId, onClose, onAdded }: Props)
         ) : null}
 
         {step === "type" ? (
-          <ul className="kalenda-stack-sm" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+          <ul className="kalenda-list-plain kalenda-stack-sm">
             {PROVIDERS.map((p) => (
               <li key={p.id}>
                 <button
@@ -302,12 +302,12 @@ export function AddCalendarModal({ open, ownerUserId, onClose, onAdded }: Props)
             <p className="kalenda-body">
               Mock-Entdeckung — wähle einen oder mehrere Kalender für Konfliktprüfung.
             </p>
-            <ul className="kalenda-stack-sm" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            <ul className="kalenda-list-plain kalenda-stack-sm">
               {discovered.map((c) => {
                 const checked = selected.includes(c.id);
                 return (
                   <li key={c.id}>
-                    <label className="kalenda-row" style={{ gap: "0.75rem" }}>
+                    <label className="kalenda-check">
                       <input
                         type="checkbox"
                         checked={checked}
@@ -334,7 +334,7 @@ export function AddCalendarModal({ open, ownerUserId, onClose, onAdded }: Props)
           </div>
         ) : null}
 
-        <footer className="kalenda-row" style={{ justifyContent: "space-between", marginTop: "1rem" }}>
+        <footer className="kalenda-row kalenda-spread">
           {step !== "type" ? (
             <button
               type="button"

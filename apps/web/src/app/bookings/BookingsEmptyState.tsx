@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { toast } from "sonner";
 
 import { bookingUrl } from "../../admin/defaults";
 
@@ -9,7 +10,6 @@ type Props = {
 };
 
 export function BookingsEmptyState({ primarySlug }: Props) {
-  const [copied, setCopied] = useState(false);
   const shareUrl =
     primarySlug && typeof window !== "undefined"
       ? bookingUrl(primarySlug)
@@ -20,8 +20,7 @@ export function BookingsEmptyState({ primarySlug }: Props) {
   const copy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      toast.success("Link kopiert");
     } catch {
       window.prompt("Buchungslink kopieren:", shareUrl);
     }
@@ -44,22 +43,17 @@ export function BookingsEmptyState({ primarySlug }: Props) {
           an.
         </p>
       )}
-      <div className="kalenda-row" style={{ flexWrap: "wrap" }}>
+      <div className="kalenda-row">
         <button
           type="button"
           className="kalenda-btn kalenda-btn-primary"
-          style={{ minHeight: "var(--hit-min)" }}
           onClick={() => void copy()}
           disabled={!primarySlug}
         >
-          {copied ? "Kopiert" : "Buchungslink kopieren"}
+          Buchungslink kopieren
         </button>
-        <Link
-          to="/app/bookings"
-          className="kalenda-btn kalenda-btn-secondary"
-          style={{ minHeight: "var(--hit-min)", textDecoration: "none" }}
-        >
-          Zur Übersicht
+        <Link to="/app/event-types" className="kalenda-btn kalenda-btn-ghost">
+          Event-Typen öffnen
         </Link>
       </div>
     </div>

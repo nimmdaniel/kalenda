@@ -36,7 +36,7 @@ function SettingsLayout() {
               key={item.to}
               to={item.to}
               className={
-                active ? "kalenda-btn kalenda-btn-primary" : "kalenda-btn kalenda-btn-secondary"
+                active ? "kalenda-btn kalenda-filter-on" : "kalenda-btn kalenda-btn-secondary"
               }
               aria-current={active ? "page" : undefined}
             >

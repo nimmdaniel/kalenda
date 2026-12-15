@@ -149,7 +149,7 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
 
   return (
     <form className="kalenda-stack" onSubmit={save}>
-      <header className="kalenda-row" style={{ justifyContent: "space-between" }}>
+      <header className="kalenda-row kalenda-spread">
         <div className="kalenda-stack-sm">
           <h1 className="kalenda-headline">Verfügbarkeit</h1>
           <p className="kalenda-muted">
@@ -200,7 +200,7 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
             <button
               key={label}
               type="button"
-              className="kalenda-slot"
+              className="kalenda-chip"
               aria-pressed={selectedDays.has(day)}
               onClick={() => toggleDay(day)}
             >
@@ -213,8 +213,8 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
         ) : (
           <div className="kalenda-stack-sm">
             {windows.map((w, index) => (
-              <div key={`${w.day}-${index}-${w.start}`} className="kalenda-row" style={{ alignItems: "flex-end" }}>
-                <span className="kalenda-meta" style={{ minWidth: "2rem" }}>
+              <div key={`${w.day}-${index}-${w.start}`} className="kalenda-row kalenda-align-end">
+                <span className="kalenda-meta">
                   {DAY_LABELS[w.day]}
                 </span>
                 <div className="kalenda-field">
@@ -263,8 +263,8 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
 
       <div className="kalenda-panel kalenda-stack">
         <h2 className="kalenda-title">Buffer, Notice, Limits</h2>
-        <div className="kalenda-row" style={{ alignItems: "stretch" }}>
-          <div className="kalenda-field" style={{ flex: 1, minWidth: "8rem" }}>
+        <div className="kalenda-row kalenda-align-stretch">
+          <div className="kalenda-field kalenda-field-grow">
             <label className="kalenda-label" htmlFor="av-buffer">
               Puffer (Min.)
             </label>
@@ -278,7 +278,7 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
               onChange={(e) => setBufferMinutes(Number(e.target.value) || 0)}
             />
           </div>
-          <div className="kalenda-field" style={{ flex: 1, minWidth: "8rem" }}>
+          <div className="kalenda-field kalenda-field-grow">
             <label className="kalenda-label" htmlFor="av-lead">
               Minimum Notice (Std.)
             </label>
@@ -291,7 +291,7 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
               onChange={(e) => setMinLeadHours(Number(e.target.value) || 0)}
             />
           </div>
-          <div className="kalenda-field" style={{ flex: 1, minWidth: "8rem" }}>
+          <div className="kalenda-field kalenda-field-grow">
             <label className="kalenda-label" htmlFor="av-max">
               Max. Buchungen / Tag
             </label>
@@ -312,7 +312,7 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
       </div>
 
       <div className="kalenda-panel kalenda-stack">
-        <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
+        <div className="kalenda-row kalenda-spread">
           <h2 className="kalenda-title">Date Overrides</h2>
           <button type="button" className="kalenda-btn kalenda-btn-secondary" onClick={addOverride}>
             Ausnahme hinzufügen
@@ -326,7 +326,7 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
         ) : (
           overrides.map((o, index) => (
             <div key={`${o.date}-${index}`} className="kalenda-panel-muted kalenda-stack-sm">
-              <div className="kalenda-row" style={{ alignItems: "flex-end" }}>
+              <div className="kalenda-row kalenda-align-end">
                 <div className="kalenda-field">
                   <label className="kalenda-label" htmlFor={`ov-date-${index}`}>
                     Datum
@@ -372,7 +372,7 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
               </div>
               {o.kind === "custom"
                 ? o.windows.map((w, wi) => (
-                    <div key={wi} className="kalenda-row" style={{ alignItems: "flex-end" }}>
+                    <div key={wi} className="kalenda-row kalenda-align-end">
                       <div className="kalenda-field">
                         <label className="kalenda-label" htmlFor={`ov-s-${index}-${wi}`}>
                           Von

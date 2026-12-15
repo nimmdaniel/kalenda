@@ -15,8 +15,9 @@ export function ScopeFilter({ role, mode, onChange }: Props) {
       <button
         type="button"
         className={
-          mode === "mine" ? "kalenda-btn kalenda-btn-primary" : "kalenda-btn kalenda-btn-secondary"
+          mode === "mine" ? "kalenda-btn kalenda-filter-on" : "kalenda-btn kalenda-btn-secondary"
         }
+        aria-pressed={mode === "mine"}
         onClick={() => onChange("mine")}
       >
         Nur meine
@@ -24,8 +25,9 @@ export function ScopeFilter({ role, mode, onChange }: Props) {
       <button
         type="button"
         className={
-          mode === "all" ? "kalenda-btn kalenda-btn-primary" : "kalenda-btn kalenda-btn-secondary"
+          mode === "all" ? "kalenda-btn kalenda-filter-on" : "kalenda-btn kalenda-btn-secondary"
         }
+        aria-pressed={mode === "all"}
         onClick={() => onChange("all")}
       >
         Alle

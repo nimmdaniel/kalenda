@@ -159,7 +159,7 @@ export function BrandingSettingsPage() {
 
           <fieldset className="kalenda-panel kalenda-stack">
             <legend className="kalenda-headline">Farben & Schrift</legend>
-            <div className="kalenda-row" style={{ alignItems: "flex-end" }}>
+            <div className="kalenda-row kalenda-align-end">
               <ColorField
                 id="br-primary"
                 label="Primärfarbe (Buttons)"
@@ -322,7 +322,7 @@ export function BrandingSettingsPage() {
         </form>
 
         <aside className="kalenda-brand-preview-pane kalenda-stack">
-          <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
+          <div className="kalenda-row kalenda-spread">
             <h3 className="kalenda-headline">Live-Vorschau</h3>
             <div className="kalenda-segment" role="tablist" aria-label="Vorschau-Modus">
               <button
@@ -368,7 +368,7 @@ function ColorField({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="kalenda-field" style={{ minWidth: "8rem" }}>
+    <div className="kalenda-field kalenda-field-grow">
       <label className="kalenda-label" htmlFor={id}>
         {label}
       </label>
