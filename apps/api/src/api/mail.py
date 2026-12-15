@@ -13,7 +13,7 @@ from env.stripe import env as stripe_env
 logger = logging.getLogger(__name__)
 
 
-def _send_smtp(to: str, subject: str, body: str) -> None:
+def _send_smtp(to: str, subject: str, body: str, ics_body: str | None = None) -> None:
     if not mail_env.smtp_from:
         raise ValueError("SMTP_FROM is required when SMTP_HOST is configured")
     msg = EmailMessage()
@@ -21,6 +21,13 @@ def _send_smtp(to: str, subject: str, body: str) -> None:
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content(body)
+    if ics_body:
+        msg.add_attachment(
+            ics_body.encode(),
+            maintype="text",
+            subtype="calendar",
+            filename="termin.ics",
+        )
     tls = ssl.create_default_context()
     if mail_env.smtp_implicit_tls:
         connection = smtplib.SMTP_SSL(mail_env.smtp_host, mail_env.smtp_port, timeout=10, context=tls)
@@ -34,9 +41,9 @@ def _send_smtp(to: str, subject: str, body: str) -> None:
         smtp.send_message(msg)
 
 
-async def _send(to: str, subject: str, body: str) -> None:
+async def _send(to: str, subject: str, body: str, ics_body: str | None = None) -> None:
     if mail_env.smtp_host:
-        await asyncio.to_thread(_send_smtp, to, subject, body)
+        await asyncio.to_thread(_send_smtp, to, subject, body, ics_body)
         return
     proc = await asyncio.create_subprocess_exec(
         "gog", "mail", "send",
@@ -52,31 +59,95 @@ async def _send(to: str, subject: str, body: str) -> None:
         raise RuntimeError(f"gog mail send failed: {err.decode().strip()}")
 
 
-async def send_booking_mails(guest_name: str, guest_email: str, start_iso: str, end_iso: str, cancel_token: str, cancelled: bool = False, answers: dict | None = None, video_url: str | None = None, trainer_name: str | None = None) -> None:
-    """Confirmation to the guest + notification to Daniel. Failures are logged, never raised:
-    a mail problem must not break the booking itself."""
-    state = "STORNIERT" if cancelled else "BESTAETIGT"
-    subject = f"[{state}] Termin: {guest_name} — {start_iso}"
-    answers_block = ""
-    if answers:
-        lines = "\n".join(f"- {k}: {v}" for k, v in answers.items())
-        answers_block = f"\nAngaben des Gasts:\n{lines}\n"
+def _utm_lines(answers: dict | None) -> str:
+    if not answers:
+        return ""
+    keys = ("utm_source", "utm_medium", "utm_campaign")
+    lines = [f"- {key}: {answers[key]}" for key in keys if answers.get(key)]
+    return ("\nKanal:\n" + "\n".join(lines) + "\n") if lines else ""
+
+
+def _other_answers(answers: dict | None) -> str:
+    if not answers:
+        return ""
+    skip = {"utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_id", "fbclid", "gclid"}
+    lines = [f"- {key}: {value}" for key, value in answers.items() if key not in skip and value]
+    return ("\nAngaben:\n" + "\n".join(lines) + "\n") if lines else ""
+
+
+async def send_booking_mails(
+    guest_name: str,
+    guest_email: str,
+    start_iso: str,
+    end_iso: str,
+    cancel_token: str,
+    cancelled: bool = False,
+    answers: dict | None = None,
+    video_url: str | None = None,
+    trainer_name: str | None = None,
+    event_title: str = "",
+    host_email: str = "",
+    guest_phone: str | None = None,
+    notes: str = "",
+    ics_body: str | None = None,
+) -> None:
+    """Confirmation to the guest and a full copy to the host.
+
+    Failures are logged, never raised: a mail problem must not break the booking.
+    Without SMTP the host text is written to the log. The admin list keeps the same data.
+    SMTP attaches the ICS file. Every mail also links the public ICS download.
+    """
+    base = stripe_env.app_base_url.rstrip("/")
+    manage = f"{base}/t/{cancel_token}" if base else f"/t/{cancel_token}"
+    ics_link = f"{base}/api/public/bookings/{cancel_token}/ics" if base else f"/api/public/bookings/{cancel_token}/ics"
+    title = event_title or "Termin"
+    state = "abgesagt" if cancelled else "bestätigt"
+    subject = f"Termin {state}: {title} — {guest_name}"
     video_block = f"\nVideo-Call: {video_url}\n" if video_url and not cancelled else ""
-    trainer_block = f"\nDein Trainer: {trainer_name}\n" if trainer_name and not cancelled else ""
-    body = (
+    trainer_block = f"\nTrainer: {trainer_name}\n" if trainer_name and not cancelled else ""
+    guest_body = (
         f"Hallo {guest_name},\n\n"
-        f"dein Termin ist {state}: {start_iso} bis {end_iso}.\n"
+        f"dein Termin ({title}) ist {state}: {start_iso} bis {end_iso}.\n"
         f"{trainer_block}"
-        f"{answers_block}"
         f"{video_block}"
-        f"Termin ändern oder stornieren: {stripe_env.app_base_url.rstrip('/')}/t/{cancel_token}\n"
+        f"Kalenderdatei: {ics_link}\n"
+        f"Termin ändern oder stornieren: {manage}\n"
     )
+    host_body = (
+        f"Buchung {state}.\n\n"
+        f"Terminart: {title}\n"
+        f"Zeit: {start_iso} bis {end_iso}\n"
+        f"Gast: {guest_name}\n"
+        f"E-Mail: {guest_email}\n"
+        f"Telefon: {guest_phone or '—'}\n"
+        f"Notizen: {notes or '—'}\n"
+        f"{_utm_lines(answers)}"
+        f"{_other_answers(answers)}"
+        f"{video_block}"
+        f"Kalenderdatei: {ics_link}\n"
+        f"Verwalten: {manage}\n"
+    )
+    host = (host_email or cal_env.booking_notify_email or "").strip()
+    if host.endswith("@localhost"):
+        host = ""
+    if not mail_env.smtp_host:
+        logger.warning(
+            "SMTP_HOST ist leer. Ohne SMTP bleibt dieser Text das Fallback (Admin zeigt dieselben Daten):\n%s",
+            host_body,
+        )
     try:
-        await _send(guest_email, subject, body)
-        if cal_env.booking_notify_email:
-            await _send(cal_env.booking_notify_email, subject, body)
+        await _send(guest_email, subject, guest_body, None if cancelled else ics_body)
     except Exception:
-        logger.exception("booking mail failed", extra={"guest": guest_email, "cancelled": cancelled})
+        logger.exception("guest booking mail failed", extra={"guest": guest_email, "cancelled": cancelled})
+        logger.warning("Gast-Mail fehlgeschlagen. Host-Text:\n%s", host_body)
+    if not host:
+        logger.warning("Kein Host-Empfänger (BOOKING_NOTIFY_EMAIL). Buchungsdaten:\n%s", host_body)
+        return
+    try:
+        await _send(host, subject, host_body, None if cancelled else ics_body)
+    except Exception:
+        logger.exception("host booking mail failed", extra={"host": host, "cancelled": cancelled})
+        logger.warning("Host-Mail fehlgeschlagen. Buchungsdaten:\n%s", host_body)
 
 
 async def send_waitlist_mail(guest_email: str, guest_name: str, event_title: str, slot_date: str, booking_url: str) -> None:

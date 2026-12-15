@@ -19,12 +19,30 @@ from env.video import env as video_env
 
 from api import calendar as cal
 from api import espocrm, mail, payments, roundrobin
+from api.ics import booking_uid, build_ics
 from . import ws as booking_ws
 from ._session import get_session
 
 router = APIRouter()
 
 _BOOKING_LOCK_KEY = int.from_bytes(b"kalenda", "big")
+
+
+def _mail_when(moment: datetime) -> str:
+    return moment.astimezone(ZoneInfo(gcal_env.gcal_timezone)).strftime("%d.%m.%Y %H:%M")
+
+
+def _booking_ics(booking: Booking, title: str, location: str, description: str) -> str:
+    base = stripe_env.app_base_url.rstrip("/")
+    return build_ics(
+        uid=booking_uid(str(booking.id)),
+        summary=f"{title} — {booking.guest_name}",
+        description=description,
+        location=location or "",
+        start=booking.start,
+        end=booking.end,
+        url=f"{base}/booking/{booking.cancel_token}" if base else None,
+    )
 
 
 class BookingCreate(BaseModel):
@@ -270,13 +288,18 @@ async def create_booking(
         await mail.send_booking_mails(
             guest_name=booking.guest_name,
             guest_email=booking.guest_email,
-            start_iso=booking.start.isoformat(),
-            end_iso=booking.end.isoformat(),
+            start_iso=_mail_when(booking.start),
+            end_iso=_mail_when(booking.end),
             cancel_token=booking.cancel_token,
             cancelled=False,
             answers=payload.answers,
             video_url=booking.video_url,
             trainer_name=trainer.name if trainer else None,
+            event_title=event_type.title,
+            host_email=(trainer.email if trainer else ""),
+            guest_phone=booking.guest_phone,
+            notes=booking.notes,
+            ics_body=_booking_ics(booking, event_type.title, event_type.location_text, description),
         )
     # EspoCRM (epic #24): best-effort sync of contact + opportunity; never fails the booking.
     await espocrm.sync_booking_created(
@@ -379,6 +402,9 @@ async def cancel_booking_row(
     trainer = None
     if booking.trainer_id is not None:
         trainer = (await session.execute(select(Trainer).where(Trainer.id == booking.trainer_id))).scalar_one_or_none()
+    event_type = (
+        await session.execute(select(EventType).where(EventType.id == booking.event_type_id))
+    ).scalar_one()
     if booking.gcal_event_id:
         try:
             await cal.delete_event(booking.gcal_event_id, trainer)
@@ -391,17 +417,18 @@ async def cancel_booking_row(
     await mail.send_booking_mails(
         guest_name=booking.guest_name,
         guest_email=booking.guest_email,
-        start_iso=booking.start.isoformat(),
-        end_iso=booking.end.isoformat(),
+        start_iso=_mail_when(booking.start),
+        end_iso=_mail_when(booking.end),
         cancel_token=booking.cancel_token,
         cancelled=True,
         answers=booking.answers,
         trainer_name=trainer.name if trainer else None,
+        host_email=(trainer.email if trainer else ""),
+        guest_phone=booking.guest_phone,
+        notes=booking.notes,
+        event_title=event_type.title,
     )
     # EspoCRM (epic #24): close the matching opportunity as lost.
-    event_type = (
-        await session.execute(select(EventType).where(EventType.id == booking.event_type_id))
-    ).scalar_one()
     await espocrm.sync_booking_cancelled(
         guest_email=booking.guest_email,
         event_title=event_type.title,

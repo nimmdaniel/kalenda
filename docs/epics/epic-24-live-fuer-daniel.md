@@ -44,7 +44,7 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 
 ## 24.5 Bestätigungsmail und ICS
 
-- [ ] Ziel: Gast und Host bekommen eine Mail. ICS hängt an der SMTP-Mail und ist verlinkt. Ohne SMTP bleibt die Buchung gültig, der Host sieht alle Daten im Admin, das Log enthält den Mailtext.
+- [x] Ziel: Gast und Host bekommen eine Mail. ICS hängt an der SMTP-Mail und ist verlinkt. Ohne SMTP bleibt die Buchung gültig, der Host sieht alle Daten im Admin, das Log enthält den Mailtext.
 - Dateien: `apps/api/src/api/mail.py`, `apps/api/src/api/routers/api/booking/bookings.py`
 - Änderung: SMTP-Anhang `text/calendar`. Host-Text mit Name, E-Mail, Telefon, Terminart, Zeit, Notizen, UTM, Verwaltungs- und ICS-Link. Empfänger ist `BOOKING_NOTIFY_EMAIL`, sonst die Trainer-Mail.
 - Fertig wenn: Der Versand die Buchung nicht abbricht und der ICS-Link auf `/api/public/bookings/{token}/ics` zeigt.
