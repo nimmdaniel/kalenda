@@ -12,7 +12,7 @@ import {
 } from "../../admin/api";
 import { bookingPath, bookingUrl, emptyEventTypeForm } from "../../admin/defaults";
 import { slugify } from "../../admin/slug";
-import type { AdminEventType, AdminEventTypeInput } from "../../admin/types";
+import type { AdminEventType, AdminEventTypeInput, IntakeField } from "../../admin/types";
 import { AdminApiError } from "../../admin/types";
 import { useAuth } from "../../auth/AuthProvider";
 import { formatDuration, formatPrice } from "../../booking/format";
@@ -26,6 +26,11 @@ import {
   type ScopeMode,
 } from "../team/ownership";
 import { AvailabilityEditor } from "./AvailabilityEditor";
+import {
+  IntakeFieldsEditor,
+  normalizeIntakeFields,
+  validateIntakeFields,
+} from "./IntakeFieldsEditor";
 import {
   DEFAULT_META,
   LOCATION_LABELS,
@@ -48,6 +53,7 @@ type FormState = {
   color: string;
   /** Empty = kostenlos; EUR with comma or dot, e.g. 75 or 75,00 */
   price_eur: string;
+  intake_fields: IntakeField[];
   active: boolean;
 };
 
@@ -79,6 +85,7 @@ function emptyForm(): FormState {
     location_text: "",
     color: DEFAULT_META.color,
     price_eur: "",
+    intake_fields: [],
     active: true,
   };
 }
@@ -94,6 +101,10 @@ function fromEvent(et: AdminEventType): FormState {
     location_text: et.location_text ?? "",
     color: meta.color,
     price_eur: priceInputFromCents(et.price_cents),
+    intake_fields: et.intake_fields.map((f) => ({
+      ...f,
+      options: [...f.options],
+    })),
     active: et.active,
   };
 }
@@ -254,6 +265,12 @@ export function EventTypesPage() {
       setError("Preis ungültig — leer lassen für kostenlos, sonst z. B. 75 oder 75,00.");
       return;
     }
+    const intake_fields = normalizeIntakeFields(form.intake_fields);
+    const intakeErr = validateIntakeFields(intake_fields);
+    if (intakeErr) {
+      setError(intakeErr);
+      return;
+    }
 
     setSaving(true);
     setError(null);
@@ -275,6 +292,7 @@ export function EventTypesPage() {
           location_kind: mapLocationKind(form.location_type),
           location_text: form.location_text?.trim() ?? "",
           price_cents,
+          intake_fields,
         };
         await updateAdminEventType(apiToken, editing.slug, payload);
         setEventTypeMeta(editing.slug, meta);
@@ -291,6 +309,7 @@ export function EventTypesPage() {
           location_kind: mapLocationKind(form.location_type),
           location_text: form.location_text?.trim() ?? "",
           price_cents,
+          intake_fields,
         };
         await createAdminEventType(apiToken, payload);
         setEventTypeMeta(slug, meta);
@@ -520,6 +539,11 @@ export function EventTypesPage() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
           </div>
+          <IntakeFieldsEditor
+            idPrefix="et"
+            fields={form.intake_fields}
+            onChange={(intake_fields) => setForm({ ...form, intake_fields })}
+          />
           <div className="kalenda-row" style={{ alignItems: "stretch" }}>
             <div className="kalenda-field" style={{ flex: 1, minWidth: "10rem" }}>
               <label className="kalenda-label" htmlFor="et-loc">
@@ -634,6 +658,9 @@ export function EventTypesPage() {
                   {formatDuration(et.duration_minutes)}
                   {" · "}
                   {formatPrice(et.price_cents) ?? "kostenlos"}
+                  {et.intake_fields.length
+                    ? ` · ${et.intake_fields.length} Intake`
+                    : ""}
                   {" · "}
                   {LOCATION_LABELS[meta.location_type]}
                 </p>
