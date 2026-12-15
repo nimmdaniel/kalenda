@@ -27,6 +27,8 @@ class EventType(SQLModel, table=True):
     duration_minutes: int = 60
     buffer_minutes: int = 0
     weekly_windows: list[dict] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # Per-date blocks and custom hours. {"date","kind":"closed"|"custom","windows":[{"start","end"}]}.
+    date_overrides: list[dict] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     # Booking rules (epic #6): earliest bookable lead time and per-day cap.
     min_lead_hours: int = 0
     max_bookings_per_day: int | None = None

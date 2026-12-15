@@ -53,7 +53,7 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 
 ## 24.6 Wochenzeiten, blockierte Tage, keine Doppelbuchung
 
-- [ ] Ziel: Daniel pflegt Wochenfenster und blockierte Tage im Admin. Dieselbe Zeit kann nicht zweimal bestätigt werden. Google-Kalender bleibt unangetastet, weil die Admin-Verbindung ein lokaler Stub ist.
+- [x] Ziel: Daniel pflegt Wochenfenster und blockierte Tage im Admin. Dieselbe Zeit kann nicht zweimal bestätigt werden. Google-Kalender bleibt unangetastet, weil die Admin-Verbindung ein lokaler Stub ist.
 - Dateien: `packages/py/db/src/db/models/booking.py`, Migration `0012_date_overrides.py`, `apps/api/src/api/availability_windows.py`, Availability-Router, Buchungs-Router, Admin-Event-Type-API, `AvailabilityEditor.tsx`, `apps/api/src/api/calendar.py`
 - Änderung: `date_overrides` auf der Terminart (`closed` oder `custom`). Slotliste und Buchung prüfen sie. Fehlt das Kalender-Programm (`calcurse`/`gog`), zählt die Datenbank. Ein vorhandenes Kalenderprogramm blockiert weiter.
 - Fertig wenn: Ein geschlossener Tag liefert keine Slots und eine überlappende Buchung bleibt 409.

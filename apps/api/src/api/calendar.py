@@ -9,6 +9,7 @@ Epic #22 (multi-trainer): every function takes an optional ``trainer``; a traine
 backend config is used.
 """
 
+import logging
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -18,6 +19,8 @@ from . import calcurse_backend, gog_backend
 
 if TYPE_CHECKING:
     from db.models.trainer import Trainer
+
+logger = logging.getLogger(__name__)
 
 
 class BusySlot:
@@ -42,30 +45,42 @@ async def freebusy(time_min: datetime, time_max: datetime, trainer: "Trainer | N
     """Busy intervals of the active backend. With gcal, calcurse is still consulted as a fallback
     source so locally entered appointments block slots too."""
     data_dir, calendar_id = _trainer_cal(trainer)
-    if cal_env.calendar_backend == "gcal":
-        slots = await gog_backend.freebusy(time_min, time_max, calendar_id)
-        # The instance calcurse dir still blocks (unless the trainer owns one).
-        slots = [*slots, *(await calcurse_backend.freebusy(time_min, time_max, data_dir))]
-    else:
-        slots = await calcurse_backend.freebusy(time_min, time_max, data_dir)
+    try:
+        if cal_env.calendar_backend == "gcal":
+            slots = await gog_backend.freebusy(time_min, time_max, calendar_id)
+            try:
+                # The instance calcurse dir still blocks (unless the trainer owns one).
+                slots = [*slots, *(await calcurse_backend.freebusy(time_min, time_max, data_dir))]
+            except FileNotFoundError:
+                logger.warning("calcurse missing; google busy times still apply")
+        else:
+            slots = await calcurse_backend.freebusy(time_min, time_max, data_dir)
+    except FileNotFoundError:
+        logger.warning("calendar program missing; only existing bookings block slots")
+        return []
     return slots
 
 
 async def create_event(
     summary: str, description: str, start: datetime, end: datetime, guest_email: str,
     video_provider: str = "none", video_link: str = "", trainer: "Trainer | None" = None,
-) -> tuple[str, str | None]:
+) -> tuple[str | None, str | None]:
     """Create the event; returns (event_id, video_url). ``video_url`` is the conference link for
     meet/zoom (gcal backend) or the static ``video_link`` (provider "link")."""
     data_dir, calendar_id = _trainer_cal(trainer)
     backend = _backend()
-    if backend is gog_backend:
+    video_url = video_link if video_provider == "link" and video_link else None
+    try:
+        if backend is gog_backend:
+            return await backend.create_event(
+                summary, description, start, end, guest_email, video_provider, video_link, calendar_id
+            )
         return await backend.create_event(
-            summary, description, start, end, guest_email, video_provider, video_link, calendar_id
+            summary, description, start, end, guest_email, video_provider, video_link, data_dir
         )
-    return await backend.create_event(
-        summary, description, start, end, guest_email, video_provider, video_link, data_dir
-    )
+    except FileNotFoundError:
+        logger.warning("calendar program missing; booking is stored without a calendar event")
+        return None, video_url
 
 
 async def delete_event(event_id: str, trainer: "Trainer | None" = None) -> None:

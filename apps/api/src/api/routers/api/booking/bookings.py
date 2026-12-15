@@ -1,7 +1,7 @@
 """Create and cancel bookings. Creating a booking also creates the Google Calendar event."""
 
 import uuid
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -19,6 +19,7 @@ from env.video import env as video_env
 
 from api import calendar as cal
 from api import espocrm, mail, payments, roundrobin
+from api.availability_windows import slot_inside
 from api.ics import booking_uid, build_ics
 from . import ws as booking_ws
 from ._session import get_session
@@ -140,18 +141,12 @@ async def create_booking(
     if end <= start:
         raise HTTPException(status_code=422, detail="slot end must be after start")
 
-    # The slot must fit inside a weekly window of the event type, evaluated in the
-    # business timezone (windows are defined there).
+    # The slot must fit a weekly window or a custom override, in the business timezone.
+    # A closed override rejects the day.
     business_tz = ZoneInfo(gcal_env.gcal_timezone)
     local_start = start.astimezone(business_tz)
     local_end = end.astimezone(business_tz)
-    in_window = any(
-        int(w["day"]) == local_start.weekday()
-        and time.fromisoformat(w["start"]) <= local_start.time()
-        and local_end.time() <= time.fromisoformat(w["end"])
-        for w in event_type.weekly_windows
-    )
-    if not in_window:
+    if not slot_inside(event_type, local_start, local_end):
         raise HTTPException(status_code=422, detail="slot is outside the event type's weekly windows")
 
     # Intake validation (epic #7): required fields must be answered; selects must pick an option.
@@ -408,6 +403,8 @@ async def cancel_booking_row(
     if booking.gcal_event_id:
         try:
             await cal.delete_event(booking.gcal_event_id, trainer)
+        except FileNotFoundError:
+            pass
         except Exception:
             raise HTTPException(status_code=502, detail="could not delete calendar event")
     booking.status = "cancelled"

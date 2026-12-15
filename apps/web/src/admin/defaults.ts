@@ -15,6 +15,7 @@ export function emptyEventTypeForm(): AdminEventTypeInput {
     duration_minutes: 30,
     buffer_minutes: 0,
     weekly_windows: DEFAULT_WEEKLY_WINDOWS.map((w) => ({ ...w })),
+    date_overrides: [],
     min_lead_hours: 0,
     max_bookings_per_day: null,
     intake_fields: [],

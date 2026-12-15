@@ -36,9 +36,12 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
   const [minLeadHours, setMinLeadHours] = useState(eventType.min_lead_hours);
   const [maxPerDay, setMaxPerDay] = useState<number | null>(eventType.max_bookings_per_day);
   const [timezone, setTimezone] = useState(extras0.timezone);
-  const [overrides, setOverrides] = useState<DateOverride[]>(
-    () => extras0.overrides.map((o) => ({ ...o, windows: o.windows.map((w) => ({ ...w })) })),
-  );
+  const [overrides, setOverrides] = useState<DateOverride[]>(() => {
+    const source = Array.isArray(eventType.date_overrides)
+      ? eventType.date_overrides
+      : extras0.overrides;
+    return source.map((o) => ({ ...o, windows: o.windows.map((w) => ({ ...w })) }));
+  });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -134,6 +137,7 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
         buffer_minutes: bufferMinutes,
         min_lead_hours: minLeadHours,
         max_bookings_per_day: maxPerDay,
+        date_overrides: overrides,
       });
       setAvailabilityExtras(eventType.slug, { timezone, overrides });
       onSaved();
@@ -171,8 +175,8 @@ export function AvailabilityEditor({ eventType, apiToken, onClose, onSaved }: Pr
       <div className="kalenda-panel kalenda-stack">
         <h2 className="kalenda-title">Zeitzone</h2>
         <p className="kalenda-muted">
-          Browser: {browserTz}. Gespeicherte Zone steuert die Anzeige; Slot-Berechnung folgt
-          weiterhin der Kalender-Timezone der API, bis Backend ein Feld hat.
+          Browser: {browserTz}. Wochenfenster und blockierte Tage gelten in der Zeitzone der API
+          (GCAL_TIMEZONE, für Daniel Europe/Vienna). Geschlossene Tage sind serverseitig gesperrt.
         </p>
         <div className="kalenda-field">
           <label className="kalenda-label" htmlFor="av-tz">

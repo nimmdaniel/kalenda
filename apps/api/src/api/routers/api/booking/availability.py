@@ -19,6 +19,7 @@ from db.models.trainer import Trainer
 from env.gcal import env as gcal_env
 
 from api import calendar as cal
+from api.availability_windows import windows_for_day
 from ._session import get_session
 
 router = APIRouter()
@@ -121,16 +122,15 @@ async def compute_slots(
     step = timedelta(minutes=gcal_env.booking_slot_step_minutes)
     buffer = timedelta(minutes=event_type.buffer_minutes)
     earliest = datetime.now(timezone.utc) + timedelta(hours=event_type.min_lead_hours)
-    windows_by_day: dict[int, list[tuple[time, time]]] = {}
-    for window in event_type.weekly_windows:
-        windows_by_day.setdefault(int(window["day"]), []).append(
-            (time.fromisoformat(window["start"]), time.fromisoformat(window["end"]))
-        )
 
     slots: list[Slot] = []
     day = start_date
     while day <= end_date:
-        for window_start, window_end in windows_by_day.get(day.weekday(), []):
+        day_windows = windows_for_day(event_type, day)
+        if not day_windows:
+            day += timedelta(days=1)
+            continue
+        for window_start, window_end in day_windows:
             slot_start = datetime.combine(day, window_start, tzinfo=tz)
             window_end_dt = datetime.combine(day, window_end, tzinfo=tz)
             while slot_start + duration <= window_end_dt:

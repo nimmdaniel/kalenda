@@ -21,6 +21,17 @@ class WeeklyWindow(BaseModel):
     end: str = Field(pattern=r"^\d{2}:\d{2}$")
 
 
+class OverrideWindow(BaseModel):
+    start: str = Field(pattern=r"^\d{2}:\d{2}$")
+    end: str = Field(pattern=r"^\d{2}:\d{2}$")
+
+
+class DateOverride(BaseModel):
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    kind: str = Field(pattern="^(closed|custom)$")
+    windows: list[OverrideWindow] = Field(default_factory=list)
+
+
 class IntakeField(BaseModel):
     key: str
     label: str
@@ -36,6 +47,7 @@ class EventTypeIn(BaseModel):
     duration_minutes: int = 60
     buffer_minutes: int = 0
     weekly_windows: list[WeeklyWindow] = Field(default_factory=list)
+    date_overrides: list[DateOverride] = Field(default_factory=list)
     min_lead_hours: int = Field(default=0, ge=0)
     max_bookings_per_day: int | None = Field(default=None, ge=1)
     intake_fields: list[IntakeField] = Field(default_factory=list)
@@ -74,6 +86,7 @@ async def create_event_type(
         duration_minutes=payload.duration_minutes,
         buffer_minutes=payload.buffer_minutes,
         weekly_windows=[w.model_dump() for w in payload.weekly_windows],
+        date_overrides=[item.model_dump() for item in payload.date_overrides],
         min_lead_hours=payload.min_lead_hours,
         max_bookings_per_day=payload.max_bookings_per_day,
         intake_fields=[f.model_dump() for f in payload.intake_fields],
@@ -103,6 +116,8 @@ async def update_event_type(
     for field, value in payload.model_dump(exclude={"slug"}).items():
         if field == "weekly_windows":
             value = [w.model_dump() for w in payload.weekly_windows]
+        elif field == "date_overrides":
+            value = [item.model_dump() for item in payload.date_overrides]
         elif field == "intake_fields":
             value = [f.model_dump() for f in payload.intake_fields]
         elif field == "assigned_trainer_ids":

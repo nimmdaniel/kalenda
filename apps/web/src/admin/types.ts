@@ -1,5 +1,11 @@
 export type WeeklyWindow = { day: number; start: string; end: string };
 
+export type DateOverride = {
+  date: string;
+  kind: "closed" | "custom";
+  windows: { start: string; end: string }[];
+};
+
 export type IntakeField = {
   key: string;
   label: string;
@@ -16,6 +22,7 @@ export type AdminEventType = {
   duration_minutes: number;
   buffer_minutes: number;
   weekly_windows: WeeklyWindow[];
+  date_overrides?: DateOverride[];
   min_lead_hours: number;
   max_bookings_per_day: number | null;
   intake_fields: IntakeField[];
