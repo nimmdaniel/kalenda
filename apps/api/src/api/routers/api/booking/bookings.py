@@ -217,6 +217,7 @@ async def create_booking(
         notes=payload.notes,
         answers=payload.answers,
         trainer_id=trainer.id if trainer else None,
+        coaching_status="open" if not (event_type.price_cents or 0) else "none",
     )
     session.add(booking)
     await session.flush()

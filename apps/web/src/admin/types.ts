@@ -23,6 +23,7 @@ export type AdminEventType = {
   location_kind: "video" | "phone" | "in_person";
   location_text: string;
   price_cents?: number | null;
+  follow_up_slug?: string;
   collect_guest_phone?: boolean;
   assigned_trainer_ids: string[];
   active: boolean;

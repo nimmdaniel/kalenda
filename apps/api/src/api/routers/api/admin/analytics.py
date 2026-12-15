@@ -40,6 +40,9 @@ class AnalyticsSummary(BaseModel):
     total_pending_payment: int
     revenue_cents_paid: int
     conversion: float
+    coaching_open: int
+    coaching_won: int
+    coaching_rate: float  # won / (won + lost), 0 when no decisions
     per_event_type: list[EventTypeStats]
 
 
@@ -153,6 +156,18 @@ async def analytics_summary(
             )
         )
 
+    coaching_rows = (
+        await session.execute(
+            select(Booking.coaching_status, func.count())
+            .where(Booking.start >= start, Booking.start < end)
+            .group_by(Booking.coaching_status)
+        )
+    ).all()
+    coaching_counts = {r[0]: r[1] for r in coaching_rows}
+    coaching_won = int(coaching_counts.get("won", 0))
+    coaching_lost = int(coaching_counts.get("lost", 0))
+    decided = coaching_won + coaching_lost
+
     confirmed_total = counts.get("confirmed", 0)
     return AnalyticsSummary(
         date_from=date_from,
@@ -164,5 +179,8 @@ async def analytics_summary(
         total_pending_payment=int(pending_total),
         revenue_cents_paid=int(revenue or 0),
         conversion=round(confirmed_total / views_total, 4) if views_total else 0.0,
+        coaching_open=int(coaching_counts.get("open", 0)),
+        coaching_won=coaching_won,
+        coaching_rate=round(coaching_won / decided, 4) if decided else 0.0,
         per_event_type=per_type,
     )

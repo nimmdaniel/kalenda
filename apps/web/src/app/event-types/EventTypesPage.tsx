@@ -54,6 +54,7 @@ type FormState = {
   /** Empty = kostenlos; EUR with comma or dot, e.g. 75 or 75,00 */
   price_eur: string;
   intake_fields: IntakeField[];
+  follow_up_slug: string;
   active: boolean;
 };
 
@@ -86,6 +87,7 @@ function emptyForm(): FormState {
     color: DEFAULT_META.color,
     price_eur: "",
     intake_fields: [],
+    follow_up_slug: "",
     active: true,
   };
 }
@@ -105,6 +107,7 @@ function fromEvent(et: AdminEventType): FormState {
       ...f,
       options: [...f.options],
     })),
+    follow_up_slug: et.follow_up_slug ?? "",
     active: et.active,
   };
 }
@@ -293,6 +296,7 @@ export function EventTypesPage() {
           location_text: form.location_text?.trim() ?? "",
           price_cents,
           intake_fields,
+          follow_up_slug: form.follow_up_slug.trim(),
         };
         await updateAdminEventType(apiToken, editing.slug, payload);
         setEventTypeMeta(editing.slug, meta);
@@ -310,6 +314,7 @@ export function EventTypesPage() {
           location_text: form.location_text?.trim() ?? "",
           price_cents,
           intake_fields,
+          follow_up_slug: form.follow_up_slug.trim(),
         };
         await createAdminEventType(apiToken, payload);
         setEventTypeMeta(slug, meta);
@@ -512,21 +517,47 @@ export function EventTypesPage() {
               }
             />
           </div>
-          <div className="kalenda-field">
-            <label className="kalenda-label" htmlFor="et-price">
-              Preis (EUR)
-            </label>
-            <input
-              id="et-price"
-              className="kalenda-input"
-              type="text"
-              inputMode="decimal"
-              placeholder="leer = kostenlos"
-              value={form.price_eur}
-              onChange={(e) => setForm({ ...form, price_eur: e.target.value })}
-              style={{ minHeight: "var(--hit-min)" }}
-            />
-            <p className="kalenda-muted">Nur Anzeige und Auswertung — kein Stripe-Zwang.</p>
+          <div className="kalenda-row" style={{ alignItems: "stretch" }}>
+            <div className="kalenda-field" style={{ flex: 1, minWidth: "10rem" }}>
+              <label className="kalenda-label" htmlFor="et-price">
+                Preis (EUR)
+              </label>
+              <input
+                id="et-price"
+                className="kalenda-input"
+                type="text"
+                inputMode="decimal"
+                placeholder="leer = kostenlos"
+                value={form.price_eur}
+                onChange={(e) => setForm({ ...form, price_eur: e.target.value })}
+                style={{ minHeight: "var(--hit-min)" }}
+              />
+              <p className="kalenda-muted">Nur Anzeige und Auswertung — kein Stripe-Zwang.</p>
+            </div>
+            <div className="kalenda-field" style={{ flex: 2, minWidth: "12rem" }}>
+              <label className="kalenda-label" htmlFor="et-follow-up">
+                Folgeangebot (bezahlter Termin)
+              </label>
+              <select
+                id="et-follow-up"
+                className="kalenda-select"
+                value={form.follow_up_slug}
+                onChange={(e) => setForm({ ...form, follow_up_slug: e.target.value })}
+                style={{ minHeight: "var(--hit-min)" }}
+              >
+                <option value="">Keins</option>
+                {(items ?? [])
+                  .filter((et) => et.slug !== (editing?.slug ?? form.slug))
+                  .map((et) => (
+                    <option key={et.id} value={et.slug}>
+                      {et.title} ({et.slug})
+                    </option>
+                  ))}
+              </select>
+              <p className="kalenda-muted">
+                Bestätigungsseite verlinkt diesen Termintyp — keine automatische E-Mail.
+              </p>
+            </div>
           </div>
           <div className="kalenda-field">
             <label className="kalenda-label" htmlFor="et-desc">

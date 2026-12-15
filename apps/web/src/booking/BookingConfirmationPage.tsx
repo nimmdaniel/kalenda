@@ -87,6 +87,9 @@ export function BookingConfirmationPage({ token }: { token: string }) {
     null;
   const title = eventType?.title ?? "Termin";
   const publicToken = booking.public_token ?? booking.cancel_token;
+  const isFree = !(eventType?.price_cents ?? 0);
+  const followSlug = eventType?.follow_up_slug?.trim() ?? "";
+  const followTitle = eventType?.follow_up_title?.trim() || "Coaching-Termin";
 
   const gcal = googleCalendarUrl({
     title,
@@ -165,6 +168,23 @@ export function BookingConfirmationPage({ token }: { token: string }) {
                   {booking.video_url}
                 </a>
               </p>
+            ) : null}
+
+            {isFree && followSlug ? (
+              <div className="kalenda-panel-muted kalenda-stack-sm">
+                <p className="kalenda-body">
+                  Nächster Schritt: Wenn du weitermachen willst, buche direkt deinen{" "}
+                  {followTitle}.
+                </p>
+                <Link
+                  to="/b/$slug"
+                  params={{ slug: followSlug }}
+                  className="kalenda-btn kalenda-btn-primary"
+                  style={{ minHeight: "var(--hit-min)", alignSelf: "flex-start" }}
+                >
+                  {followTitle} buchen
+                </Link>
+              </div>
             ) : null}
 
             {shouldShowConfirmationSent(booking.event_type_slug ?? "") ? (

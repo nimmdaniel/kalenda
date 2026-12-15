@@ -62,6 +62,8 @@ export function fixtureHostBookings(): HostBooking[] {
       guest_name: "Alex Gast",
       guest_email: "alex@example.com",
       status: "confirmed",
+      coaching_status: "open",
+      follow_up_slug: "training-60",
     }),
     row({
       id: "fix-past-2",

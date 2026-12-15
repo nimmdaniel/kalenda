@@ -16,6 +16,8 @@ export type HostBooking = {
   cancel_token?: string | null;
   cancel_reason?: string | null;
   cancelled_at?: string | null;
+  coaching_status?: string;
+  follow_up_slug?: string;
   created_at: string;
 };
 

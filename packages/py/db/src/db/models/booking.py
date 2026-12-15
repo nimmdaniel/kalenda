@@ -43,6 +43,8 @@ class EventType(SQLModel, table=True):
     # Epic 16: how/where the appointment happens (public copy only; not the meeting URL).
     location_kind: str = "video"  # video | phone | in_person
     location_text: str = ""
+    # Epic 25: after a free session, offer this paid event type slug on the confirmation page.
+    follow_up_slug: str = ""
     active: bool = True
     created_at: datetime = Field(default_factory=_utcnow)
 
@@ -74,6 +76,8 @@ class Booking(SQLModel, table=True):
     # Round-robin (epic #22): the trainer this booking was assigned to; null = solo/instance calendar.
     trainer_id: uuid.UUID | None = Field(default=None, foreign_key="trainer.id", index=True)
     status: str = Field(default="confirmed", index=True)  # confirmed | cancelled | no_show
+    # Epic 25: none = paid or not tracked; open | won | lost for free intake follow-up.
+    coaching_status: str = Field(default="none", index=True)
     cancel_reason: str | None = None
     cancelled_at: datetime | None = None
     created_at: datetime = Field(default_factory=_utcnow)

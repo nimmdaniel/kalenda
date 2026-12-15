@@ -22,6 +22,7 @@ export function emptyEventTypeForm(): AdminEventTypeInput {
     location_kind: "video",
     location_text: "",
     price_cents: null,
+    follow_up_slug: "",
     assigned_trainer_ids: [],
     active: true,
   };

@@ -18,6 +18,8 @@ const DEMO: EventTypePublic[] = [
     description: "Unverbindliches Kennenlernen: Ziele, Alltag und nächste Schritte.",
     duration_minutes: 30,
     price_cents: null,
+    follow_up_slug: "training-60",
+    follow_up_title: "Personal Training 60 Min",
     location_kind: "video",
     location_label: "",
     video_hint: "Videocall – Link kommt mit der Bestätigung",

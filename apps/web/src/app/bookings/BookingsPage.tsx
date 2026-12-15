@@ -8,6 +8,7 @@ import {
   storeToken,
   verifyAdminToken,
 } from "../../admin/api";
+import { bookingUrl } from "../../admin/defaults";
 import type { AdminEventType } from "../../admin/types";
 import { AdminApiError } from "../../admin/types";
 import { useAuth } from "../../auth/AuthProvider";
@@ -29,7 +30,14 @@ import {
 
 import { loadFixtureHostBookings, patchFixtureHostBooking } from "./fixtures";
 import { groupBookingsByDay } from "./groupDays";
-import { filterByBucket, formatBookingStart, statusClass, statusLabel } from "./status";
+import {
+  coachingStatusClass,
+  coachingStatusLabel,
+  filterByBucket,
+  formatBookingStart,
+  statusClass,
+  statusLabel,
+} from "./status";
 import type { BookingsSearch } from "../../routes/app/bookings";
 
 import { BookingHostDetail } from "./BookingHostDetail";
@@ -280,6 +288,32 @@ export function BookingsPage({ urlSearch = {} }: Props) {
     if (!page) return null;
     return groupBookingsByDay(page, tz);
   }, [page, tz]);
+
+  async function setCoachingOutcome(id: string, outcome: "won" | "lost") {
+    setBusyId(id);
+    setError(null);
+    try {
+      if (source === "fixture" || !apiToken) {
+        patchFixtureHostBooking(id, { coaching_status: outcome });
+        setItems(loadFixtureHostBookings());
+      } else {
+        await adminFetch<HostBooking>(`/admin/bookings/${id}/coaching-status`, apiToken, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: outcome }),
+        });
+        await load();
+      }
+    } catch (err) {
+      if (err instanceof AdminApiError && err.status === 401) {
+        setApiToken(null);
+      } else {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function runAction(id: string, kind: ConfirmKind) {
     setBusyId(id);
@@ -624,7 +658,14 @@ export function BookingsPage({ urlSearch = {} }: Props) {
               <article key={b.id} className="kalenda-panel kalenda-stack-sm kalenda-booking-card">
                 <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
                   <h2 className="kalenda-title">{b.event_type_title}</h2>
-                  <span className={statusClass(b.status)}>{statusLabel(b.status)}</span>
+                  <div className="kalenda-row" style={{ gap: "var(--space-2)" }}>
+                    {coachingStatusLabel(b.coaching_status) ? (
+                      <span className={coachingStatusClass(b.coaching_status)}>
+                        {coachingStatusLabel(b.coaching_status)}
+                      </span>
+                    ) : null}
+                    <span className={statusClass(b.status)}>{statusLabel(b.status)}</span>
+                  </div>
                 </div>
                 <p className="kalenda-body">{formatBookingStart(b.start, tz)}</p>
                 <p className="kalenda-muted">
@@ -660,6 +701,34 @@ export function BookingsPage({ urlSearch = {} }: Props) {
                         >
                           No-Show
                         </button>
+                      ) : null}
+                      {b.coaching_status === "open" && b.follow_up_slug ? (
+                        <>
+                          <a
+                            className="kalenda-btn kalenda-btn-primary"
+                            href={bookingUrl(b.follow_up_slug)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Folgetermin-Link
+                          </a>
+                          <button
+                            type="button"
+                            className="kalenda-btn kalenda-btn-secondary"
+                            disabled={busyId === b.id}
+                            onClick={() => void setCoachingOutcome(b.id, "won")}
+                          >
+                            Coaching gewonnen
+                          </button>
+                          <button
+                            type="button"
+                            className="kalenda-btn kalenda-btn-secondary"
+                            disabled={busyId === b.id}
+                            onClick={() => void setCoachingOutcome(b.id, "lost")}
+                          >
+                            Kein Coaching
+                          </button>
+                        </>
                       ) : null}
                       <button
                         type="button"

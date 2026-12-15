@@ -43,6 +43,7 @@ class EventTypeIn(BaseModel):
     location_kind: str = Field(default="video", pattern="^(video|phone|in_person)$")
     location_text: str = ""
     price_cents: int | None = Field(default=None, ge=0)  # epic #19: null/0 = free
+    follow_up_slug: str = ""  # epic #25: paid event slug after a free session
     collect_guest_phone: bool = False
     # Epic #22: trainer ids eligible for this event type; empty = all active trainers (round-robin).
     assigned_trainer_ids: list[uuid.UUID] = Field(default_factory=list)
@@ -81,6 +82,7 @@ async def create_event_type(
         location_kind=payload.location_kind,
         location_text=payload.location_text,
         price_cents=payload.price_cents,
+        follow_up_slug=(payload.follow_up_slug or "").strip(),
         collect_guest_phone=payload.collect_guest_phone,
         assigned_trainer_ids=[str(t) for t in payload.assigned_trainer_ids],
         active=payload.active,
