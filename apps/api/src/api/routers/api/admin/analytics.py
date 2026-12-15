@@ -8,6 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
+from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import func, select
 
@@ -165,4 +166,85 @@ async def analytics_summary(
         revenue_cents_paid=int(revenue or 0),
         conversion=round(confirmed_total / views_total, 4) if views_total else 0.0,
         per_event_type=per_type,
+    )
+
+
+class CampaignConversion(BaseModel):
+    campaign: str
+    free_bookings: int
+    converted: int
+
+
+class FollowUpConversion(BaseModel):
+    date_from: date
+    date_to: date
+    free_bookings: int
+    converted: int
+    by_campaign: list[CampaignConversion]
+
+
+@router.get(
+    "/follow-up",
+    operation_id="admin_follow_up_conversion",
+    summary="Free bookings that later became a paid booking for the same email",
+)
+async def follow_up_conversion(
+    session: Annotated[AsyncSession, Depends(get_session)],
+    date_from: date | None = Query(default=None),
+    date_to: date | None = Query(default=None),
+) -> FollowUpConversion:
+    """A free booking converts when the same email later books any priced event type."""
+    today = date.today()
+    date_from = date_from or (today - timedelta(days=30))
+    date_to = date_to or today
+    start = datetime.combine(date_from, time.min, tzinfo=timezone.utc)
+    end = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=timezone.utc)
+
+    free_rows = (
+        await session.execute(
+            select(Booking.guest_email, Booking.created_at, Booking.answers)
+            .join(EventType, Booking.event_type_id == EventType.id)
+            .where(
+                Booking.status == "confirmed",
+                Booking.created_at >= start,
+                Booking.created_at < end,
+                or_(EventType.price_cents.is_(None), EventType.price_cents == 0),
+            )
+        )
+    ).all()
+    paid_rows = (
+        await session.execute(
+            select(Booking.guest_email, Booking.created_at)
+            .join(EventType, Booking.event_type_id == EventType.id)
+            .where(Booking.status == "confirmed", EventType.price_cents > 0)
+        )
+    ).all()
+    paid_by_email: dict[str, list[datetime]] = {}
+    for email, created in paid_rows:
+        paid_by_email.setdefault(email.strip().lower(), []).append(created)
+
+    buckets: dict[str, dict[str, int]] = {}
+    converted_total = 0
+    for email, created, answers in free_rows:
+        campaign = ""
+        if isinstance(answers, dict):
+            campaign = str(answers.get("utm_campaign") or "").strip()
+        campaign = campaign or "(ohne)"
+        bucket = buckets.setdefault(campaign, {"free_bookings": 0, "converted": 0})
+        bucket["free_bookings"] += 1
+        later = paid_by_email.get(email.strip().lower(), [])
+        if any(paid_at > created for paid_at in later):
+            bucket["converted"] += 1
+            converted_total += 1
+
+    by_campaign = [
+        CampaignConversion(campaign=name, free_bookings=row["free_bookings"], converted=row["converted"])
+        for name, row in sorted(buckets.items(), key=lambda item: (-item[1]["converted"], item[0]))
+    ]
+    return FollowUpConversion(
+        date_from=date_from,
+        date_to=date_to,
+        free_bookings=len(free_rows),
+        converted=converted_total,
+        by_campaign=by_campaign,
     )

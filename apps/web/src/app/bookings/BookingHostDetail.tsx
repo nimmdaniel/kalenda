@@ -1,3 +1,4 @@
+import { bookingUrl } from "../../admin/defaults";
 import { icsDownloadUrl } from "../../booking/calendarExport";
 
 import { channelLine } from "./channel";
@@ -112,6 +113,19 @@ export function BookingHostDetail({
             <dd>{formatBookingStart(b.created_at, timeZone)}</dd>
           </div>
         </dl>
+
+        {b.follow_up_prompt && b.follow_up_slug ? (
+          <p className="kalenda-row">
+            <span className="kalenda-body">Folgeangebot anbieten: {b.follow_up_title}</span>
+            <button
+              type="button"
+              className="kalenda-btn kalenda-btn-ghost"
+              onClick={() => void copyText("Buchungslink", bookingUrl(b.follow_up_slug!))}
+            >
+              Link kopieren
+            </button>
+          </p>
+        ) : null}
 
         {confirmUrl ? (
           <p className="kalenda-body">

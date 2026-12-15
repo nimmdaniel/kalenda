@@ -18,6 +18,8 @@ class Env(BaseEnv):
     booking_slot_step_minutes: int = 30
     # Where booking notifications are sent in addition to the guest (empty = guest only).
     booking_notify_email: str = ""
+    # One host mail after a past free booking, with the next-offer link. Never writes the guest.
+    follow_up_host_mail: bool = False
 
 
 env = Env()

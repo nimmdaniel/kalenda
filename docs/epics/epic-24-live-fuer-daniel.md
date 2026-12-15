@@ -80,7 +80,7 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 
 ## 24.9 Erinnerung im Admin und Conversion
 
-- [ ] Ziel: Nach einem vergangenen Gratis-Termin erinnert Kalenda den Host, das Folgeangebot anzubieten. Eine Kennzahl zählt, wie viele Gratis-Termine derselben E-Mail später zu einer bezahlten Buchung wurden, gesamt und je `utm_campaign`.
+- [x] Ziel: Nach einem vergangenen Gratis-Termin erinnert Kalenda den Host, das Folgeangebot anzubieten. Eine Kennzahl zählt, wie viele Gratis-Termine derselben E-Mail später zu einer bezahlten Buchung wurden, gesamt und je `utm_campaign`.
 - Dateien: Admin-Buchungsliste, `mail.py`, `analytics.py`, Analytics-Panel.
 - Änderung: Hinweis „Folgeangebot anbieten“ mit kopierbarem Link. Host-Mail nur wenn `FOLLOW_UP_HOST_MAIL` an ist, einmal pro Buchung, nie an den Gast. Kennzahl im Admin.
 - Fertig wenn: Vergangene Gratis-Termine den Hinweis zeigen und die Kennzahl Kampagnen trennt.

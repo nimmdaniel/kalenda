@@ -15,6 +15,18 @@ type EventTypeStats = {
   conversion: number;
 };
 
+type CampaignConversion = {
+  campaign: string;
+  free_bookings: number;
+  converted: number;
+};
+
+type FollowUpConversion = {
+  free_bookings: number;
+  converted: number;
+  by_campaign: CampaignConversion[];
+};
+
 type AnalyticsSummary = {
   date_from: string;
   date_to: string;
@@ -65,6 +77,7 @@ export function AnalyticsPanel({ token, onUnauthorized }: Props) {
   const [appliedFrom, setAppliedFrom] = useState(initial.from);
   const [appliedTo, setAppliedTo] = useState(initial.to);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
+  const [followUp, setFollowUp] = useState<FollowUpConversion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>("confirmed");
@@ -76,12 +89,12 @@ export function AnalyticsPanel({ token, onUnauthorized }: Props) {
       const params = new URLSearchParams();
       if (appliedFrom) params.set("date_from", appliedFrom);
       if (appliedTo) params.set("date_to", appliedTo);
-      setSummary(
-        await adminFetch<AnalyticsSummary>(
-          `/admin/analytics/summary?${params}`,
-          token,
-        ),
-      );
+      const [nextSummary, nextFollow] = await Promise.all([
+        adminFetch<AnalyticsSummary>(`/admin/analytics/summary?${params}`, token),
+        adminFetch<FollowUpConversion>(`/admin/analytics/follow-up?${params}`, token),
+      ]);
+      setSummary(nextSummary);
+      setFollowUp(nextFollow);
       setError(null);
     } catch (err) {
       if (err instanceof AdminApiError && err.status === 401) {
@@ -89,6 +102,7 @@ export function AnalyticsPanel({ token, onUnauthorized }: Props) {
         return;
       }
       setSummary(null);
+      setFollowUp(null);
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
@@ -197,6 +211,25 @@ export function AnalyticsPanel({ token, onUnauthorized }: Props) {
       ) : null}
 
       {loading && !summary ? <p className="kalenda-muted">Lade …</p> : null}
+
+      {followUp ? (
+        <div className="kalenda-panel kalenda-stack-sm">
+          <p className="kalenda-title">Gratis zu bezahlt</p>
+          <p className="kalenda-body">
+            {followUp.converted} von {followUp.free_bookings} Gratis-Terminen haben später eine
+            bezahlte Buchung derselben E-Mail.
+          </p>
+          {followUp.by_campaign.length ? (
+            <ul className="kalenda-stack-sm">
+              {followUp.by_campaign.map((row) => (
+                <li key={row.campaign} className="kalenda-muted">
+                  {row.campaign}: {row.converted} von {row.free_bookings}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
 
       {summary ? (
         <>

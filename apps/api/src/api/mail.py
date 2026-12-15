@@ -156,6 +156,37 @@ async def send_booking_mails(
         logger.warning("Host-Mail fehlgeschlagen. Buchungsdaten:\n%s", host_body)
 
 
+async def send_follow_up_host_mail(
+    *,
+    guest_name: str,
+    guest_email: str,
+    event_title: str,
+    when: str,
+    follow_up_title: str,
+    follow_up_url: str,
+) -> None:
+    """Host-only reminder to offer the next appointment. Never sent to the guest."""
+    host = (cal_env.booking_notify_email or "").strip()
+    subject = f"Folgeangebot anbieten: {guest_name}"
+    body = (
+        f"Folgeangebot anbieten.\n\n"
+        f"Gratis-Termin: {event_title}\n"
+        f"Zeit: {when}\n"
+        f"Gast: {guest_name}\n"
+        f"E-Mail: {guest_email}\n"
+        f"Angebot: {follow_up_title}\n"
+        f"Buchungslink: {follow_up_url}\n"
+    )
+    if not host or host.endswith("@localhost"):
+        logger.warning("Folgeangebot ohne Host-Empfänger. Text:\n%s", body)
+        return
+    try:
+        await _send(host, subject, body)
+    except Exception:
+        logger.exception("follow-up host mail failed", extra={"host": host})
+        logger.warning("Host-Erinnerung nicht gesendet. Text:\n%s", body)
+
+
 async def send_waitlist_mail(guest_email: str, guest_name: str, event_title: str, slot_date: str, booking_url: str) -> None:
     """Notify a waitlisted guest that a slot freed up (epic #21). Logged, never raised."""
     subject = f"Freier Termin: {event_title} am {slot_date}"

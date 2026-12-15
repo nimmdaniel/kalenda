@@ -12,10 +12,13 @@ from sqlalchemy import func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
+from api import mail
 from api.booking_events import booking_cancelled
 
 from db.models.booking import Booking, EventType
 from db.models.trainer import Trainer
+from env.gcal import env as gcal_env
+from env.stripe import env as stripe_env
 
 from ..booking._session import get_session
 from ..booking.bookings import cancel_booking_row
@@ -46,6 +49,9 @@ class AdminBooking(BaseModel):
     cancel_reason: str | None = None
     cancelled_at: datetime | None = None
     created_at: datetime
+    follow_up_prompt: bool = False
+    follow_up_slug: str = ""
+    follow_up_title: str = ""
 
 
 class AdminBookingCounts(BaseModel):
@@ -80,13 +86,34 @@ def _decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
         raise HTTPException(status_code=422, detail="invalid cursor") from exc
 
 
+def _is_free(et: EventType) -> bool:
+    return not et.price_cents
+
+
+def _aware(moment: datetime) -> datetime:
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=timezone.utc)
+    return moment
+
+
 def _row_to_admin(
     b: Booking,
     et: EventType,
     trainer_names: dict[str, str],
     *,
     include_token: bool = False,
+    follow: EventType | None = None,
+    now: datetime | None = None,
 ) -> AdminBooking:
+    prompt = False
+    if (
+        follow is not None
+        and b.status == "confirmed"
+        and _is_free(et)
+        and now is not None
+        and _aware(b.end) < now
+    ):
+        prompt = True
     return AdminBooking(
         id=str(b.id),
         event_type_slug=et.slug,
@@ -106,6 +133,9 @@ def _row_to_admin(
         cancel_reason=b.cancel_reason,
         cancelled_at=b.cancelled_at,
         created_at=b.created_at,
+        follow_up_prompt=prompt,
+        follow_up_slug=follow.slug if prompt and follow is not None else "",
+        follow_up_title=follow.title if prompt and follow is not None else "",
     )
 
 
@@ -204,8 +234,20 @@ async def list_bookings(
     has_more = len(rows) > limit
     page = rows[:limit]
     trainer_names = await _trainer_map(session, page)
+    follow_by_slug = await _follow_map(session, [et for _, et in page])
+    if gcal_env.follow_up_host_mail:
+        await _prompt_host_mails(session, now)
 
-    items = [_row_to_admin(b, et, trainer_names) for b, et in page]
+    items = [
+        _row_to_admin(
+            b,
+            et,
+            trainer_names,
+            follow=follow_by_slug.get((et.follow_up_slug or "").strip()),
+            now=now,
+        )
+        for b, et in page
+    ]
     next_cursor = None
     if has_more and page:
         last_b, _ = page[-1]
@@ -229,7 +271,81 @@ async def get_booking(
     booking = await _get_booking(session, booking_id)
     et = (await session.execute(select(EventType).where(EventType.id == booking.event_type_id))).scalar_one()
     trainer_names = await _trainer_map(session, [(booking, et)])
-    return _row_to_admin(booking, et, trainer_names, include_token=True)
+    follow_by_slug = await _follow_map(session, [et])
+    now = datetime.now(timezone.utc)
+    return _row_to_admin(
+        booking,
+        et,
+        trainer_names,
+        include_token=True,
+        follow=follow_by_slug.get((et.follow_up_slug or "").strip()),
+        now=now,
+    )
+
+
+async def _follow_map(session: AsyncSession, event_types: list[EventType]) -> dict[str, EventType]:
+    slugs = {(et.follow_up_slug or "").strip() for et in event_types if (et.follow_up_slug or "").strip()}
+    if not slugs:
+        return {}
+    rows = (
+        await session.execute(select(EventType).where(EventType.slug.in_(slugs), EventType.active.is_(True)))
+    ).scalars().all()
+    return {row.slug: row for row in rows}
+
+
+async def _prompt_host_mails(session: AsyncSession, now: datetime) -> None:
+    """One host mail per past free booking. Guests are not written."""
+    rows = (
+        await session.execute(
+            select(Booking, EventType)
+            .join(EventType, Booking.event_type_id == EventType.id)
+            .where(
+                Booking.status == "confirmed",
+                Booking.end < now,
+                or_(EventType.price_cents.is_(None), EventType.price_cents == 0),
+                EventType.follow_up_slug != "",
+            )
+            .order_by(Booking.end.desc())
+            .limit(30)
+        )
+    ).all()
+    slugs = {(et.follow_up_slug or "").strip() for _, et in rows}
+    targets = {}
+    if slugs:
+        targets = {
+            row.slug: row
+            for row in (
+                await session.execute(select(EventType).where(EventType.slug.in_(slugs), EventType.active.is_(True)))
+            ).scalars().all()
+        }
+    changed = False
+    base = stripe_env.app_base_url.rstrip("/")
+    for booking, event_type in rows:
+        sent = dict(booking.reminder_sent or {})
+        if sent.get("follow_up_host"):
+            continue
+        target = targets.get((event_type.follow_up_slug or "").strip())
+        if target is None:
+            continue
+        path = f"/daniel/{target.slug}"
+        url = f"{base}{path}" if base else path
+        label = f"{target.title}, {target.duration_minutes} Minuten"
+        if target.price_cents:
+            label = f"{label}, {target.price_cents / 100:.0f} €"
+        when = _aware(booking.start).astimezone(timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
+        await mail.send_follow_up_host_mail(
+            guest_name=booking.guest_name,
+            guest_email=booking.guest_email,
+            event_title=event_type.title,
+            when=when,
+            follow_up_title=label,
+            follow_up_url=url,
+        )
+        sent["follow_up_host"] = now.isoformat()
+        booking.reminder_sent = sent
+        changed = True
+    if changed:
+        await session.commit()
 
 
 async def _get_booking(session: AsyncSession, booking_id: str) -> Booking:

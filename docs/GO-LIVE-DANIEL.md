@@ -50,6 +50,8 @@ Kalenda ersetzt das kostenlose Calendly für die eigenen Termine. Die Schritte s
 
 `make seed` nicht gegen diese Datenbank ausführen. Mit `KALENDA_PRODUCTION=1` verweigert er.
 
+Erstgespräch und Gym-Check bieten nach der Buchung Coaching One2One an, auf der Bestätigungsseite und in der Bestätigungsmail. Nach dem Termin geht keine Werbemail an den Gast. Im Admin, bei vergangenen Gratis-Terminen, steht „Folgeangebot anbieten“ mit kopierbarem Link. Eine Host-Mail dazu nur mit `FOLLOW_UP_HOST_MAIL=1`, einmal pro Termin. Unter Analytics zeigt „Gratis zu bezahlt“ die Zahl gesamt und je `utm_campaign`.
+
 ## Offen
 
 - Gym-Check: Dauer von Daniel bestätigen.

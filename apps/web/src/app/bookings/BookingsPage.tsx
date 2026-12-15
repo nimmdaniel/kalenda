@@ -27,7 +27,16 @@ import {
   type ScopeMode,
 } from "../team/ownership";
 
+import { bookingUrl } from "../../admin/defaults";
 import { channelLine } from "./channel";
+
+async function copyBookingLink(url: string) {
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    window.prompt("Kopieren", url);
+  }
+}
 import { loadFixtureHostBookings, patchFixtureHostBooking } from "./fixtures";
 import { groupBookingsByDay } from "./groupDays";
 import { filterByBucket, formatBookingStart, statusClass, statusLabel } from "./status";
@@ -669,6 +678,18 @@ export function BookingsPage({ urlSearch = {} }: Props) {
                   {b.trainer_name ? ` · Trainer: ${b.trainer_name}` : ""}
                 </p>
                 {channel ? <p className="kalenda-muted">Kanal: {channel}</p> : null}
+                {b.follow_up_prompt && b.follow_up_slug ? (
+                  <p className="kalenda-row">
+                    <span className="kalenda-muted">Folgeangebot anbieten: {b.follow_up_title}</span>
+                    <button
+                      type="button"
+                      className="kalenda-btn kalenda-btn-ghost"
+                      onClick={() => void copyBookingLink(bookingUrl(b.follow_up_slug!))}
+                    >
+                      Link kopieren
+                    </button>
+                  </p>
+                ) : null}
 
                 <div className="kalenda-row">
                   <button
