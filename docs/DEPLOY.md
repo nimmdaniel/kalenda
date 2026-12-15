@@ -1,117 +1,81 @@
-# DEPLOY.md — kalenda
+# Kalenda deployen
 
-## Vercel (dev cloud, seit 2025-12) — **Primary path**
+Zwei fertige Wege. Für Daniel ist Weg A der kurze: Web und API als Vercel-Services, Postgres über `DATABASE_URL` (Neon oder der Postgres-Anbieter im Vercel-Projekt). Weg B ist ein einzelner VPS mit Docker. Dieses Dokument legt keine Accounts an und enthält keine Secrets.
 
-Monorepo mit [`vercel.json`](../vercel.json): **Services** `api` (FastAPI, `apps/api`) + `web` (Nitro, `apps/web`).  
-`/api/*` wird an die API geroutet; Web und API teilen sich die Origin.
+`vercel.json` bindet `/api/*` an den Service `api` (`apps/api`, FastAPI) und den Rest an `web` (`apps/web`, TanStack Start / Nitro). Die API liest das Schema nicht von selbst. Ohne Alembic fehlt die Tabelle `event_type`.
 
-| Ressource | Detail |
-|-----------|--------|
-| Projekt | `kalenda` (Team **vitalos1**) |
-| Production-URL | **https://kalenda-dev.vercel.app** |
-| Postgres | Vercel/Neon über **`DATABASE_URL`** (im Vercel-Projekt, nicht ins Repo) |
-| Web → API lokal build | `apps/web/.env.production`: `VITE_API_URL=https://kalenda-dev.vercel.app` nur für CF/Pages; auf Vercel bindet `vercel.json` **`API_URL`** same-origin |
+## Weg A — Vercel und Postgres
 
-### Erst-Setup / DB-Schema
+1. Vercel-Projekt aus diesem Repo verbinden (Team und Projekt existieren bereits als `kalenda`, Production-Alias `https://kalenda-dev.vercel.app`). Eine eigene Domain kommt im Vercel-Dashboard auf denselben Production-Deploy. Kein zweites Projekt anlegen, solange dieser Alias reicht.
+2. Postgres anlegen (Neon oder Vercel Postgres) und die Connection-URL als `DATABASE_URL` setzen. Die API akzeptiert `postgres://`, `postgresql://` und `postgresql+asyncpg://`. Parameter `sslmode` und `channel_binding` werden für asyncpg umgeschrieben.
+3. Im Vercel-Projekt unter Settings → Environment Variables, für Production:
 
-Die API verbindet sich sofort, aber **ohne Alembic gibt es keine Tabellen** → `GET /api/booking/eventtypes` liefert 500 (`relation "event_type" does not exist`).
+   | Name | Pflicht | Inhalt |
+   | --- | --- | --- |
+   | `DATABASE_URL` | ja | Postgres-URL, nur im Dashboard |
+   | `ADMIN_TOKEN` | ja | langes Zufallsgeheimnis für `/api/admin` |
+   | `APP_BASE_URL` | ja | öffentliche Origin, z. B. `https://kalenda-dev.vercel.app` |
+   | `CORS_ORIGIN` | ja | dieselbe Origin |
+   | `GCAL_TIMEZONE` | ja | `Europe/Vienna` |
+   | `BOOKING_NOTIFY_EMAIL` | ja | Daniels Empfänger für Buchungsmails |
+   | `KALENDA_PRODUCTION` | ja | `1` — `make seed` verweigert dann |
+   | `SMTP_HOST` | für Mail | SMTP-Server |
+   | `SMTP_PORT` | für Mail | `587` (STARTTLS) oder `465` |
+   | `SMTP_FROM` | für Mail | Absenderadresse |
+   | `SMTP_USERNAME` | für Mail | Login |
+   | `SMTP_PASSWORD` | für Mail | Passwort, nur im Dashboard |
+   | `SMTP_IMPLICIT_TLS` | für Mail | `1` bei Port 465, sonst leer |
+   | `CALENDAR_BACKEND` | nein | leer lassen. Google-Kalender ist kein Go-live-Schritt |
 
-```bash
-cd /path/to/kalenda
-vercel link                    # Projekt kalenda, Team vitalos1
-vercel env pull .env.vercel.local
-chmod +x scripts/vercel-db-migrate.sh
-./scripts/vercel-db-migrate.sh .env.vercel.local
-```
+   Stripe-Variablen leer lassen. Preise sind Anzeige.
 
-Danach prüfen:
+   Lokal dieselben Namen in `.env.example`. Werte gehören in `.env` oder ins Dashboard, nicht ins Repo. `apps/web/.env.example` erklärt `VITE_API_URL`: auf Vercel leer lassen, der Service bindet `API_URL`. Nur ein getrennt gebautes Web (Cloudflare Pages) setzt `VITE_API_URL` auf die API-Origin.
 
-```bash
-curl -fsS https://kalenda-dev.vercel.app/api/health/ready
-curl -fsS https://kalenda-dev.vercel.app/api/booking/eventtypes
-```
+4. Variablen lokal ziehen, nicht committen:
 
-`.env.vercel.local` ist gitignored — nie committen.
+   ```bash
+   vercel link
+   vercel env pull .env.vercel.local
+   ```
 
-### Deploy (CLI)
+5. Schema einspielen. Der Befehl seedet nicht:
 
-Von Repo-Root (nach `git push` auf `master` optional zusätzlich):
+   ```bash
+   set -a && source .env.vercel.local && set +a
+   make migrate-prod
+   ```
 
-```bash
-vercel --prod
-# oder Preview:
-vercel
-```
+6. Daniels Terminarten anlegen (idempotent, kein Demo-Katalog):
 
-Git-Integration deployt bei Push; **Production-Alias** (`kalenda-dev.vercel.app`) muss im Vercel-Dashboard auf einen **READY**-Deploy zeigen, wenn Preview-Builds fehlschlagen.
+   ```bash
+   make setup-daniel
+   ```
 
-**Typischer Web-Build-Fehler (behoben ab Legal-Routes):** Prerender crawlt `/datenschutz` und `/impressum` — Routes `apps/web/src/routes/datenschutz.tsx` und `impressum.tsx` müssen existieren.
+7. Deploy: Git-Integration bei Push auf `master`, oder aus dem Repo-Root `vercel --prod`. Der Production-Alias muss auf einen Deploy mit Status READY zeigen.
+8. Health prüfen:
 
-### Env (Vercel Dashboard → Project → Settings)
+   ```bash
+   curl -fsS https://kalenda-dev.vercel.app/api/health/live
+   curl -fsS https://kalenda-dev.vercel.app/api/health/ready
+   curl -fsS https://kalenda-dev.vercel.app/api/booking/eventtypes
+   ```
 
-Mindestens: `DATABASE_URL`, `ADMIN_TOKEN`, `APP_BASE_URL` (z. B. `https://kalenda-dev.vercel.app`), `CORS_ORIGIN` (gleiche Origin bei Services meist unnötig). Optional SMTP (`SMTP_*` aus `.env.example`), Stripe, `BOOKING_NOTIFY_EMAIL`.
+   `live` antwortet, sobald der Prozess steht. `ready` ist 200, wenn die harten Abhängigkeiten antworten, sonst 503. `eventtypes` ist 200 mit einer JSON-Liste, sobald die Migration durch ist. Vor der Migration ist 500 (`relation "event_type" does not exist`) der erwartete Zustand.
 
-### Build lokal wie CI
+`make seed` und `make demo-reset` nicht gegen diese Datenbank. Mit `KALENDA_PRODUCTION=1` beendet `make seed` sofort und schreibt nichts.
 
-```bash
-bun install
-cd apps/web && bun run build
-```
+## Weg B — ein VPS mit Docker
 
----
+Ein Host mit Docker, eingehenden Ports 80 und 443, DNS auf den Host. Frische Datenbank, keine Kopie der Cloud-Datenbank.
 
-## Self-hosting (docker-compose)
-
-Voraussetzung: Docker + Compose, `.env` aus `.env.example` befüllt (mindestens `ADMIN_TOKEN`, `POSTGRES_PASSWORD`).
-
-```bash
-docker compose up --build
-docker compose --profile espocrm up --build   # optional EspoCRM
-```
-
-- Migrationen: `docker compose run --rm api uv run --frozen --no-dev --directory packages/py/db alembic upgrade head`
-- Web-Build-Arg `VITE_API_URL` für Same-Host: leer oder `http://localhost:3000`
-
-### Standalone (`compose.selfhost.yml`)
-
-Vollständiger HTTPS-Stack mit Caddy — siehe unten im Abschnitt **Opening a public self-hosted instance** (unverändert).
-
----
-
-## Cloudflare Pages (statisches Web, optional)
-
-Nur **Web**-Artefakt; API bleibt auf Vercel (oder Self-Host):
-
-```bash
-cd apps/web && bun run build
-CLOUDFLARE_ACCOUNT_ID=<id> wrangler pages deploy apps/web/.output/public --project-name kalenda --branch main
-```
-
-`VITE_API_URL` beim Build auf die API-Origin setzen (z. B. `https://kalenda-dev.vercel.app`).  
-Live-Preview: https://kalenda-6d7.pages.dev
-
----
-
-## Legacy / andere Ziele
-
-- **Cloud Run + Supabase** war früher in Issue #4 skizziert — durch **Vercel Services + Postgres** ersetzt für Dev/Cloud.
-- Stripe-Webhook: `https://<deine-api-origin>/api/payments/webhook`
-
----
-
-## Opening a public self-hosted instance
-
-Use a persistent Docker host with inbound 80/443 and DNS pointing a dedicated hostname to it.
-The standalone file below serves the web and API together over HTTPS, and keeps API and Postgres
-ports private. It creates a fresh database and migrates it before starting the API. Do not copy
-an existing cloud deployment's environment or import its database at this step.
-
-Create an untracked `.env.selfhost` (restrict it with `chmod 600`) with:
+`.env.selfhost` anlegen (`chmod 600`), nicht committen:
 
 ```dotenv
 KALENDA_DOMAIN=booking.example.com
 POSTGRES_PASSWORD=replace-with-random-hex
 ADMIN_TOKEN=replace-with-another-random-hex
+KALENDA_PRODUCTION=1
+GCAL_TIMEZONE=Europe/Vienna
 TELEMETRY_ENABLED=false
 SMTP_HOST=mail.example.com
 SMTP_PORT=587
@@ -119,12 +83,29 @@ SMTP_FROM=kalenda@example.com
 SMTP_USERNAME=kalenda@example.com
 SMTP_PASSWORD=replace-with-smtp-password
 BOOKING_NOTIFY_EMAIL=owner@example.com
+APP_BASE_URL=https://booking.example.com
 ```
 
 ```sh
 docker compose --env-file .env.selfhost -f compose.selfhost.yml up -d --build
+```
+
+Die Compose-Datei migriert, bevor die API startet. Danach auf dem Host, mit derselben `DATABASE_URL` wie der Stack:
+
+```sh
+make setup-daniel
 curl -fsS https://booking.example.com/api/health/live
 curl -fsS https://booking.example.com/api/booking/eventtypes
 ```
 
-Open `/admin`, seed event types, run the guest booking smoke test described in the self-host patch docs, then point customer links at the new host.
+Lokales `docker compose up --build` (ohne `compose.selfhost.yml`) ist die Entwicklungsvariante, nicht der öffentliche Weg. Migration dort:
+
+```sh
+docker compose run --rm api uv run --frozen --no-dev --directory packages/py/db alembic upgrade heads
+```
+
+## Was bewusst nicht in diesem Weg liegt
+
+- Keine neuen Stripe-, Neon- oder Vercel-Accounts durch ein Skript.
+- Kein Demo-Seed (`Mara Keller`) in Produktion.
+- Google-Kalender im Admin ist ein lokaler Entwurf und kein Produktionsschritt.

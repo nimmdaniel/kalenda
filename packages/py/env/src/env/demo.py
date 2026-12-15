@@ -10,6 +10,8 @@ from env._base import BaseEnv
 
 class Env(BaseEnv):
     demo_mode: bool = False
+    # Production hosts set this so `make seed` refuses. Empty is the local demo.
+    kalenda_production: bool = False
 
 
 env = Env()

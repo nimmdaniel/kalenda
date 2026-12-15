@@ -8,7 +8,7 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 
 ## 24.1 Produktionsweg
 
-- [ ] Ziel: Daniel kann Web und API deployen, ohne dass jemand Accounts oder Secrets anlegt.
+- [x] Ziel: Daniel kann Web und API deployen, ohne dass jemand Accounts oder Secrets anlegt.
 - Dateien: `docs/DEPLOY.md`, `.env.example`, `apps/web/.env.example`
 - Änderung: Nummerierte Schritte. Web und API über das vorhandene `vercel.json` (Vercel Services), Postgres über `DATABASE_URL` (Neon oder der Vercel-Postgres-Anbieter). Self-Host mit `compose.selfhost.yml` als zweite, fertige Variante. Health: `GET /api/health/live` und `GET /api/health/ready`.
 - Fertig wenn: `docs/DEPLOY.md` die Schritte nennt und `.env.example` die nötigen Namen ohne Werte enthält.
