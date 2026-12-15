@@ -68,3 +68,21 @@ Basis: `cursor/epic-23-demo-dx`, dazu konfliktfrei `cursor/epic-21-quiet-desk-fl
 - Fertig wenn: Die Datei existiert und auf `DEPLOY.md` zeigt.
 - Nicht anfassen: wie 24.1.
 - Abhängigkeiten: 24.1–24.6.
+
+## 24.8 Folgeangebot nach einer Gratis-Buchung
+
+- [ ] Ziel: Nach einem kostenlosen Termin sieht der Gast auf der Bestätigungsseite und in der Bestätigungsmail ein ruhiges Folgeangebot mit einem Buchungslink.
+- Dateien: `event_type.follow_up_slug`, Migration `0013`, öffentliche Event-Type-Antwort, `setup_daniel.py`, Bestätigungsseite, `mail.py`.
+- Änderung: Optionales Feld, das auf eine andere Terminart zeigt. Erstgespräch und Gym-Check zeigen auf Coaching One2One. Eine Primäraktion, Quiet Desk, kein Werbetext.
+- Fertig wenn: Beide Gratis-Termine den Link `/daniel/coaching-one2one` anbieten. Bezahlte Termine bleiben ohne Hinweis.
+- Nicht anfassen: Radius, `.kalenda-rdp-day`, Navigation, Quiet-Desk-Farben. Keine Mail an den Gast nach dem Termin.
+- Abhängigkeiten: 24.3, 24.4, 24.5.
+
+## 24.9 Erinnerung im Admin und Conversion
+
+- [ ] Ziel: Nach einem vergangenen Gratis-Termin erinnert Kalenda den Host, das Folgeangebot anzubieten. Eine Kennzahl zählt, wie viele Gratis-Termine derselben E-Mail später zu einer bezahlten Buchung wurden, gesamt und je `utm_campaign`.
+- Dateien: Admin-Buchungsliste, `mail.py`, `analytics.py`, Analytics-Panel.
+- Änderung: Hinweis „Folgeangebot anbieten“ mit kopierbarem Link. Host-Mail nur wenn `FOLLOW_UP_HOST_MAIL` an ist, einmal pro Buchung, nie an den Gast. Kennzahl im Admin.
+- Fertig wenn: Vergangene Gratis-Termine den Hinweis zeigen und die Kennzahl Kampagnen trennt.
+- Nicht anfassen: wie 24.8. Keine automatische Werbemail an Gäste.
+- Abhängigkeiten: 24.8.
