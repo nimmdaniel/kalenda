@@ -27,8 +27,11 @@ export function previewHandler({ db, calendar, kind, options, uiOrigin, delivery
   }
   return async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (!uiOrigin && url.pathname === '/api/preview') {
+      url.pathname = '/api/' + (url.searchParams.get('previewPath') ?? '');
+    }
     function json(body, status = 200) {
-      res.writeHead(status, { 'content-type': 'application/json' });
+      res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       res.end(JSON.stringify(body));
     }
     try {
@@ -37,8 +40,8 @@ export function previewHandler({ db, calendar, kind, options, uiOrigin, delivery
       if (url.pathname === '/api/booking/eventtypes/' + kind.slug) return json(event);
       if (url.pathname === '/api/booking/availability') return json(await availableSlots());
       if (req.method === 'POST' && url.pathname === '/api/public/event-types/' + kind.slug + '/bookings') {
-        const guest = await new Response(Readable.toWeb(req)).json();
-        if (guest.privacy_accepted !== true || guest.website) return json({ detail: 'Ungültige Eingabe' }, 422);
+        const guest = req.body ?? await new Response(Readable.toWeb(req)).json();
+        if (!guest || guest.privacy_accepted !== true || guest.website) return json({ detail: 'Ungültige Eingabe' }, 422);
         const start = new Date(guest.start);
         if (!(await availableSlots()).some((slot) => slot.start.getTime() === start.getTime())) {
           return json({ detail: 'Termin nicht verfügbar' }, 409);
@@ -59,7 +62,7 @@ export function previewHandler({ db, calendar, kind, options, uiOrigin, delivery
         const booking = await db.appointment.findFirst({ where: { manageToken: token, calendarId: calendar.id } });
         return booking ? json(renderBooking(booking)) : json({ detail: 'Buchung fehlt' }, 404);
       }
-      if (url.pathname.startsWith('/api/')) return json({ detail: 'Unbekannter Endpunkt' }, 404);
+      if (!uiOrigin || url.pathname.startsWith('/api/')) return json({ detail: 'Unbekannter Endpunkt' }, 404);
 
       const response = await fetch(uiOrigin + url.pathname + url.search);
       res.writeHead(response.status, { 'content-type': response.headers.get('content-type') ?? 'application/octet-stream' });

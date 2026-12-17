@@ -53,7 +53,8 @@ def main() -> None:
     config = "node_modules/@ordinatio/scheduling/prisma.config.ts"
     for operation in (["generate"], ["migrate", "deploy"]):
         subprocess.run([prisma, *operation, "--config", config], cwd=ROOT, env=environment, check=True)
-    entry = "start-preview.mjs" if sys.argv[1:] == ["--serve"] else "smoke.mjs"
+    entries = {"--serve": "start-preview.mjs", "--seed": "seed-preview.mjs"}
+    entry = entries[sys.argv[1]] if len(sys.argv) > 1 else "smoke.mjs"
     subprocess.run(["node", entry], cwd=ROOT, env=environment, check=True)
 
 

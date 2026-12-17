@@ -52,7 +52,16 @@ Für eine interaktive Preview mit laufendem lokalen Kalenda-Webbuild:
 KALENDA_UI_ORIGIN=http://127.0.0.1:4189 PORT=4190 python3 run-neon-preview.py --serve
 ```
 
-Die Buchungsseite ist dann unter `http://127.0.0.1:4190/b/erstgespraech` erreichbar. Der Server legt einen kostenlosen Termintyp mit einem buchbaren Tag drei Tage im Voraus an. Für die Abnahme mit Google können `KALENDA_GOOGLE_CLIENT_ID`, `KALENDA_GOOGLE_CLIENT_SECRET`, `KALENDA_GOOGLE_REFRESH_TOKEN`, `KALENDA_PREVIEW_CALENDAR_ID` und `KALENDA_PREVIEW_TEST_RECIPIENT` gesetzt werden. Der Kalender muss ein eigener Testkalender sein. Gmail sendet ausschließlich an die feste Testadresse. OAuth muss Zugriff auf FreeBusy, Ereignisse im Testkalender und Gmail-Versand erlauben. Die öffentliche Vercel-Preview, ein durchgängiger Fehler- und Retry-Ablauf für externe Zustellung sowie die Abnahme mit Google-Konto stehen noch aus.
+Die Buchungsseite ist dann unter `http://127.0.0.1:4190/b/erstgespraech` erreichbar. Der Server legt einen kostenlosen Termintyp mit einem buchbaren Tag drei Tage im Voraus an. Für die Abnahme mit Google können `KALENDA_GOOGLE_CLIENT_ID`, `KALENDA_GOOGLE_CLIENT_SECRET`, `KALENDA_GOOGLE_REFRESH_TOKEN`, `KALENDA_PREVIEW_CALENDAR_ID` und `KALENDA_PREVIEW_TEST_RECIPIENT` gesetzt werden. Der Kalender muss ein eigener Testkalender sein. Gmail sendet ausschließlich an die feste Testadresse. OAuth muss Zugriff auf FreeBusy, Ereignisse im Testkalender und Gmail-Versand erlauben. Ein durchgängiger Fehler- und Retry-Ablauf für externe Zustellung sowie die Abnahme mit Google-Konto stehen noch aus.
+
+## Vercel-Preview
+
+Diese Preview läuft als eigenes Vercel-Projekt. Die Buchungsseite und die Node-Funktion teilen sich dieselbe Origin. Die Cloud-Funktion bedient den kostenlosen Testtermin in Neon. Für diese Preview werden keine Google-Aufrufe oder E-Mails ausgelöst.
+
+1. Den Kalenda-Webbuild mit `VITE_API_URL=/` und `VITE_KALENDA_DEMO=false` erstellen. Den Build lokal auf Loopback starten.
+2. Mit `python3 run-neon-preview.py --seed` die Preview-Datenbank migrieren und den Testtermin anlegen.
+3. Mit `bash stage-vercel-preview.sh <web/.output> <lokale-web-origin> <leeres-staging-verzeichnis>` die Vercel-Dateien bereitstellen.
+4. Das Staging-Verzeichnis mit `kalenda-ordinatio-preview` verlinken. `KALENDA_PREVIEW_DATABASE_URL` als Preview-Secret für die dedizierte Neon-Datenbank setzen und `vercel deploy` ausführen.
 
 ## Was zur Integration gehört
 

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --workspaces=false --ignore-scripts --no-audit --no-fund",
+  "buildCommand": "npm run generate",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/booking/:path*", "destination": "/api/preview?previewPath=booking/:path*" },
+    { "source": "/api/public/:path*", "destination": "/api/preview?previewPath=public/:path*" },
+    { "source": "/b/erstgespraech", "destination": "/erstgespraech-preview.html" }
+  ]
+}

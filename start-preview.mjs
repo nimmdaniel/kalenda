@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { createCalendar, createAppointmentType, setWeeklyAvailability } from '@ordinatio/scheduling';
+import { previewContext } from './preview-context.mjs';
 import { googleAccessToken, googleDelivery } from './google-delivery.mjs';
 import { previewHandler } from './preview-handler.mjs';
 
@@ -35,23 +35,10 @@ try {
     }),
   }) : undefined;
 
-  const timezone = 'Europe/Vienna';
-  const date = new Date();
-  date.setUTCHours(12, 0, 0, 0);
-  date.setUTCDate(date.getUTCDate() + 3);
-  const organizationId = 'kalenda-ordinatio-preview';
-  await db.organization.upsert({
-    where: { id: organizationId }, update: {}, create: { id: organizationId, name: 'Kalenda Preview' },
-  });
-  const calendar = await db.schedulingCalendar.findFirst({ where: { organizationId, slug: 'coaching' } })
-    ?? await createCalendar(db, { organizationId, name: 'Coaching', slug: 'coaching', type: 'STAFF', timezone });
-  const kind = await db.appointmentType.findFirst({ where: { organizationId, slug: 'erstgespraech' } })
-    ?? await createAppointmentType(db, { organizationId, name: 'Erstgespräch', slug: 'erstgespraech', duration: 30, calendarIds: [calendar.id] });
-  await setWeeklyAvailability(db, calendar.id, [{ dayOfWeek: date.getUTCDay(), startTime: '09:00', endTime: '12:00', minNotice: 0 }]);
-  const options = { calendarId: calendar.id, date, duration: kind.duration, timezone };
-  const server = createServer(previewHandler({ db, calendar, kind, options, uiOrigin: uiOrigin.origin, delivery }));
+  const context = await previewContext(db, { seed: true });
+  const server = createServer(previewHandler({ ...context, db, uiOrigin: uiOrigin.origin, delivery }));
   server.listen(Number(PORT), '127.0.0.1', () => {
-    console.log('Kalenda Preview · http://127.0.0.1:' + server.address().port + '/b/' + kind.slug);
+    console.log('Kalenda Preview · http://127.0.0.1:' + server.address().port + '/b/' + context.kind.slug);
   });
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, () => server.close(async () => { await db.$disconnect(); }));
