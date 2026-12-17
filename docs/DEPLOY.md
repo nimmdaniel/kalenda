@@ -128,3 +128,23 @@ curl -fsS https://booking.example.com/api/booking/eventtypes
 ```
 
 Open `/admin`, seed event types, run the guest booking smoke test described in the self-host patch docs, then point customer links at the new host.
+### Solo-Betrieb auf Vercel mit Google OAuth
+
+Gmail API und Calendar API im Google-Projekt aktivieren. Für Kalenda einen
+eigenen OAuth-Client verwenden und mit dem Inhaberkonto Offline-Zugriff
+bewilligen (Scopes unter https://www.googleapis.com/auth/ mit den Endungen
+`gmail.send`, `calendar.events.owned` und `calendar.freebusy` für den eigenen
+Hauptkalender). Den lokalen gog-Keyring nicht übertragen.
+
+Serverseitig in Vercel Production setzen und anschließend neu deployen:
+
+- `KALENDA_GOOGLE_CLIENT_ID`, `KALENDA_GOOGLE_CLIENT_SECRET` und
+  `KALENDA_GOOGLE_REFRESH_TOKEN` aus diesem OAuth-Flow als Secrets.
+- `CALENDAR_BACKEND=google_api`, `GCAL_CALENDAR_ID=primary`.
+- `GMAIL_API_ENABLED=true`, `BOOKING_NOTIFY_EMAIL` auf die autorisierte
+  Absenderadresse setzen. Diese erhält auch die Inhaberbenachrichtigung.
+
+Vor Freischaltung einen belegten Zeitraum prüfen, eine eigene Testbuchung
+inklusive ICS und Verwaltungslink kontrollieren und wieder stornieren.
+Bestehende Buchungen anderer Kalender-Backends vor dem Wechsel abgleichen.
+Der neue Modus löscht nur selbst markierte Google-Termine.

@@ -17,17 +17,9 @@ from env.stripe import env as stripe_env
 logger = logging.getLogger(__name__)
 
 
-def _send_smtp(
-    to: str,
-    subject: str,
-    body: str,
-    ics_content: str | None = None,
-    ics_filename: str = "termin.ics",
-) -> None:
-    if not mail_env.smtp_from:
-        raise ValueError("SMTP_FROM is required when SMTP_HOST is configured")
+def _message(sender, to, subject, body, ics_content, ics_filename):
     msg = EmailMessage()
-    msg["From"] = mail_env.smtp_from
+    msg["From"] = sender
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content(body)
@@ -39,6 +31,19 @@ def _send_smtp(
             filename=ics_filename,
             params={"method": "PUBLISH"},
         )
+    return msg
+
+
+def _send_smtp(
+    to: str,
+    subject: str,
+    body: str,
+    ics_content: str | None = None,
+    ics_filename: str = "termin.ics",
+) -> None:
+    if not mail_env.smtp_from:
+        raise ValueError("SMTP_FROM is required when SMTP_HOST is configured")
+    msg = _message(mail_env.smtp_from, to, subject, body, ics_content, ics_filename)
     tls = ssl.create_default_context()
     if mail_env.smtp_implicit_tls:
         connection = smtplib.SMTP_SSL(mail_env.smtp_host, mail_env.smtp_port, timeout=10, context=tls)
@@ -60,6 +65,12 @@ async def _send(
     ics_content: str | None = None,
     ics_filename: str = "termin.ics",
 ) -> None:
+    if mail_env.gmail_api_enabled:
+        from .google_api import send_mail
+        if not cal_env.booking_notify_email:
+            raise ValueError("Set BOOKING_NOTIFY_EMAIL to the authorized Gmail address")
+        await send_mail(_message(cal_env.booking_notify_email, to, subject, body, ics_content, ics_filename))
+        return
     if mail_env.smtp_host:
         await asyncio.to_thread(
             _send_smtp, to, subject, body, ics_content, ics_filename
