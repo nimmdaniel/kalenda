@@ -19,15 +19,14 @@ export function EventList() {
 
   useEffect(() => {
     setHostSession(Boolean(getSession()));
-    void fetchPublicHostBranding()
-      .then((b) => {
-        const c = chromeFromHost(b);
-        setChrome(c);
-        applyHostAccent(c.accentColor);
-      })
-      .catch(() => {
-        setChrome(chromeFromHost({ display_name: "kalenda", subtitle: "", logo_url: "", accent_color: "#b8956c", privacy_url: "", imprint_url: "", footer_text: "" }));
-      });
+    const loadBranding = () =>
+      fetchPublicHostBranding()
+        .then((branding) => {
+          const c = chromeFromHost(branding);
+          setChrome(c);
+          applyHostAccent(c.accentColor);
+        })
+        .catch(() => undefined); // guestChrome already provides the default.
     listEventTypes()
       .then((r) => {
         setItems(r.data);
@@ -37,9 +36,14 @@ export function EventList() {
           const c = chromeFromHost(fromList);
           setChrome(c);
           applyHostAccent(c.accentColor);
+        } else {
+          void loadBranding();
         }
       })
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => {
+        setError(e instanceof Error ? e.message : String(e));
+        void loadBranding();
+      });
   }, []);
 
   const guestChrome =
