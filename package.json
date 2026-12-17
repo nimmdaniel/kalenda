@@ -1,0 +1,17 @@
+{
+  "name": "kalenda-ordinatio.wsvh9w",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "@ordinatio/scheduling": "0.14.0",
+    "@prisma/adapter-pg": "7.6.0",
+    "@prisma/client": "7.6.0",
+    "prisma": "7.6.0"
+  }
+}
