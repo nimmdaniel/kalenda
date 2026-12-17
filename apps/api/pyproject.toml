@@ -27,6 +27,7 @@ dependencies = [
     "uvicorn[standard]>=0.54",
     "pillow>=11.0",
     "httpx>=0.28.1",
+    "python-dotenv>=1",
 ]
 
 [build-system]
