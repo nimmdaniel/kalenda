@@ -25,10 +25,9 @@ function SettingsIndex() {
         </Link>
       </div>
       <div className="kalenda-panel kalenda-stack-sm">
-        <h2 className="kalenda-title">Calendar Connections</h2>
+        <h2 className="kalenda-title">Kalender und Verfügbarkeit</h2>
         <p className="kalenda-body">
-          Google, Outlook oder CalDAV/Nextcloud verbinden — Belegung blockiert Doppelbuchungen
-          (Mock/Stub bis echte Sync-API).
+          Serverseitige Kalenderquellen und Konfliktprüfung pro Trainer verwalten.
         </p>
         <Link to="/app/settings/calendars" className="kalenda-btn kalenda-btn-primary">
           Kalender verwalten

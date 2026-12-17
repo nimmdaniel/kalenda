@@ -163,6 +163,19 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
     return "instanzweit";
   }
 
+  function calendarDescription(t: AdminTrainer): string {
+    if (t.gcal_calendar_id && t.calcurse_data_dir) {
+      return "Bei aktivem Google-Backend werden Google Kalender und dieser calcurse-Ordner geprüft.";
+    }
+    if (t.gcal_calendar_id) {
+      return "Bei aktivem Google-Backend werden Google Kalender und die Instanz-calcurse-Quelle geprüft.";
+    }
+    if (t.calcurse_data_dir) {
+      return "Dieser calcurse-Ordner ersetzt den Instanz-Ordner für diesen Trainer.";
+    }
+    return "Verwendet die Kalenderquelle der Server-Instanz.";
+  }
+
   return (
     <section className="kalenda-stack">
       <header className="kalenda-stack-sm">
@@ -203,6 +216,7 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
                 </div>
                 <p className="kalenda-muted">{t.email}</p>
                 <p className="kalenda-token">{calendarLabel(t)}</p>
+                <p className="kalenda-muted">{calendarDescription(t)}</p>
                 <p className="kalenda-muted">
                   Event-Typen:{" "}
                   {assigned.length === 0
@@ -272,6 +286,10 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
         <h3 className="kalenda-headline">
           {editing ? `Bearbeiten: ${editing.name}` : "Neuer Trainer"}
         </h3>
+        <p className="kalenda-muted">
+          Diese serverseitige Zuordnung steuert die Verfügbarkeitsprüfung. Google-Kalender-IDs
+          werden bei aktivem Google-Backend genutzt; Zugangsdaten bleiben in der Serverumgebung.
+        </p>
         <div className="kalenda-field">
           <label className="kalenda-label" htmlFor="tr-name">
             Name
@@ -309,8 +327,8 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
             placeholder="~/.calcurse-trainer1"
           />
           <p className="kalenda-muted">
-            Leer = Instanz-Default. Pro Trainer eigener Ordner, wenn Kalender getrennt laufen
-            sollen.
+            Leer = Instanz-Default. Ein eigener Ordner ersetzt für diesen Trainer den
+            Instanz-calcurse-Ordner.
           </p>
         </div>
         <div className="kalenda-field">
@@ -325,7 +343,8 @@ export function TrainersPanel({ token, onUnauthorized }: Props) {
             placeholder="primary oder Kalender-ID"
           />
           <p className="kalenda-muted">
-            Leer = Instanz-Default. Keine Secrets hier — OAuth bleibt serverseitig (#2).
+            Leer = Instanz-Default. Bei Google-Backend wird diese ID für Free/Busy und
+            Buchungseinträge verwendet. Keine Secrets hier eintragen.
           </p>
         </div>
         <div className="kalenda-row">

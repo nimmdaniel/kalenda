@@ -4,8 +4,12 @@ import asyncio
 import logging
 import smtplib
 import ssl
+import tempfile
+from datetime import datetime
 from email.message import EmailMessage
+from pathlib import Path
 
+from api.ics import booking_uid, build_ics, google_calendar_template_url
 from env.gcal import env as cal_env
 from env.mail import env as mail_env
 from env.stripe import env as stripe_env
@@ -13,7 +17,13 @@ from env.stripe import env as stripe_env
 logger = logging.getLogger(__name__)
 
 
-def _send_smtp(to: str, subject: str, body: str) -> None:
+def _send_smtp(
+    to: str,
+    subject: str,
+    body: str,
+    ics_content: str | None = None,
+    ics_filename: str = "termin.ics",
+) -> None:
     if not mail_env.smtp_from:
         raise ValueError("SMTP_FROM is required when SMTP_HOST is configured")
     msg = EmailMessage()
@@ -21,6 +31,14 @@ def _send_smtp(to: str, subject: str, body: str) -> None:
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content(body)
+    if ics_content:
+        msg.add_attachment(
+            ics_content.encode("utf-8"),
+            maintype="text",
+            subtype="calendar",
+            filename=ics_filename,
+            params={"method": "PUBLISH"},
+        )
     tls = ssl.create_default_context()
     if mail_env.smtp_implicit_tls:
         connection = smtplib.SMTP_SSL(mail_env.smtp_host, mail_env.smtp_port, timeout=10, context=tls)
@@ -34,47 +52,114 @@ def _send_smtp(to: str, subject: str, body: str) -> None:
         smtp.send_message(msg)
 
 
-async def _send(to: str, subject: str, body: str) -> None:
+async def _send(
+    to: str,
+    subject: str,
+    body: str,
+    *,
+    ics_content: str | None = None,
+    ics_filename: str = "termin.ics",
+) -> None:
     if mail_env.smtp_host:
-        await asyncio.to_thread(_send_smtp, to, subject, body)
+        await asyncio.to_thread(
+            _send_smtp, to, subject, body, ics_content, ics_filename
+        )
         return
-    proc = await asyncio.create_subprocess_exec(
-        "gog", "mail", "send",
-        "--to", to,
-        "--subject", subject,
-        "--body", body,
-        "-y", "--no-input",
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    _, err = await proc.communicate()
-    if proc.returncode != 0:
-        raise RuntimeError(f"gog mail send failed: {err.decode().strip()}")
+    args = ["gog", "mail", "send", "--to", to, "--subject", subject, "--body", body]
+    attachment: str | None = None
+    if ics_content:
+        with tempfile.NamedTemporaryFile("w", suffix=".ics", encoding="utf-8", delete=False) as f:
+            f.write(ics_content)
+            attachment = f.name
+        args.extend(["--attach", attachment])
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            *args, "-y", "--no-input",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        _, err = await proc.communicate()
+        if proc.returncode != 0:
+            raise RuntimeError(f"gog mail send failed: {err.decode().strip()}")
+    finally:
+        if attachment:
+            Path(attachment).unlink(missing_ok=True)
 
 
-async def send_booking_mails(guest_name: str, guest_email: str, start_iso: str, end_iso: str, cancel_token: str, cancelled: bool = False, answers: dict | None = None, video_url: str | None = None, trainer_name: str | None = None) -> None:
+async def send_booking_mails(
+    guest_name: str,
+    guest_email: str,
+    start_iso: str,
+    end_iso: str,
+    cancel_token: str,
+    cancelled: bool = False,
+    answers: dict | None = None,
+    video_url: str | None = None,
+    trainer_name: str | None = None,
+    event_title: str = "Termin",
+    booking_id: str | None = None,
+) -> None:
     """Confirmation to the guest + notification to Daniel. Failures are logged, never raised:
     a mail problem must not break the booking itself."""
     state = "STORNIERT" if cancelled else "BESTAETIGT"
-    subject = f"[{state}] Termin: {guest_name} — {start_iso}"
+    subject = f"[{state}] {event_title}: {guest_name} — {start_iso}"
     answers_block = ""
     if answers:
         lines = "\n".join(f"- {k}: {v}" for k, v in answers.items())
         answers_block = f"\nAngaben des Gasts:\n{lines}\n"
     video_block = f"\nVideo-Call: {video_url}\n" if video_url and not cancelled else ""
     trainer_block = f"\nDein Trainer: {trainer_name}\n" if trainer_name and not cancelled else ""
+    calendar_links = ""
+    ics_content: str | None = None
+    ics_filename = "termin.ics"
+    if not cancelled and booking_id:
+        start = datetime.fromisoformat(start_iso)
+        end = datetime.fromisoformat(end_iso)
+        manage_url = f"{stripe_env.app_base_url.rstrip('/')}/t/{cancel_token}"
+        summary = f"{event_title} — {guest_name}"
+        details = f"Termin verwalten: {manage_url}"
+        if video_url:
+            details += f"\nVideo: {video_url}"
+        google_url = google_calendar_template_url(
+            title=summary,
+            start=start,
+            end=end,
+            details=details,
+            location=video_url or "",
+        )
+        calendar_links = (
+            "\nKalenderdatei (.ics) ist angehängt.\n"
+            f"Zu Google Kalender hinzufügen: {google_url}\n"
+        )
+        ics_content = build_ics(
+            uid=booking_uid(booking_id),
+            summary=summary,
+            description=details,
+            location=video_url or "",
+            start=start,
+            end=end,
+            url=manage_url,
+        )
+        ics_filename = f"kalenda-{booking_id[:8]}.ics"
     body = (
         f"Hallo {guest_name},\n\n"
         f"dein Termin ist {state}: {start_iso} bis {end_iso}.\n"
         f"{trainer_block}"
         f"{answers_block}"
         f"{video_block}"
+        f"{calendar_links}"
         f"Termin ändern oder stornieren: {stripe_env.app_base_url.rstrip('/')}/t/{cancel_token}\n"
     )
     try:
-        await _send(guest_email, subject, body)
+        await _send(
+            guest_email, subject, body,
+            ics_content=ics_content, ics_filename=ics_filename,
+        )
         if cal_env.booking_notify_email:
-            await _send(cal_env.booking_notify_email, subject, body)
+            await _send(
+                cal_env.booking_notify_email, subject, body,
+                ics_content=ics_content, ics_filename=ics_filename,
+            )
     except Exception:
         logger.exception("booking mail failed", extra={"guest": guest_email, "cancelled": cancelled})
 

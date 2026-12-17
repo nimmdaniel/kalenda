@@ -280,6 +280,8 @@ async def create_booking(
             answers=payload.answers,
             video_url=booking.video_url,
             trainer_name=trainer.name if trainer else None,
+            event_title=event_type.title,
+            booking_id=str(booking.id),
         )
     # EspoCRM (epic #24): best-effort sync of contact + opportunity; never fails the booking.
     await espocrm.sync_booking_created(

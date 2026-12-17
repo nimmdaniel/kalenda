@@ -14,11 +14,26 @@ def test_smtp_confirmation_uses_tls_and_public_cancel_url(monkeypatch):
     monkeypatch.setattr(mail.cal_env, "booking_notify_email", "")
     with patch.object(mail.smtplib, "SMTP") as smtp_factory:
         smtp = smtp_factory.return_value.__enter__.return_value
-        asyncio.run(mail.send_booking_mails("Test", "guest@example.test", "start", "end", "test-token"))
+        asyncio.run(
+            mail.send_booking_mails(
+                "Test",
+                "guest@example.test",
+                "2026-12-20T09:00:00+00:00",
+                "2026-12-20T09:30:00+00:00",
+                "test-token",
+                event_title="Erstgespräch",
+                booking_id="12345678-abcd-efab-cdef-1234567890ab",
+            )
+        )
         assert [call[0] for call in smtp.method_calls] == ["starttls", "login", "send_message"]
         msg = smtp.send_message.call_args.args[0]
         assert msg["To"] == "guest@example.test"
-        assert "https://booking.example.test/t/test-token" in msg.get_content()
+        body = msg.get_body(preferencelist=("plain",)).get_content()
+        assert "https://booking.example.test/t/test-token" in body
+        assert "Zu Google Kalender hinzufügen:" in body
+        attachment, = list(msg.iter_attachments())
+        assert attachment.get_filename() == "kalenda-12345678.ics"
+        assert "UID:12345678-abcd-efab-cdef-1234567890ab@kalenda" in attachment.get_content()
 
 
 def test_implicit_tls_does_not_repeat_starttls(monkeypatch):

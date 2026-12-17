@@ -13,12 +13,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 
 import { BrandChrome } from "../app/branding/BrandChrome";
-import {
-  annotateSlotsWithConflicts,
-  conflictBannerText,
-  type SlotWithConflict,
-} from "../app/connections/conflictStub";
-import { loadConnections } from "../app/connections/store";
 import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifications";
 import { captureAttribution } from "./attribution";
 import { BookingInviteeForm } from "./BookingInviteeForm";
@@ -94,8 +88,7 @@ export function BookingFlow({
   const prevTzRef = useRef(detectedTz);
   const [guestChrome, setGuestChrome] = useState<GuestChrome>(EMPTY_HOST);
   const [eventType, setEventType] = useState<EventTypePublic | null>(null);
-  const [slots, setSlots] = useState<SlotWithConflict[] | null>(null);
-  const [conflictHint, setConflictHint] = useState<string | null>(null);
+  const [slots, setSlots] = useState<Slot[] | null>(null);
   const [source, setSource] = useState<BookingSource | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [slugNotFound, setSlugNotFound] = useState(false);
@@ -119,20 +112,17 @@ export function BookingFlow({
         getEventType(slug),
         getAvailability(slug, tz, BOOKING_HORIZON_DAYS),
       ]);
-      const connections = loadConnections();
       const chrome = chromeFromHost(et.data.branding);
       setGuestChrome(chrome);
       applyHostAccent(chrome.accentColor);
       setEventType(et.data);
-      setSlots(annotateSlotsWithConflicts(avail.data, connections));
-      setConflictHint(conflictBannerText(connections));
+      setSlots(avail.data);
       setSource(et.source === "fixture" || avail.source === "fixture" ? "fixture" : "api");
     } catch (e) {
       if (e instanceof BookingApiError && e.status === 404) {
         setSlugNotFound(true);
         setEventType(null);
         setSlots([]);
-        setConflictHint(null);
         try {
           const remote = await fetchPublicHostBranding();
           const chrome = chromeFromHost(remote);
@@ -145,7 +135,6 @@ export function BookingFlow({
       }
       setError(e instanceof Error ? e.message : String(e));
       setSlots([]);
-      setConflictHint(null);
     }
   }, [slug, tz]);
 
@@ -525,12 +514,6 @@ export function BookingFlow({
             <Alert role="status">{slotStale}</Alert>
           ) : null}
 
-          {conflictHint ? (
-            <p className="kalenda-conflict-banner" role="status">
-              {conflictHint} Blockierte Zeiten sind durchgestrichen.
-            </p>
-          ) : null}
-
           {slots === null && !error && step !== "pick" ? (
             <div className="kalenda-booking-loading kalenda-stack-sm" aria-busy="true">
               <Skeleton className="kalenda-host-skeleton-para" />
@@ -662,34 +645,15 @@ export function BookingFlow({
                     ) : (
                       <div className="kalenda-slot-list" role="listbox" aria-label="Uhrzeiten">
                         {daySlots.map((s) => {
-                          const blocked =
-                            "blockedByCalendar" in s &&
-                            Boolean((s as SlotWithConflict).blockedByCalendar);
                           return (
                             <Button
                               key={s.start}
                               type="button"
                               role="option"
-                              className={
-                                blocked
-                                  ? "kalenda-slot kalenda-slot-block kalenda-slot-blocked"
-                                  : "kalenda-slot kalenda-slot-block"
-                              }
+                              className="kalenda-slot kalenda-slot-block"
                               aria-selected={selected?.start === s.start}
                               aria-pressed={selected?.start === s.start}
-                              aria-disabled={blocked}
-                              disabled={blocked}
-                              title={
-                                blocked
-                                  ? `Blockiert durch verbundenen Kalender${
-                                      (s as SlotWithConflict).blockedBy
-                                        ? `: ${(s as SlotWithConflict).blockedBy}`
-                                        : ""
-                                    }`
-                                  : undefined
-                              }
                               onClick={() => {
-                                if (blocked) return;
                                 setSelected(s);
                                 setSlotStale(null);
                                 onSearchChange?.({
@@ -701,9 +665,6 @@ export function BookingFlow({
                               }}
                             >
                               {formatTime(s.start, tz)}
-                              {blocked ? (
-                                <span className="kalenda-slot-blocked-hint">Kalender</span>
-                              ) : null}
                             </Button>
                           );
                         })}
