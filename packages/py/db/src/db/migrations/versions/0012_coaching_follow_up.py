@@ -13,6 +13,7 @@ def upgrade() -> None:
     op.add_column(
         "event_type",
         sa.Column("follow_up_slug", sa.String(), nullable=False, server_default=""),
+        if_not_exists=True,
     )
     op.add_column(
         "booking",
@@ -24,4 +25,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_index("ix_booking_coaching_status", table_name="booking")
     op.drop_column("booking", "coaching_status")
-    op.drop_column("event_type", "follow_up_slug")
+    # Preserve the shared follow-up column when this branch is downgraded.
