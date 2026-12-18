@@ -16,9 +16,62 @@
           "env": "API_URL"
         }
       ]
+    },
+    "booking-node": {
+      "root": "apps/booking-node",
+      "framework": "express"
     }
   },
   "rewrites": [
+    {
+      "source": "/api/booking/availability",
+      "has": [
+        {
+          "type": "query",
+          "key": "slug",
+          "value": "gym-check"
+        }
+      ],
+      "destination": {
+        "service": "booking-node"
+      }
+    },
+    {
+      "source": "/api/public/event-types/gym-check/bookings",
+      "destination": {
+        "service": "booking-node"
+      }
+    },
+    {
+      "source": "/api/public/bookings/:token(ord_[a-zA-Z0-9_-]{32})",
+      "destination": {
+        "service": "booking-node"
+      }
+    },
+    {
+      "source": "/api/public/bookings/:token(ord_[a-zA-Z0-9_-]{32})/ics",
+      "destination": {
+        "service": "booking-node"
+      }
+    },
+    {
+      "source": "/api/booking/bookings/:token(ord_[a-zA-Z0-9_-]{32})",
+      "destination": {
+        "service": "booking-node"
+      }
+    },
+    {
+      "source": "/api/booking/bookings/:token(ord_[a-zA-Z0-9_-]{32})/cancel",
+      "destination": {
+        "service": "booking-node"
+      }
+    },
+    {
+      "source": "/api/admin/gym-check/bookings",
+      "destination": {
+        "service": "booking-node"
+      }
+    },
     {
       "source": "/api/(.*)",
       "destination": {

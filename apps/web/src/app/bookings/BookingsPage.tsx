@@ -40,6 +40,7 @@ import {
 } from "./status";
 import type { BookingsSearch } from "../../routes/app/bookings";
 
+import { GymCheckBookings } from "./GymCheckBookings";
 import { BookingHostDetail } from "./BookingHostDetail";
 import { BookingsEmptyState } from "./BookingsEmptyState";
 import { BookingsListSkeleton } from "./BookingsListSkeleton";
@@ -489,6 +490,8 @@ export function BookingsPage({ urlSearch = {} }: Props) {
           Kommende, vergangene und stornierte Termine — Detail, Umbuchen, Storno.
         </p>
       </header>
+
+      {apiToken !== "fixture-demo" ? <GymCheckBookings token={apiToken} /> : null}
 
       {user ? <ScopeFilter role={user.role} mode={scope} onChange={setScope} /> : null}
 
