@@ -14,3 +14,7 @@ cp "$root"/{package.json,package-lock.json,vercel.json,preview-context.mjs,previ
 cp "$root/api/preview.mjs" "$stage/api/"
 cp -a "$web_output/public/." "$stage/public/"
 curl -fsS "$web_origin/b/erstgespraech" -o "$stage/public/erstgespraech-preview.html"
+cp -a "$root/gym-check" "$stage/"
+cp "$root/api/gym-check.mjs" "$stage/api/"
+cp "$root/google-delivery.mjs" "$stage/"
+curl -fsS "$web_origin/b/gym-check" -o "$stage/public/gym-check-preview.html"

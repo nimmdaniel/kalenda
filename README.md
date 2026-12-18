@@ -77,3 +77,23 @@ Diese Preview läuft als eigenes Vercel-Projekt. Die Buchungsseite und die Node-
 | Cal.diy | Umfangreiche Solo-Buchungsapp mit dokumentiertem Stripe-Modul. Upstream empfiehlt die Community-Ausgabe für persönlichen Einsatz außerhalb der Produktion. Geeignet als Solo- und UX-Referenz. [Repository](https://github.com/calcom/cal.diy) · [Stripe-Modul](https://github.com/calcom/cal.diy/tree/main/packages/app-store/stripepayment) |
 
 Die beiden fertigen Anwendungen wurden anhand der Upstream-Dokumentation bewertet.
+
+## Gym-Check
+
+```bash
+npm ci --workspaces=false --ignore-scripts --no-audit --no-fund
+bash run-smoke.sh --gym-check
+python3 run-neon-preview.py --gym-check
+```
+
+Der lokale Test verwendet eine leere Datenbank und simulierte Google-Antworten. Die Vercel-Preview
+verwendet `kalenda_ordinatio_preview` und leitet ihren Mailversand mit
+`KALENDA_NODE_TEST_RECIPIENT` ausschließlich an die Testadresse. Die Buchungsseite bleibt unter
+`/b/gym-check`. Tokens für neue Ordinatio-Buchungen beginnen mit `ord_`.
+
+Für einen produktiven Wechsel muss der Node-Dienst über das Schema `ordinatio` derselben
+PostgreSQL-Datenbank schreiben, auf der FastAPI seine Kalendersperre setzt. Er benötigt
+Lesezugriff auf `public.booking` für bestehende Buchungen. Der gemeinsame Advisory Lock und
+Google FreeBusy schützen buchungsartenübergreifend vor Kollisionen. Alte Tokens müssen im
+Hauptprojekt bei FastAPI landen. Vor Umschaltung müssen die getrennte Prisma-Migration, die
+gemeinsame Sperre in Neon, der Gastablauf in Vercel und der Inhaberzugriff geprüft werden.

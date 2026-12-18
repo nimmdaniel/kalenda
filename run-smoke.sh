@@ -18,4 +18,8 @@ unset private_password
 prisma_config=node_modules/@ordinatio/scheduling/prisma.config.ts
 node_modules/.bin/prisma generate --config "$prisma_config"
 node_modules/.bin/prisma migrate deploy --config "$prisma_config"
-node smoke.mjs
+if [[ "${1:-}" == "--gym-check" ]]; then
+  node gym-check/smoke.mjs
+else
+  node smoke.mjs
+fi
