@@ -5,7 +5,6 @@ import { defaultBranding, formatConfirmDescription, type Branding } from "../adm
 import { applyHostAccent } from "../branding/apply-host-accent";
 import { chromeFromHost, type GuestChrome } from "../branding/types";
 import { BrandChrome } from "../app/branding/BrandChrome";
-import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifications";
 
 import { googleCalendarUrl, icsDownloadUrl } from "./calendarExport";
 import { getBookingByToken, getEventType } from "./data";
@@ -185,12 +184,6 @@ export function BookingConfirmationPage({ token }: { token: string }) {
                   {followTitle} buchen
                 </Link>
               </div>
-            ) : null}
-
-            {shouldShowConfirmationSent(booking.event_type_slug ?? "") ? (
-              <p className="kalenda-status kalenda-status-ok" role="status">
-                Bestätigung per E-Mail folgt in Phase 4 (SMTP).
-              </p>
             ) : null}
 
             <p className="kalenda-muted">

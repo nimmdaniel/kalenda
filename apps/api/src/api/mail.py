@@ -109,9 +109,9 @@ async def send_booking_mails(
     trainer_name: str | None = None,
     event_title: str = "Termin",
     booking_id: str | None = None,
-) -> None:
-    """Confirmation to the guest + notification to Daniel. Failures are logged, never raised:
-    a mail problem must not break the booking itself."""
+    location: str = "",
+) -> bool:
+    """Notify guest and owner independently. Return whether the guest send succeeded."""
     state = "STORNIERT" if cancelled else "BESTAETIGT"
     subject = f"[{state}] {event_title}: {guest_name} — {start_iso}"
     answers_block = ""
@@ -120,6 +120,7 @@ async def send_booking_mails(
         answers_block = f"\nAngaben des Gasts:\n{lines}\n"
     video_block = f"\nVideo-Call: {video_url}\n" if video_url and not cancelled else ""
     trainer_block = f"\nDein Trainer: {trainer_name}\n" if trainer_name and not cancelled else ""
+    location_block = f"\nOrt: {location}\n" if location and not cancelled else ""
     calendar_links = ""
     ics_content: str | None = None
     ics_filename = "termin.ics"
@@ -136,7 +137,7 @@ async def send_booking_mails(
             start=start,
             end=end,
             details=details,
-            location=video_url or "",
+            location=video_url or location,
         )
         calendar_links = (
             "\nKalenderdatei (.ics) ist angehängt.\n"
@@ -146,7 +147,7 @@ async def send_booking_mails(
             uid=booking_uid(booking_id),
             summary=summary,
             description=details,
-            location=video_url or "",
+            location=video_url or location,
             start=start,
             end=end,
             url=manage_url,
@@ -158,21 +159,27 @@ async def send_booking_mails(
         f"{trainer_block}"
         f"{answers_block}"
         f"{video_block}"
+        f"{location_block}"
         f"{calendar_links}"
         f"Termin ändern oder stornieren: {stripe_env.app_base_url.rstrip('/')}/t/{cancel_token}\n"
     )
+    guest_sent = False
     try:
-        await _send(
-            guest_email, subject, body,
-            ics_content=ics_content, ics_filename=ics_filename,
-        )
-        if cal_env.booking_notify_email:
+        await _send(guest_email, subject, body, ics_content=ics_content, ics_filename=ics_filename)
+        guest_sent = True
+    except Exception:
+        logger.warning("guest booking mail failed (%s)", booking_id, exc_info=True)
+    if cal_env.booking_notify_email and (
+        cal_env.booking_notify_email.casefold() != guest_email.casefold() or not guest_sent
+    ):
+        try:
             await _send(
                 cal_env.booking_notify_email, subject, body,
                 ics_content=ics_content, ics_filename=ics_filename,
             )
-    except Exception:
-        logger.exception("booking mail failed", extra={"guest": guest_email, "cancelled": cancelled})
+        except Exception:
+            logger.warning("owner booking mail failed (%s)", booking_id, exc_info=True)
+    return guest_sent
 
 
 async def send_waitlist_mail(guest_email: str, guest_name: str, event_title: str, slot_date: str, booking_url: str) -> None:

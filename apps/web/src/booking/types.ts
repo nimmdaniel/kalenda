@@ -47,6 +47,7 @@ export type Booking = {
   payment_status?: string;
   checkout_url?: string | null;
   trainer_name?: string | null;
+  confirmation_email_sent?: boolean | null;
 };
 
 export class BookingApiError extends Error {

@@ -54,6 +54,7 @@ class BookingPublic(BaseModel):
     payment_status: str = "none"
     checkout_url: str | None = None  # set for paid bookings: the guest pays via Stripe Checkout
     trainer_name: str | None = None  # epic #22: assigned trainer, if any
+    confirmation_email_sent: bool | None = None
 
 
 def _to_public(
@@ -61,6 +62,7 @@ def _to_public(
     checkout_url: str | None = None,
     trainer_name: str | None = None,
     event_type_slug: str = "",
+    confirmation_email_sent: bool | None = None,
 ) -> BookingPublic:
     return BookingPublic(
         id=str(booking.id),
@@ -78,6 +80,7 @@ def _to_public(
         payment_status=booking.payment_status,
         checkout_url=checkout_url,
         trainer_name=trainer_name,
+        confirmation_email_sent=confirmation_email_sent,
     )
 
 
@@ -269,8 +272,9 @@ async def create_booking(
         booking.stripe_session_id = session_id
 
     await session.commit()
+    confirmation_email_sent = None
     if checkout_url is None:
-        await mail.send_booking_mails(
+        confirmation_email_sent = await mail.send_booking_mails(
             guest_name=booking.guest_name,
             guest_email=booking.guest_email,
             start_iso=booking.start.isoformat(),
@@ -282,6 +286,7 @@ async def create_booking(
             trainer_name=trainer.name if trainer else None,
             event_title=event_type.title,
             booking_id=str(booking.id),
+            location=event_type.location_text if event_type.location_kind == "in_person" else "",
         )
     # EspoCRM (epic #24): best-effort sync of contact + opportunity; never fails the booking.
     await espocrm.sync_booking_created(
@@ -299,6 +304,7 @@ async def create_booking(
         checkout_url,
         trainer.name if trainer else None,
         event_type.slug,
+        confirmation_email_sent=confirmation_email_sent,
     )
 
 

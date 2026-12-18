@@ -13,7 +13,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 
 import { BrandChrome } from "../app/branding/BrandChrome";
-import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifications";
 import { captureAttribution } from "./attribution";
 import { BookingInviteeForm } from "./BookingInviteeForm";
 import { addMonths, isoDayToUtcDate, monthStart, parseIsoDay, todayIsoDay } from "./calendar";
@@ -166,7 +165,7 @@ export function BookingFlow({
 
   useEffect(() => {
     const token = urlSearch.token;
-    if (!token) return;
+    if (!token || token === (booking?.public_token || booking?.cancel_token)) return;
     let cancelled = false;
     void getBookingByToken(token).then((res) => {
       if (cancelled) return;
@@ -179,7 +178,7 @@ export function BookingFlow({
     return () => {
       cancelled = true;
     };
-  }, [urlSearch.token]);
+  }, [urlSearch.token, booking?.public_token, booking?.cancel_token]);
 
   const byDay = useMemo(
     () => (slots ? groupSlotsByDay(slots, tz) : []),
@@ -323,7 +322,6 @@ export function BookingFlow({
         paid={paidQuery === "1"}
         source={source}
         tz={tz}
-        eventSlug={slug}
         eventTitle={eventType?.title}
         chrome={guestChrome}
         branding={legacyBranding(guestChrome)}
@@ -703,18 +701,17 @@ export function BookingFlow({
                 setSelected(null);
                 void load();
               }}
-              onBooked={async (token, checkoutUrl) => {
-                if (checkoutUrl) {
-                  window.location.href = checkoutUrl;
+              onBooked={(created) => {
+                if (created.checkout_url) {
+                  window.location.href = created.checkout_url;
                   return;
                 }
                 clearFormDraft(slug);
-                const res = await getBookingByToken(token);
-                setBooking(res.data);
+                setBooking(created);
                 setStep("done");
                 toast.success("Termin gebucht", { description: "Weiter zur Bestätigung." });
                 onSearchChange?.({
-                  token,
+                  token: created.public_token || created.cancel_token,
                   day: undefined,
                   slot: undefined,
                   step: undefined,
@@ -754,7 +751,6 @@ function Confirmation({
   paid,
   source,
   tz,
-  eventSlug,
   eventTitle,
   chrome,
   branding,
@@ -765,7 +761,6 @@ function Confirmation({
   paid: boolean;
   source: BookingSource | null;
   tz: string;
-  eventSlug: string;
   eventTitle?: string;
   chrome: GuestChrome;
   branding: Branding;
@@ -853,9 +848,13 @@ function Confirmation({
               Google Kalender
             </a>
           </div>
-          {shouldShowConfirmationSent(eventSlug) ? (
+          {booking.confirmation_email_sent === true ? (
             <p className="kalenda-status kalenda-status-ok" role="status">
               Bestätigung per E-Mail ist unterwegs.
+            </p>
+          ) : booking.confirmation_email_sent === false ? (
+            <p className="kalenda-muted" role="status">
+              Die E-Mail konnte nicht gesendet werden. Speichere den Termin im Kalender und den Verwaltungslink.
             </p>
           ) : null}
           {booking.video_url ? (

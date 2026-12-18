@@ -13,7 +13,7 @@ import { bookingGuestSchema, validateGuestForm } from "./bookingFormSchema";
 import { createBooking } from "./data";
 import { formatDateTime, formatDuration, formatPrice, formatTimezoneLabelShort } from "./format";
 import { PRIVACY_CHECKBOX_LABEL, privacyPolicyUrl } from "./privacy";
-import type { BookingSource, EventTypePublic, IntakeField, Slot } from "./types";
+import type { Booking, BookingSource, EventTypePublic, IntakeField, Slot } from "./types";
 import { BookingApiError } from "./types";
 
 type Props = {
@@ -27,7 +27,7 @@ type Props = {
   intakeFields: IntakeField[];
   onChangeTime: () => void;
   onConflict: () => void;
-  onBooked: (token: string, checkoutUrl?: string | null) => void;
+  onBooked: (booking: Booking) => void;
 };
 
 export function BookingInviteeForm({
@@ -115,8 +115,7 @@ export function BookingInviteeForm({
         eventType.duration_minutes,
         source === "fixture",
       );
-      const token = created.data.public_token ?? created.data.cancel_token;
-      onBooked(token, created.data.checkout_url);
+      onBooked(created.data);
     } catch (err) {
       if (err instanceof BookingApiError) {
         if (err.status === 409) {

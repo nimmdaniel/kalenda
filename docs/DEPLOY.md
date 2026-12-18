@@ -148,3 +148,17 @@ Vor Freischaltung einen belegten Zeitraum prüfen, eine eigene Testbuchung
 inklusive ICS und Verwaltungslink kontrollieren und wieder stornieren.
 Bestehende Buchungen anderer Kalender-Backends vor dem Wechsel abgleichen.
 Der neue Modus löscht nur selbst markierte Google-Termine.
+
+Für einen neuen Solo-Client im Google-Cloud-Projekt die Calendar API und Gmail API aktivieren,
+den OAuth-Zustimmungsbildschirm konfigurieren und einen **Desktop-App**-Client als JSON
+herunterladen. Der Kalenderinhaber kann den Offline-Zugriff lokal freigeben:
+
+```bash
+bash scripts/google-solo-auth.sh /pfad/zur/oauth-client.json
+```
+
+Der Befehl nutzt eine isolierte gcloud-Konfiguration und legt die Zugangsdaten in
+`~/.env/kalenda-google.env` ab. Dort können sie für Kalenda in Vercel übernommen werden.
+Für öffentliche Bestätigungs- und Kalenderlinks `APP_BASE_URL=https://vos-kalenda.vercel.app`
+verwenden. Bei einem externen OAuth-Client im Google-Testmodus laufen Refresh-Tokens nach
+sieben Tagen ab, wenn Kalender- oder Gmail-Berechtigungen angefordert werden.
