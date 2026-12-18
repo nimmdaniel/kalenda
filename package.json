@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "generate": "prisma generate --config node_modules/@ordinatio/scheduling/prisma.config.ts"
+    "generate": "prisma generate --config node_modules/@ordinatio/scheduling/prisma.config.ts",
+    "postinstall": "npm run generate"
   },
   "keywords": [],
   "type": "commonjs",
