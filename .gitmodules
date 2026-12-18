@@ -1,3 +1,3 @@
 [submodule "apps/booking-node"]
 	path = apps/booking-node
-	url = /home/alpha/.local/dev-kalenda/ordinatio-spike
+	url = https://github.com/nimmdaniel/kalenda-booking-node.git
