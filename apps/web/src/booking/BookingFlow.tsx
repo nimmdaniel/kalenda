@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { defaultBranding, formatConfirmDescription, type Branding } from "../admin/branding";
 import { applyHostAccent } from "../branding/apply-host-accent";
@@ -82,9 +82,10 @@ export function BookingFlow({
   hideHeader = false,
   theme = "auto",
 }: Props) {
-  const detectedTz = useMemo(() => guestTimeZone(), []);
-  const [tz, setTz] = useState(detectedTz);
-  const prevTzRef = useRef(detectedTz);
+  // Browser timezone detection must happen after hydration so the first render matches the HTML.
+  const [detectedTz, setDetectedTz] = useState<string | null>(null);
+  const [chosenTz, setChosenTz] = useState<string | null>(null);
+  const tz = chosenTz ?? detectedTz ?? "Europe/Vienna";
   const [guestChrome, setGuestChrome] = useState<GuestChrome>(EMPTY_HOST);
   const [eventType, setEventType] = useState<EventTypePublic | null>(null);
   const [slots, setSlots] = useState<Slot[] | null>(null);
@@ -95,7 +96,7 @@ export function BookingFlow({
   const [step, setStep] = useState<Step>("pick");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [viewDay, setViewDay] = useState(() => {
-    const anchor = urlSearch.day ?? todayIsoDay(detectedTz);
+    const anchor = urlSearch.day ?? todayIsoDay(tz);
     const { year, monthIndex } = parseIsoDay(anchor);
     return monthStart(year, monthIndex);
   });
@@ -150,18 +151,22 @@ export function BookingFlow({
   }, [theme]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    setDetectedTz(guestTimeZone());
+  }, []);
 
   useEffect(() => {
-    if (prevTzRef.current === tz) return;
-    prevTzRef.current = tz;
+    if (detectedTz) void load();
+  }, [detectedTz, load]);
+
+  function changeTimezone(nextTz: string) {
+    if (nextTz === tz) return;
+    setChosenTz(nextTz);
     setSelectedDay(null);
     setSelected(null);
     setStep("pick");
     setSlotStale("Zeitzone geändert — bitte Tag und Uhrzeit erneut wählen.");
     onSearchChange?.({ day: undefined, slot: undefined, step: undefined, token: undefined });
-  }, [tz, onSearchChange]);
+  }
 
   useEffect(() => {
     const token = urlSearch.token;
@@ -387,7 +392,7 @@ export function BookingFlow({
           </div>
           <h1 id="booking-event-title" className="kalenda-booking-event-title">
             {eventType?.title ??
-              (slots === null ? <Skeleton className="kalenda-host-skeleton-title" /> : "Termin buchen")}
+              (slots === null ? <span className="kalenda-booking-skeleton kalenda-host-skeleton-title block" aria-hidden="true" /> : "Termin buchen")}
           </h1>
           {!eventType && slots === null ? (
             <div className="kalenda-stack-sm" aria-busy="true">
@@ -582,12 +587,9 @@ export function BookingFlow({
                   />
                 ) : null}
 
-                <TimezoneSelect
-                  value={tz}
-                  detected={detectedTz}
-                  onChange={setTz}
-                  compact
-                />
+                {detectedTz ? (
+                  <TimezoneSelect value={tz} detected={detectedTz} onChange={changeTimezone} compact />
+                ) : null}
               </div>
 
               <div
