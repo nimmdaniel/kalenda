@@ -157,7 +157,7 @@ herunterladen. Der Kalenderinhaber kann den Offline-Zugriff lokal freigeben:
 bash scripts/google-solo-auth.sh /pfad/zur/oauth-client.json
 ```
 
-Der Befehl nutzt eine isolierte gcloud-Konfiguration und legt die Zugangsdaten in
+Der Befehl öffnet den Google-Zustimmungsdialog und legt die Zugangsdaten in
 `~/.env/kalenda-google.env` ab. Dort können sie für Kalenda in Vercel übernommen werden.
 Für öffentliche Bestätigungs- und Kalenderlinks `APP_BASE_URL=https://vos-kalenda.vercel.app`
 verwenden. Bei einem externen OAuth-Client im Google-Testmodus laufen Refresh-Tokens nach
