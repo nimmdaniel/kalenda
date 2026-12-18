@@ -18,7 +18,7 @@ import { BookingInviteeForm } from "./BookingInviteeForm";
 import { addMonths, isoDayToUtcDate, monthStart, parseIsoDay, todayIsoDay } from "./calendar";
 import type { BookingFlowSearch } from "./bookingSearch";
 import { clearFormDraft } from "./formDraft";
-import { BOOKING_HORIZON_DAYS, getAvailability, getBookingByToken, getEventType } from "./data";
+import { BOOKING_HORIZON_DAYS, getBookingByToken, getEventType, getGuestAvailability } from "./data";
 import {
   formatDateTime,
   formatDayChip,
@@ -110,7 +110,7 @@ export function BookingFlow({
     try {
       const [et, avail] = await Promise.all([
         getEventType(slug),
-        getAvailability(slug, tz, BOOKING_HORIZON_DAYS),
+        getGuestAvailability(slug),
       ]);
       const chrome = chromeFromHost(et.data.branding);
       setGuestChrome(chrome);
@@ -136,7 +136,7 @@ export function BookingFlow({
       setError(e instanceof Error ? e.message : String(e));
       setSlots([]);
     }
-  }, [slug, tz]);
+  }, [slug]);
 
 
   useEffect(() => {
