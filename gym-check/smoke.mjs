@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { localToUTC } from '@ordinatio/scheduling';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { PrismaClient } from '@prisma/client';
@@ -7,9 +8,13 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { googleGymCheck } from './calendar-mail.mjs';
 import { gymCheckHandler } from './http.mjs';
 import { gymCheckContext } from './seed.mjs';
-import { gymCheckService, productionGymCheckLock } from './service.mjs';
+import { gymCheckService, legacyCalendarBusy, productionGymCheckLock } from './service.mjs';
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL, max: 6 }) });
+const connectionString = process.env.DATABASE_URL;
+const url = new URL(connectionString);
+assert.equal(url.hostname, '127.0.0.1', 'Nur eine lokale Testdatenbank verwenden.');
+const schema = url.searchParams.get('schema') ?? 'public';
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 6 }, { schema }) });
 const target = 'https://booking.example.test';
 const calendarId = 'gym-test';
 const guest = 'gym-test@example.com';
@@ -20,8 +25,8 @@ date.setUTCDate(date.getUTCDate() + 2);
 date.setUTCHours(12, 0, 0, 0);
 while (date.getUTCDay() === 0 || date.getUTCDay() === 6) date.setUTCDate(date.getUTCDate() + 1);
 const day = date.toISOString().slice(0, 10);
-const start = new Date(day + 'T09:30:00+01:00');
-const end = new Date(day + 'T10:00:00+01:00');
+const start = localToUTC(day, '09:30', 'Europe/Vienna');
+const end = localToUTC(day, '10:00', 'Europe/Vienna');
 const blocked = [{ start, end }];
 const calendarDelivery = googleGymCheck({
   calendarId, sender: 'sender@example.com', owner: 'owner@example.com', origin: target,
@@ -45,12 +50,12 @@ const calendarDelivery = googleGymCheck({
 });
 let server;
 try {
-  assert.ok(process.env.DATABASE_URL.includes('127.0.0.1'), 'Nur eine lokale Testdatenbank verwenden.');
+  await db.$executeRaw`CREATE TABLE public.booking (status text, start timestamptz, "end" timestamptz)`;
   const context = await gymCheckContext(db, { seed: true });
   const service = gymCheckService({ db, ...context, delivery: calendarDelivery,
-    withLock: productionGymCheckLock(db), legacyBusy: async () => [],
+    withLock: productionGymCheckLock(db), legacyBusy: legacyCalendarBusy,
   });
-  server = createServer(gymCheckHandler(service, target));
+  server = createServer(gymCheckHandler(service, target, "fixture-owner"));
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -64,11 +69,36 @@ try {
       body: JSON.stringify({ start: slot, tz: 'Europe/Vienna', guest_email: guest, guest_name: 'Testgast', privacy_accepted: true }) });
   }
   assert.equal((await submit(start)).status, 409);
+  const disputed = slots[1];
+  let signalLock;
+  const legacyLock = new Promise((resolve) => { signalLock = resolve; });
+  let releaseLegacy;
+  const release = new Promise((resolve) => { releaseLegacy = resolve; });
+  const legacyWrites = db.$transaction(async (transaction) => {
+    await transaction.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(30224940694135905::bigint)`;
+    signalLock();
+    await release;
+    await transaction.$executeRaw`
+      INSERT INTO public.booking VALUES ('confirmed', ${new Date(disputed.start)}, ${new Date(disputed.end)})
+    `;
+  });
+  await legacyLock;
+  const rival = submit(disputed.start);
+  releaseLegacy();
+  await legacyWrites;
+  assert.equal((await rival).status, 409, 'FastAPI-Termin muss gegen Node-Buchungen gesperrt sein.');
+  await db.$executeRaw`DELETE FROM public.booking`;
+
   const responses = await Promise.all([submit(slots[0].start), submit(slots[0].start)]);
   assert.deepEqual(responses.map((response) => response.status).sort(), [201, 409]);
   const booking = await responses.find((response) => response.status === 201).json();
   assert.equal(booking.status, 'confirmed');
   assert.equal(booking.confirmation_email_sent, true);
+  const admin = origin + '/api/admin/gym-check/bookings';
+  assert.equal((await fetch(admin)).status, 401);
+  assert.equal((await fetch(admin, { headers: { authorization: 'Bearer invalid' } })).status, 401);
+  const list = await (await fetch(admin, { headers: { authorization: 'Bearer fixture-owner' } })).json();
+  assert.ok(list.items.some((item) => item.id === booking.id));
   assert.equal(events.size, 1);
   assert.equal(sent.length, 2);
   assert.ok(sent.some((mail) => mail.includes('To: ' + guest)));

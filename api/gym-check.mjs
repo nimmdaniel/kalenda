@@ -36,7 +36,7 @@ export default async function handler(req, res) {
     runtime ??= setup();
     const context = await gymCheckContext(runtime.db);
     const service = gymCheckService({ ...context, ...runtime, withLock: productionGymCheckLock(runtime.db) });
-    await gymCheckHandler(service, runtime.origin)(req, res);
+    await gymCheckHandler(service, runtime.origin, process.env.ADMIN_TOKEN)(req, res);
   } catch (error) {
     console.error('Node Gym-Check unavailable:', error.code ?? error.name);
     res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store' });

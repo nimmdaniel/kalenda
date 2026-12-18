@@ -1,5 +1,5 @@
 {
-  "name": "kalenda-ordinatio.wsvh9w",
+  "name": "@kalenda/booking-node",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -13,6 +13,7 @@
     "@ordinatio/scheduling": "0.14.0",
     "@prisma/adapter-pg": "7.6.0",
     "@prisma/client": "7.6.0",
+    "express": "5.2.1",
     "prisma": "7.6.0"
   }
 }

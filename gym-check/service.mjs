@@ -154,5 +154,13 @@ export function gymCheckService({ db, calendar, kind, delivery, withLock, legacy
     return appointment;
   }
 
-  return { availability, book, lookup, cancel };
+  function ownerBookings() {
+    return db.appointment.findMany({
+      where: { calendarId: calendar.id, typeId: kind.id, startTime: { gte: new Date() },
+        status: { in: ['PENDING', 'CONFIRMED'] } },
+      orderBy: { startTime: 'asc' }, take: 100,
+    });
+  }
+
+  return { availability, book, lookup, cancel, ownerBookings };
 }

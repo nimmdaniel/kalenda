@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { Readable } from 'node:stream';
 
 import { bookingIcs } from './calendar-mail.mjs';
@@ -15,7 +16,13 @@ function bookingResponse(appointment, mailSent) {
   };
 }
 
-export function gymCheckHandler(service, origin) {
+function authorizedOwner(req, adminToken) {
+  const credential = Buffer.from(req.headers.authorization ?? '');
+  const expected = Buffer.from('Bearer ' + adminToken);
+  return Boolean(adminToken) && credential.length === expected.length && timingSafeEqual(credential, expected);
+}
+
+export function gymCheckHandler(service, origin, adminToken) {
   return async (req, res) => {
     res.setHeader('cache-control', 'no-store');
     const url = new URL(req.url, 'http://localhost');
@@ -27,6 +34,11 @@ export function gymCheckHandler(service, origin) {
       res.end(JSON.stringify(body));
     }
     try {
+      if (req.method === 'GET' && url.pathname === '/api/admin/gym-check/bookings') {
+        if (!authorizedOwner(req, adminToken)) return json({ detail: 'Anmeldung erforderlich.' }, 401);
+        const items = (await service.ownerBookings()).map((appointment) => bookingResponse(appointment));
+        return json({ items });
+      }
       if (req.method === 'GET' && url.pathname === '/api/booking/availability' && url.searchParams.get('slug') === GYM_CHECK_SLUG) {
         const from = url.searchParams.get('start_date') ?? new Date().toISOString().slice(0, 10);
         const through = url.searchParams.get('end_date') ?? from;

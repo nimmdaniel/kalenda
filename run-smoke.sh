@@ -15,6 +15,9 @@ initdb -D "$test_db" --no-locale --encoding=UTF8 --auth=scram-sha-256 --username
 pg_ctl -D "$test_db" -l "$test_db/server.log" -o "-h 127.0.0.1 -p $test_port -k $test_dir" -w start >/dev/null
 export DATABASE_URL="postgresql://kalenda_test:$private_password@127.0.0.1:$test_port/postgres"
 unset private_password
+if [[ "${1:-}" == "--gym-check" ]]; then
+  export DATABASE_URL="$DATABASE_URL?schema=ordinatio"
+fi
 prisma_config=node_modules/@ordinatio/scheduling/prisma.config.ts
 node_modules/.bin/prisma generate --config "$prisma_config"
 node_modules/.bin/prisma migrate deploy --config "$prisma_config"
