@@ -148,6 +148,7 @@ export default defineConfig(async ({ mode }) => ({
     }),
     routeChunksThroughRouteError(),
     nitro({
+      traceDeps: ["react", "react-dom"],
       // Brotli and gzip copies of each compressible build asset over 1 KB, which the server sends
       // to a browser that accepts them: `node .output/server/index.mjs` compresses nothing on the
       // fly, so without them a page's JS and CSS cross the wire uncompressed.
