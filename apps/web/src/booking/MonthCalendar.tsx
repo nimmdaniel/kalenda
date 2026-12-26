@@ -3,14 +3,28 @@ import { deAT } from "react-day-picker/locale";
 
 import { Calendar } from "@/components/ui/calendar";
 
-import {
-  addMonths,
-  buildMonthGrid,
-  isoDayToUtcDate,
-  monthStart,
-  parseIsoDay,
-  utcDateToIsoDay,
-} from "./calendar";
+import { addMonths, buildMonthGrid, monthStart, parseIsoDay } from "./calendar";
+
+/**
+ * react-day-picker arbeitet mit Daten um lokale Mitternacht. Die Tage der Buchungslogik sind
+ * Kalendertage ohne Zeitzone (YYYY-MM-DD). Deshalb hier durchgehend lokale Felder verwenden:
+ * mit UTC-Feldern verschiebt sich der Tag östlich von UTC um einen Tag nach hinten.
+ */
+function isoDayToLocalDate(isoDay: string): Date {
+  const { year, monthIndex, day } = parseIsoDay(isoDay);
+  return new Date(year, monthIndex, day);
+}
+
+function localDateToIsoDay(date: Date): string {
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${m}-${d}`;
+}
+
+/** Grenzen kommen als UTC-Mitternacht des Kalendertags; in lokale Mitternacht desselben Tags umrechnen. */
+function utcBoundToLocalDate(date: Date | undefined): Date | undefined {
+  return date ? new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) : undefined;
+}
 
 type Props = {
   /** Visible month anchor (any ISO day in that month). */
@@ -47,21 +61,23 @@ export function MonthCalendar({
     (c) => c.day && c.inMonth && availableDays.has(c.day),
   );
 
-  const month = useMemo(() => isoDayToUtcDate(viewDay), [viewDay]);
+  const month = useMemo(() => isoDayToLocalDate(viewDay), [viewDay]);
   const selected = useMemo(
-    () => (selectedDay ? isoDayToUtcDate(selectedDay) : undefined),
+    () => (selectedDay ? isoDayToLocalDate(selectedDay) : undefined),
     [selectedDay],
   );
-  const today = useMemo(() => isoDayToUtcDate(todayDay), [todayDay]);
+  const today = useMemo(() => isoDayToLocalDate(todayDay), [todayDay]);
+  const startBound = useMemo(() => utcBoundToLocalDate(startMonth), [startMonth]);
+  const endBound = useMemo(() => utcBoundToLocalDate(endMonth), [endMonth]);
 
   const disabled = useMemo(
-    () => (date: Date) => !availableDays.has(utcDateToIsoDay(date)),
+    () => (date: Date) => !availableDays.has(localDateToIsoDay(date)),
     [availableDays],
   );
 
   const modifiers = useMemo(
     () => ({
-      available: (date: Date) => availableDays.has(utcDateToIsoDay(date)),
+      available: (date: Date) => availableDays.has(localDateToIsoDay(date)),
     }),
     [availableDays],
   );
@@ -74,17 +90,17 @@ export function MonthCalendar({
         weekStartsOn={1}
         numerals="latn"
         month={month}
-        startMonth={startMonth}
-        endMonth={endMonth}
+        startMonth={startBound}
+        endMonth={endBound}
         onMonthChange={(next) => {
-          const y = next.getUTCFullYear();
-          const m = next.getUTCMonth();
+          const y = next.getFullYear();
+          const m = next.getMonth();
           onViewChange(monthStart(y, m));
         }}
         selected={selected}
         onSelect={(day) => {
           if (!day) return;
-          const iso = utcDateToIsoDay(day);
+          const iso = localDateToIsoDay(day);
           if (availableDays.has(iso)) onSelectDay(iso);
         }}
         today={today}

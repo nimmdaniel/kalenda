@@ -724,7 +724,7 @@ export function BookingFlow({
         </section>
       </div>
       {!embed && step !== "done" ? (
-        <div className="kalenda-booking-sticky" role="region" aria-label="Nächster Schritt">
+        <div className="kalenda-booking-sticky" data-step={step} role="region" aria-label="Nächster Schritt">
           {step === "pick" && selected ? (
             <>
               <p className="kalenda-booking-sticky-label">
