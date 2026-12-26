@@ -1,3 +1,0 @@
-[submodule "apps/booking-node"]
-	path = apps/booking-node
-	url = https://github.com/nimmdaniel/kalenda-booking-node.git
