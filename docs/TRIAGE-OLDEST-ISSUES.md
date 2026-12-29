@@ -43,7 +43,7 @@ Legende: **E100** = Gate Epic #397 · **E101** = Premium #414 · **post** = nach
 | 20 Quiet Desk | 241,245–249,268–271 | #401 #296 |
 | 21 Buchungsflow | 252–259 | #308 |
 | 23 Demo-DX | 260–267 | Dev #375 · Prod #400 |
-| PR offen | 250 | #302 vor Daniel |
+| PRs #250 / #272 | beide gemergt; #264 geschlossen | #400 Build-Verifikation über #297 bleibt |
 | Coaching | 273–292 | **E100** Umsatz #406 #293 · post SMTP #291 |
 | Daniel live | 274–282 | #406 Pflicht |
 | 1.0 Liste | 294–313 | in #397 konsolidiert |
@@ -54,10 +54,10 @@ Alle an **#397 / #414** hängen; keine parallele Priorität ohne Gate-Bezug. Dis
 
 ## Empfohlene Arbeitsreihenfolge (älteste Logik, neue Gates)
 
-1. **#302** PR #250 + #272  
-2. **#22 #29 #27 #28** verify → schließen oder Minisub  
-3. **#46 #4** → #370 (ältestes Deploy-Versprechen)  
-4. **#214–222** + **#252–259** Gast (älteste offene Produkt-Epics)  
-5. **#232** nur soweit #279 reicht  
-6. **#274** Daniel  
-7. **#397 #414** Gates  
+1. **#400 / #297** Fixture-Fallback und Produktions-Build verifizieren
+2. **#22 #29 #27 #28** verify → schließen oder Minisub
+3. **#46 #4** → #370 (ältestes Deploy-Versprechen)
+4. **#214–222** + **#252–259** Gast (älteste offene Produkt-Epics)
+5. **#232** nur soweit #279 reicht
+6. **#274** Daniel
+7. **#397 #414** Gates
