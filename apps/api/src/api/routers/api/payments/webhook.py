@@ -5,6 +5,7 @@ expired. The raw body is verified against the ``Stripe-Signature`` header before
 
 import logging
 import uuid
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -13,7 +14,9 @@ from sqlmodel import select
 
 from db.models.booking import Booking, EventType
 
-from api import mail, payments
+from db.models.trainer import Trainer
+
+from api import calendar, mail, payments
 from ..booking._session import get_session
 
 logger = logging.getLogger(__name__)
@@ -37,10 +40,10 @@ async def stripe_webhook(
             pk = uuid.UUID(booking_id or "")
         except ValueError:
             raise HTTPException(status_code=400, detail="webhook event has no booking_id")
-        booking = (await session.execute(select(Booking).where(Booking.id == pk))).scalar_one_or_none()
+        booking = (await session.execute(select(Booking).where(Booking.id == pk).with_for_update())).scalar_one_or_none()
         if booking is None:
             raise HTTPException(status_code=404, detail="booking not found")
-        if booking.payment_status != "paid":  # idempotent: Stripe retries webhooks
+        if booking.payment_status == "pending" and booking.status == "confirmed":  # idempotent: Stripe retries webhooks
             event_type = (
                 await session.execute(
                     select(EventType).where(EventType.id == booking.event_type_id)
@@ -66,10 +69,19 @@ async def stripe_webhook(
 
     if event_type == "checkout.session.expired":
         session_id = obj.get("id")
+        if not session_id:
+            raise HTTPException(status_code=400, detail="missing checkout session id")
         booking = (
-            await session.execute(select(Booking).where(Booking.stripe_session_id == session_id))
+            await session.execute(select(Booking).where(Booking.stripe_session_id == session_id).with_for_update())
         ).scalar_one_or_none()
         if booking is not None and booking.payment_status == "pending":
+            if booking.status == "confirmed":
+                trainer = await session.get(Trainer, booking.trainer_id) if booking.trainer_id else None
+                if booking.gcal_event_id:
+                    await calendar.delete_event(booking.gcal_event_id, trainer)
+                booking.status = "cancelled"
+                booking.cancelled_at = datetime.now(timezone.utc)
+                booking.cancel_reason = "Checkout expired"
             booking.payment_status = "expired"
             session.add(booking)
             await session.commit()
