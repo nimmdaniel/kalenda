@@ -119,7 +119,9 @@ async def public_booking_ics(
         await session.execute(select(EventType).where(EventType.id == booking.event_type_id))
     ).scalar_one_or_none()
     title = et.title if et else "Termin"
-    location = booking.video_url or (et.video_link if et else "") or ""
+    location = booking.video_url or ""
+    if not location and et:
+        location = et.location_text if et.location_kind == "in_person" else et.video_link
     description = booking.notes or ""
     if booking.video_url:
         description = f"{description}\n\nVideo: {booking.video_url}".strip()
@@ -131,7 +133,7 @@ async def public_booking_ics(
         location=location,
         start=booking.start,
         end=booking.end,
-        url=f"{stripe_env.app_base_url.rstrip('/')}/booking/{public_token}",
+        url=f"{stripe_env.app_base_url.rstrip('/')}/t/{public_token}",
     )
     filename = f"kalenda-{public_token[:8]}.ics"
     return PlainTextResponse(

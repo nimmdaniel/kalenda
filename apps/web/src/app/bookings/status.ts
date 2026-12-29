@@ -15,6 +15,26 @@ export function statusLabel(status: string): string {
   }
 }
 
+export function coachingStatusLabel(status: string | undefined): string | null {
+  switch (status) {
+    case "open":
+      return "Coaching offen";
+    case "won":
+      return "Coaching gewonnen";
+    case "lost":
+      return "Kein Coaching";
+    default:
+      return null;
+  }
+}
+
+export function coachingStatusClass(status: string | undefined): string {
+  if (status === "won") return "kalenda-status kalenda-status-ok";
+  if (status === "open") return "kalenda-status";
+  if (status === "lost") return "kalenda-status";
+  return "kalenda-status";
+}
+
 export function statusClass(status: string): string {
   if (status === "confirmed") return "kalenda-status kalenda-status-ok";
   if (status === "cancelled" || status === "no_show") {

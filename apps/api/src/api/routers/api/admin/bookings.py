@@ -45,6 +45,8 @@ class AdminBooking(BaseModel):
     cancel_token: str | None = None
     cancel_reason: str | None = None
     cancelled_at: datetime | None = None
+    coaching_status: str = "none"
+    follow_up_slug: str = ""
     created_at: datetime
 
 
@@ -105,6 +107,8 @@ def _row_to_admin(
         cancel_token=b.cancel_token if include_token else None,
         cancel_reason=b.cancel_reason,
         cancelled_at=b.cancelled_at,
+        coaching_status=b.coaching_status or "none",
+        follow_up_slug=(et.follow_up_slug or "").strip(),
         created_at=b.created_at,
     )
 
@@ -260,6 +264,29 @@ async def admin_cancel_booking(
             guest_email=booking.guest_email,
             reason=reason,
         )
+    return _row_to_admin(booking, et, await _trainer_map(session, [(booking, et)]), include_token=True)
+
+
+class AdminCoachingBody(BaseModel):
+    status: Literal["won", "lost"]
+
+
+@router.post(
+    "/{booking_id}/coaching-status",
+    operation_id="admin_set_coaching_status",
+    summary="Mark a free intake booking as coaching won or lost (epic #25)",
+)
+async def admin_set_coaching_status(
+    booking_id: str,
+    body: AdminCoachingBody,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> AdminBooking:
+    booking = await _get_booking(session, booking_id)
+    if booking.coaching_status not in ("open", "won", "lost"):
+        raise HTTPException(status_code=409, detail="coaching status not tracked for this booking")
+    booking.coaching_status = body.status
+    await session.commit()
+    et = (await session.execute(select(EventType).where(EventType.id == booking.event_type_id))).scalar_one()
     return _row_to_admin(booking, et, await _trainer_map(session, [(booking, et)]), include_token=True)
 
 

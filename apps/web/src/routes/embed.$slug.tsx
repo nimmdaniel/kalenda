@@ -40,7 +40,6 @@ function EmbedBookingPage() {
       embed
       hideHeader={search.hideHeader === "1" || search.hideHeader === "true"}
       theme={theme}
-      primaryOverride={search.primary}
       urlSearch={search}
       onSearchChange={setSearch}
     />

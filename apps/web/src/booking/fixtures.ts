@@ -1,4 +1,15 @@
+import type { HostBrandingPublic } from "../branding/types";
 import type { Booking, CreateBookingInput, EventTypePublic, Slot } from "./types";
+
+const FIXTURE_BRANDING: HostBrandingPublic = {
+  display_name: "Demo Host",
+  subtitle: "",
+  logo_url: "",
+  accent_color: "#b8956c",
+  privacy_url: "",
+  imprint_url: "",
+  footer_text: "",
+};
 
 const DEMO: EventTypePublic[] = [
   {
@@ -7,7 +18,12 @@ const DEMO: EventTypePublic[] = [
     description: "Unverbindliches Kennenlernen: Ziele, Alltag und nächste Schritte.",
     duration_minutes: 30,
     price_cents: null,
-    location: "Online (Link nach Buchung)",
+    follow_up_slug: "training-60",
+    follow_up_title: "Personal Training 60 Min",
+    location_kind: "video",
+    location_label: "",
+    video_hint: "Videocall – Link kommt mit der Bestätigung",
+    branding: FIXTURE_BRANDING,
     intake_fields: [
       {
         key: "ziel",
@@ -23,7 +39,10 @@ const DEMO: EventTypePublic[] = [
     description: "1:1-Training vor Ort — Fokus Kraft und Beweglichkeit.",
     duration_minutes: 60,
     price_cents: 7500,
-    location: "Studio / vor Ort",
+    location_kind: "in_person",
+    location_label: "Studio / vor Ort",
+    video_hint: "",
+    branding: FIXTURE_BRANDING,
     intake_fields: [
       {
         key: "erfahrung",
@@ -54,7 +73,6 @@ function slot(start: Date, minutes: number): Slot {
   return { start: start.toISOString(), end: end.toISOString() };
 }
 
-/** Fixed demo availability for the next two weeks (weekdays, mornings + afternoons). */
 export function fixtureEventTypes(): EventTypePublic[] {
   return DEMO.map((e) => ({ ...e, intake_fields: e.intake_fields?.map((f) => ({ ...f })) }));
 }
@@ -63,12 +81,13 @@ export function fixtureEventType(slug: string): EventTypePublic | null {
   return fixtureEventTypes().find((e) => e.slug === slug) ?? null;
 }
 
-export function fixtureSlots(slug: string): Slot[] {
+/** Demo availability for the requested number of days (weekdays, mornings and afternoons). */
+export function fixtureSlots(slug: string, days = 14): Slot[] {
   const et = fixtureEventType(slug);
   if (!et) return [];
   const duration = et.duration_minutes;
   const out: Slot[] = [];
-  for (let day = 1; day <= 14; day += 1) {
+  for (let day = 1; day <= days; day += 1) {
     const probe = atLocal(day, 12);
     const weekday = probe.getDay();
     if (weekday === 0 || weekday === 6) continue;

@@ -1,6 +1,6 @@
 import { icsDownloadUrl } from "../../booking/calendarExport";
 
-import { formatBookingStart } from "./status";
+import { coachingStatusClass, coachingStatusLabel, formatBookingStart } from "./status";
 import type { HostBooking } from "./types";
 
 type Props = {
@@ -103,6 +103,16 @@ export function BookingHostDetail({
             <dt className="kalenda-muted">Erstellt</dt>
             <dd>{formatBookingStart(b.created_at, timeZone)}</dd>
           </div>
+          {coachingStatusLabel(b.coaching_status) ? (
+            <div>
+              <dt className="kalenda-muted">Coaching</dt>
+              <dd>
+                <span className={coachingStatusClass(b.coaching_status)}>
+                  {coachingStatusLabel(b.coaching_status)}
+                </span>
+              </dd>
+            </div>
+          ) : null}
         </dl>
 
         {confirmUrl ? (

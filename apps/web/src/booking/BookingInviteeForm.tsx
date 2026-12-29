@@ -13,7 +13,7 @@ import { bookingGuestSchema, validateGuestForm } from "./bookingFormSchema";
 import { createBooking } from "./data";
 import { formatDateTime, formatDuration, formatPrice, formatTimezoneLabelShort } from "./format";
 import { PRIVACY_CHECKBOX_LABEL, privacyPolicyUrl } from "./privacy";
-import type { BookingSource, EventTypePublic, IntakeField, Slot } from "./types";
+import type { Booking, BookingSource, EventTypePublic, IntakeField, Slot } from "./types";
 import { BookingApiError } from "./types";
 
 type Props = {
@@ -27,7 +27,7 @@ type Props = {
   intakeFields: IntakeField[];
   onChangeTime: () => void;
   onConflict: () => void;
-  onBooked: (token: string, checkoutUrl?: string | null) => void;
+  onBooked: (booking: Booking) => void;
 };
 
 export function BookingInviteeForm({
@@ -115,8 +115,7 @@ export function BookingInviteeForm({
         eventType.duration_minutes,
         source === "fixture",
       );
-      const token = created.data.public_token ?? created.data.cancel_token;
-      onBooked(token, created.data.checkout_url);
+      onBooked(created.data);
     } catch (err) {
       if (err instanceof BookingApiError) {
         if (err.status === 409) {
@@ -149,7 +148,13 @@ export function BookingInviteeForm({
       onSubmit={submit}
       noValidate
     >
-      <h2 className="kalenda-booking-panel-title">Deine Angaben</h2>
+      <h2
+        id="kalenda-booking-form-heading"
+        tabIndex={-1}
+        className="kalenda-booking-panel-title kalenda-booking-step-focus"
+      >
+        Deine Angaben
+      </h2>
 
       <Card className="kalenda-booking-summary-card kalenda-stack-sm">
         <p className="kalenda-headline">{eventType.title}</p>
@@ -158,8 +163,7 @@ export function BookingInviteeForm({
         </p>
         <p className="kalenda-muted">
           {formatDuration(eventType.duration_minutes)}
-          {" · "}
-          {formatPrice(eventType.price_cents ?? 0)}
+          {formatPrice(eventType.price_cents) ? ` · ${formatPrice(eventType.price_cents)}` : ""}
           {locationLabel ? ` · ${locationLabel}` : ""}
         </p>
         <Button type="button" onClick={onChangeTime}>

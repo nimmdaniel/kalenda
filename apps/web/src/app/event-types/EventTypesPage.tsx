@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import {
   createAdminEventType,
@@ -11,10 +12,10 @@ import {
 } from "../../admin/api";
 import { bookingPath, bookingUrl, emptyEventTypeForm } from "../../admin/defaults";
 import { slugify } from "../../admin/slug";
-import type { AdminEventType, AdminEventTypeInput } from "../../admin/types";
+import type { AdminEventType, AdminEventTypeInput, IntakeField } from "../../admin/types";
 import { AdminApiError } from "../../admin/types";
 import { useAuth } from "../../auth/AuthProvider";
-import { formatDuration } from "../../booking/format";
+import { formatDuration, formatPrice } from "../../booking/format";
 import { ScopeFilter } from "../team/ScopeFilter";
 import {
   claimUnownedEventSlugs,
@@ -25,7 +26,11 @@ import {
   type ScopeMode,
 } from "../team/ownership";
 import { AvailabilityEditor } from "./AvailabilityEditor";
-import { getAvailabilityExtras } from "./availabilityMeta";
+import {
+  IntakeFieldsEditor,
+  normalizeIntakeFields,
+  validateIntakeFields,
+} from "./IntakeFieldsEditor";
 import {
   DEFAULT_META,
   LOCATION_LABELS,
@@ -44,9 +49,32 @@ type FormState = {
   description: string;
   duration_minutes: number;
   location_type: LocationType;
+  location_text: string;
   color: string;
+  /** Empty = kostenlos; EUR with comma or dot, e.g. 75 or 75,00 */
+  price_eur: string;
+  intake_fields: IntakeField[];
+  follow_up_slug: string;
   active: boolean;
 };
+
+function priceInputFromCents(cents: number | null | undefined): string {
+  if (cents == null || cents <= 0) return "";
+  const eur = cents / 100;
+  return Number.isInteger(eur) ? String(eur) : eur.toFixed(2).replace(".", ",");
+}
+
+function centsFromPriceInput(raw: string): number | null {
+  const t = raw.trim();
+  if (!t) return null;
+  const n = Number(t.replace(",", "."));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.round(n * 100);
+}
+
+function mapLocationKind(t: LocationType): AdminEventTypeInput["location_kind"] {
+  return t;
+}
 
 function emptyForm(): FormState {
   return {
@@ -55,7 +83,11 @@ function emptyForm(): FormState {
     description: "",
     duration_minutes: 30,
     location_type: DEFAULT_META.location_type,
+    location_text: "",
     color: DEFAULT_META.color,
+    price_eur: "",
+    intake_fields: [],
+    follow_up_slug: "",
     active: true,
   };
 }
@@ -67,8 +99,15 @@ function fromEvent(et: AdminEventType): FormState {
     slug: et.slug,
     description: et.description,
     duration_minutes: et.duration_minutes,
-    location_type: meta.location_type,
+    location_type: et.location_kind ?? meta.location_type,
+    location_text: et.location_text ?? "",
     color: meta.color,
+    price_eur: priceInputFromCents(et.price_cents),
+    intake_fields: et.intake_fields.map((f) => ({
+      ...f,
+      options: [...f.options],
+    })),
+    follow_up_slug: et.follow_up_slug ?? "",
     active: et.active,
   };
 }
@@ -85,7 +124,6 @@ export function EventTypesPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [scope, setScope] = useState<ScopeMode>("mine");
-  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [editing, setEditing] = useState<AdminEventType | null>(null);
   const [creating, setCreating] = useState(false);
   const [availabilityFor, setAvailabilityFor] = useState<AdminEventType | null>(null);
@@ -194,8 +232,7 @@ export function EventTypesPage() {
     const url = bookingUrl(slug);
     try {
       await navigator.clipboard.writeText(url);
-      setCopiedSlug(slug);
-      window.setTimeout(() => setCopiedSlug((c) => (c === slug ? null : c)), 2000);
+      toast.success("Link kopiert");
     } catch {
       setError(`Link nicht kopierbar: ${url}`);
     }
@@ -226,6 +263,17 @@ export function EventTypesPage() {
       setError("Dauer mindestens 5 Minuten.");
       return;
     }
+    const price_cents = centsFromPriceInput(form.price_eur);
+    if (form.price_eur.trim() && price_cents === null) {
+      setError("Preis ungültig — leer lassen für kostenlos, sonst z. B. 75 oder 75,00.");
+      return;
+    }
+    const intake_fields = normalizeIntakeFields(form.intake_fields);
+    const intakeErr = validateIntakeFields(intake_fields);
+    if (intakeErr) {
+      setError(intakeErr);
+      return;
+    }
 
     setSaving(true);
     setError(null);
@@ -244,6 +292,11 @@ export function EventTypesPage() {
           description: form.description.trim(),
           duration_minutes: form.duration_minutes,
           active: form.active,
+          location_kind: mapLocationKind(form.location_type),
+          location_text: form.location_text?.trim() ?? "",
+          price_cents,
+          intake_fields,
+          follow_up_slug: form.follow_up_slug.trim(),
         };
         await updateAdminEventType(apiToken, editing.slug, payload);
         setEventTypeMeta(editing.slug, meta);
@@ -257,6 +310,11 @@ export function EventTypesPage() {
           description: form.description.trim(),
           duration_minutes: form.duration_minutes,
           active: form.active,
+          location_kind: mapLocationKind(form.location_type),
+          location_text: form.location_text?.trim() ?? "",
+          price_cents,
+          intake_fields,
+          follow_up_slug: form.follow_up_slug.trim(),
         };
         await createAdminEventType(apiToken, payload);
         setEventTypeMeta(slug, meta);
@@ -383,7 +441,7 @@ export function EventTypesPage() {
                 type="button"
                 className={
                   statusFilter === key
-                    ? "kalenda-btn kalenda-btn-primary"
+                    ? "kalenda-btn kalenda-filter-on"
                     : "kalenda-btn kalenda-btn-secondary"
                 }
                 aria-pressed={statusFilter === key}
@@ -459,6 +517,48 @@ export function EventTypesPage() {
               }
             />
           </div>
+          <div className="kalenda-row" style={{ alignItems: "stretch" }}>
+            <div className="kalenda-field" style={{ flex: 1, minWidth: "10rem" }}>
+              <label className="kalenda-label" htmlFor="et-price">
+                Preis (EUR)
+              </label>
+              <input
+                id="et-price"
+                className="kalenda-input"
+                type="text"
+                inputMode="decimal"
+                placeholder="leer = kostenlos"
+                value={form.price_eur}
+                onChange={(e) => setForm({ ...form, price_eur: e.target.value })}
+                style={{ minHeight: "var(--hit-min)" }}
+              />
+              <p className="kalenda-muted">Nur Anzeige und Auswertung — kein Stripe-Zwang.</p>
+            </div>
+            <div className="kalenda-field" style={{ flex: 2, minWidth: "12rem" }}>
+              <label className="kalenda-label" htmlFor="et-follow-up">
+                Folgeangebot (bezahlter Termin)
+              </label>
+              <select
+                id="et-follow-up"
+                className="kalenda-select"
+                value={form.follow_up_slug}
+                onChange={(e) => setForm({ ...form, follow_up_slug: e.target.value })}
+                style={{ minHeight: "var(--hit-min)" }}
+              >
+                <option value="">Keins</option>
+                {(items ?? [])
+                  .filter((et) => et.slug !== (editing?.slug ?? form.slug))
+                  .map((et) => (
+                    <option key={et.id} value={et.slug}>
+                      {et.title} ({et.slug})
+                    </option>
+                  ))}
+              </select>
+              <p className="kalenda-muted">
+                Bestätigungsseite verlinkt diesen Termintyp — keine automatische E-Mail.
+              </p>
+            </div>
+          </div>
           <div className="kalenda-field">
             <label className="kalenda-label" htmlFor="et-desc">
               Beschreibung
@@ -470,6 +570,11 @@ export function EventTypesPage() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
           </div>
+          <IntakeFieldsEditor
+            idPrefix="et"
+            fields={form.intake_fields}
+            onChange={(intake_fields) => setForm({ ...form, intake_fields })}
+          />
           <div className="kalenda-row" style={{ alignItems: "stretch" }}>
             <div className="kalenda-field" style={{ flex: 1, minWidth: "10rem" }}>
               <label className="kalenda-label" htmlFor="et-loc">
@@ -490,7 +595,19 @@ export function EventTypesPage() {
                 <option value="phone">Telefon</option>
                 <option value="in_person">Vor Ort</option>
               </select>
-              <p className="kalenda-muted">Lokal gespeichert bis API-Feld existiert.</p>
+              <p className="kalenda-muted">Art wird in der API gespeichert; Farbe bleibt lokal.</p>
+            </div>
+            <div className="kalenda-field">
+              <label className="kalenda-label" htmlFor="et-location-text">
+                Ortsbeschreibung (Gast-Ansicht)
+              </label>
+              <input
+                id="et-location-text"
+                className="kalenda-input"
+                value={form.location_text}
+                onChange={(e) => setForm((f) => ({ ...f, location_text: e.target.value }))}
+                placeholder="z. B. Studio oder Adresse"
+              />
             </div>
             <div className="kalenda-field" style={{ flex: 1, minWidth: "8rem" }}>
               <label className="kalenda-label" htmlFor="et-color">
@@ -539,65 +656,64 @@ export function EventTypesPage() {
       ) : null}
 
       {!showForm && filtered && items && items.length > 0 && filtered.length === 0 ? (
-        <p className="kalenda-body">Keine Treffer für diesen Filter.</p>
+        <div className="kalenda-stack-sm">
+          <p className="kalenda-body">Keine Treffer für diesen Filter.</p>
+          <button
+            type="button"
+            className="kalenda-btn kalenda-btn-secondary"
+            onClick={() => {
+              setQuery("");
+              setStatusFilter("all");
+            }}
+          >
+            Filter zurücksetzen
+          </button>
+        </div>
       ) : null}
 
       {!showForm && filtered && filtered.length > 0 ? (
-        <div className="kalenda-stack">
+        <div className="kalenda-et-grid">
           {filtered.map((et) => {
             const meta = getEventTypeMeta(et.slug);
-            const avail = getAvailabilityExtras(et.slug);
             return (
-              <article key={et.id} className="kalenda-panel kalenda-stack-sm">
-                <div className="kalenda-row" style={{ justifyContent: "space-between" }}>
-                  <div className="kalenda-row">
-                    <span
-                      className="kalenda-swatch"
-                      style={{ background: meta.color }}
-                      title={meta.color}
-                      aria-hidden
-                    />
-                    <h2 className="kalenda-title">{et.title}</h2>
-                  </div>
-                  <span
-                    className={
-                      et.active ? "kalenda-status kalenda-status-ok" : "kalenda-status"
-                    }
-                  >
-                    {et.active ? "aktiv" : "inaktiv"}
-                  </span>
-                </div>
+              <article key={et.id} className="kalenda-et-card">
+                <span
+                  className={
+                    et.active ? "kalenda-status kalenda-status-ok" : "kalenda-status"
+                  }
+                >
+                  {et.active ? "aktiv" : "inaktiv"}
+                </span>
+                <h2 className="kalenda-title">{et.title}</h2>
                 <p className="kalenda-muted">
-                  <span className="kalenda-token">{et.slug}</span>
-                  {" · "}
                   {formatDuration(et.duration_minutes)}
                   {" · "}
+                  {formatPrice(et.price_cents) ?? "kostenlos"}
+                  {et.intake_fields.length
+                    ? ` · ${et.intake_fields.length} Intake`
+                    : ""}
+                  {" · "}
                   {LOCATION_LABELS[meta.location_type]}
-                  {" · "}
-                  {et.weekly_windows.length} Fenster
-                  {" · "}
-                  {avail.timezone}
-                  {avail.overrides.length ? ` · ${avail.overrides.length} Overrides` : ""}
                 </p>
                 {et.description ? <p className="kalenda-body">{et.description}</p> : null}
                 <div className="kalenda-row">
-                  <button
-                    type="button"
-                    className="kalenda-btn kalenda-btn-primary"
-                    onClick={() => void copyLink(et.slug)}
-                  >
-                    {copiedSlug === et.slug ? "Kopiert" : "Link kopieren"}
-                  </button>
                   <Link
                     to="/b/$slug"
                     params={{ slug: et.slug }}
-                    className="kalenda-btn kalenda-btn-secondary"
+                    className="kalenda-btn kalenda-btn-primary"
                   >
                     Öffnen
                   </Link>
                   <button
                     type="button"
-                    className="kalenda-btn kalenda-btn-secondary"
+                    className="kalenda-btn kalenda-btn-ghost"
+                    onClick={() => void copyLink(et.slug)}
+                  >
+                    Link kopieren
+                  </button>
+                  <button
+                    type="button"
+                    className="kalenda-btn kalenda-btn-ghost"
                     onClick={() => startEdit(et)}
                   >
                     Bearbeiten

@@ -19,7 +19,10 @@ export function emptyEventTypeForm(): AdminEventTypeInput {
     max_bookings_per_day: null,
     intake_fields: [],
     video_link: "",
+    location_kind: "video",
+    location_text: "",
     price_cents: null,
+    follow_up_slug: "",
     assigned_trainer_ids: [],
     active: true,
   };

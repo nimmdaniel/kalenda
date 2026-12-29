@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
-from db.models.booking import Booking
+from db.models.booking import Booking, EventType
 
 from db.models.trainer import Trainer
 
@@ -44,6 +44,11 @@ async def stripe_webhook(
         if booking is None:
             raise HTTPException(status_code=404, detail="booking not found")
         if booking.payment_status == "pending" and booking.status == "confirmed":  # idempotent: Stripe retries webhooks
+            event_type = (
+                await session.execute(
+                    select(EventType).where(EventType.id == booking.event_type_id)
+                )
+            ).scalar_one_or_none()
             booking.payment_status = "paid"
             booking.stripe_payment_intent = obj.get("payment_intent")
             session.add(booking)
@@ -57,6 +62,8 @@ async def stripe_webhook(
                 cancelled=False,
                 answers=booking.answers,
                 video_url=booking.video_url,
+                event_title=event_type.title if event_type else "Termin",
+                booking_id=str(booking.id),
             )
         return {"received": "paid"}
 

@@ -51,6 +51,11 @@
     background: var(--color-selection-wash);
     color: var(--color-ink);
   }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
 
 /*
@@ -61,5 +66,11 @@
   .animate-pulse,
   .animate-spin {
     animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
   }
 }

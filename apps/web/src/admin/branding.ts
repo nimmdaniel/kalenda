@@ -84,7 +84,7 @@ export function defaultBranding(): Branding {
     headerHtml: "",
     footerHtml: "",
     confirmTitle: "Termin bestätigt",
-    confirmDescription: "Hallo {name} — Bestätigung geht an {email}.",
+    confirmDescription: "Hallo {name}, dein Termin ist gebucht.",
     confirmCta: "Termin verwalten",
     showPoweredBy: true,
   };

@@ -6,16 +6,24 @@ export type IntakeField = {
   options?: string[];
 };
 
+import type { HostBrandingPublic } from "../branding/types";
+
 export type EventTypePublic = {
+  id?: string;
   slug: string;
   title: string;
   description: string;
   duration_minutes: number;
+  buffer_minutes?: number;
   price_cents?: number | null;
-  location?: string | null;
-  video_link?: string | null;
+  location_kind?: string;
+  location_label?: string;
+  video_hint?: string;
   intake_fields?: IntakeField[];
   collect_guest_phone?: boolean;
+  follow_up_slug?: string;
+  follow_up_title?: string;
+  branding: HostBrandingPublic;
 };
 
 export type Slot = {
@@ -39,6 +47,7 @@ export type Booking = {
   payment_status?: string;
   checkout_url?: string | null;
   trainer_name?: string | null;
+  confirmation_email_sent?: boolean | null;
 };
 
 export class BookingApiError extends Error {

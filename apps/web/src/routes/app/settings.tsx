@@ -15,18 +15,9 @@ function SettingsLayout() {
   ];
 
   return (
-    <section className="kalenda-stack">
-      <header className="kalenda-stack-sm">
+    <section className="kalenda-settings">
+      <nav className="kalenda-settings-nav" aria-label="Einstellungen">
         <h1 className="kalenda-headline">Einstellungen</h1>
-        <p className="kalenda-muted">
-          Konto, Whitelabel, Kalender und Notifications — Multi-User Light aktiv (Team unter
-          Navigation). Persistenz Mock/localStorage.
-        </p>
-
-
-
-      </header>
-      <nav className="kalenda-row" aria-label="Einstellungen">
         {items.map((item) => {
           const active = item.exact
             ? pathname === "/app/settings" || pathname === "/app/settings/"
@@ -35,17 +26,17 @@ function SettingsLayout() {
             <Link
               key={item.to}
               to={item.to}
-              className={
-                active ? "kalenda-btn kalenda-btn-primary" : "kalenda-btn kalenda-btn-secondary"
-              }
+              className={active ? "kalenda-nav-link kalenda-nav-link-active" : "kalenda-nav-link"}
               aria-current={active ? "page" : undefined}
             >
-              {item.label}
+              <span className="kalenda-nav-label">{item.label}</span>
             </Link>
           );
         })}
       </nav>
-      <Outlet />
+      <div className="kalenda-settings-main">
+        <Outlet />
+      </div>
     </section>
   );
 }

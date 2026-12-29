@@ -1,15 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 
-import {
-  applyBranding,
-  formatConfirmDescription,
-  loadBranding,
-  type Branding,
-} from "../admin/branding";
+import { defaultBranding, formatConfirmDescription, type Branding } from "../admin/branding";
+import { applyHostAccent } from "../branding/apply-host-accent";
+import { chromeFromHost, type GuestChrome } from "../branding/types";
 import { BrandChrome } from "../app/branding/BrandChrome";
-import { shouldShowConfirmationSent } from "../app/notifications/bookingNotifications";
-import { getEventTypeMeta, LOCATION_LABELS } from "../app/event-types/meta";
 
 import { googleCalendarUrl, icsDownloadUrl } from "./calendarExport";
 import { getBookingByToken, getEventType } from "./data";
@@ -17,7 +12,18 @@ import { formatDateTime, formatDuration, guestTimeZone } from "./format";
 import type { Booking, BookingSource, EventTypePublic } from "./types";
 
 export function BookingConfirmationPage({ token }: { token: string }) {
-  const [branding] = useState<Branding>(() => loadBranding());
+  const [chrome, setChrome] = useState<GuestChrome>(() =>
+    chromeFromHost({
+      display_name: defaultBranding().name,
+      subtitle: "",
+      logo_url: "",
+      accent_color: defaultBranding().primary,
+      privacy_url: "",
+      imprint_url: "",
+      footer_text: "",
+    }),
+  );
+  const branding: Branding = { ...defaultBranding(), name: chrome.name, primary: chrome.accentColor };
   const [booking, setBooking] = useState<Booking | null>(null);
   const [eventType, setEventType] = useState<EventTypePublic | null>(null);
   const [source, setSource] = useState<BookingSource | null>(null);
@@ -36,6 +42,9 @@ export function BookingConfirmationPage({ token }: { token: string }) {
       const slug = result.data.event_type_slug ?? "erstgespraech";
       const et = await getEventType(slug);
       setEventType(et.data);
+      const c = chromeFromHost(et.data.branding);
+      setChrome(c);
+      applyHostAccent(c.accentColor);
     } catch (e) {
       setBooking(null);
       setError(e instanceof Error ? e.message : String(e));
@@ -45,9 +54,8 @@ export function BookingConfirmationPage({ token }: { token: string }) {
   }, [token]);
 
   useEffect(() => {
-    applyBranding(branding);
     void load();
-  }, [branding, load]);
+  }, [load]);
 
   if (loading) {
     return (
@@ -71,14 +79,16 @@ export function BookingConfirmationPage({ token }: { token: string }) {
     );
   }
 
-  const meta = getEventTypeMeta(booking.event_type_slug ?? "");
   const location =
-    eventType?.location?.trim() ||
+    eventType?.location_label?.trim() ||
+    eventType?.video_hint?.trim() ||
     booking.video_url ||
-    LOCATION_LABELS[meta.location_type] ||
     null;
   const title = eventType?.title ?? "Termin";
   const publicToken = booking.public_token ?? booking.cancel_token;
+  const isFree = !(eventType?.price_cents ?? 0);
+  const followSlug = eventType?.follow_up_slug?.trim() ?? "";
+  const followTitle = eventType?.follow_up_title?.trim() || "Coaching-Termin";
 
   const gcal = googleCalendarUrl({
     title,
@@ -98,7 +108,7 @@ export function BookingConfirmationPage({ token }: { token: string }) {
 
   return (
     <main className="kalenda kalenda-page kalenda-page-booking">
-      <BrandChrome branding={branding}>
+      <BrandChrome chrome={chrome}>
         <div className="kalenda-confirm">
           <div className="kalenda-panel kalenda-success kalenda-stack">
             <p className="kalenda-muted">Termin bestätigt</p>
@@ -159,10 +169,21 @@ export function BookingConfirmationPage({ token }: { token: string }) {
               </p>
             ) : null}
 
-            {shouldShowConfirmationSent(booking.event_type_slug ?? "") ? (
-              <p className="kalenda-status kalenda-status-ok" role="status">
-                Bestätigung per E-Mail folgt in Phase 4 (SMTP).
-              </p>
+            {isFree && followSlug ? (
+              <div className="kalenda-panel-muted kalenda-stack-sm">
+                <p className="kalenda-body">
+                  Nächster Schritt: Wenn du weitermachen willst, buche direkt deinen{" "}
+                  {followTitle}.
+                </p>
+                <Link
+                  to="/b/$slug"
+                  params={{ slug: followSlug }}
+                  className="kalenda-btn kalenda-btn-primary"
+                  style={{ minHeight: "var(--hit-min)", alignSelf: "flex-start" }}
+                >
+                  {followTitle} buchen
+                </Link>
+              </div>
             ) : null}
 
             <p className="kalenda-muted">

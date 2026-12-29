@@ -97,7 +97,9 @@ async function publicFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return requestJson(`${apiOrigin(env.VITE_API_URL)}/api/public${path}`, init);
 }
 
-const demoEnabled = import.meta.env.VITE_KALENDA_DEMO !== "false";
+/** Fixtures only in non-production dev when demo mode is on (#264). */
+const demoEnabled =
+  !import.meta.env.PROD && import.meta.env.VITE_KALENDA_DEMO !== "false";
 
 export async function listEventTypes(): Promise<Result<EventTypePublic[]>> {
   try {
@@ -114,7 +116,10 @@ export async function getEventType(slug: string): Promise<Result<EventTypePublic
     const data = await apiFetch<EventTypePublic>(`/eventtypes/${encodeURIComponent(slug)}`);
     return { data, source: "api" };
   } catch (err) {
-    if (!demoEnabled || (err instanceof BookingApiError && err.status === 404)) {
+    if (err instanceof BookingApiError && err.status === 404) {
+      throw err;
+    }
+    if (!demoEnabled) {
       throw err;
     }
     const data = fixtureEventType(slug);
@@ -123,21 +128,37 @@ export async function getEventType(slug: string): Promise<Result<EventTypePublic
   }
 }
 
+/** Guest month view. Admin lists keep the 14-day default. */
+export const BOOKING_HORIZON_DAYS = 62;
+
+// The guest calendar formats absolute slot times in the browser's selected timezone.
+const GUEST_SLOTS_TIMEZONE = "UTC";
+
+function availabilityPath(slug: string, tz: string, days: number, now: number): string {
+  const start = new Date(now).toISOString().slice(0, 10);
+  const end = new Date(now + days * 86_400_000).toISOString().slice(0, 10);
+  return `/availability?slug=${encodeURIComponent(slug)}&start_date=${start}&end_date=${end}&tz=${encodeURIComponent(tz)}`;
+}
+
+export function guestAvailabilityUrl(slug: string): string {
+  return `${apiOrigin(env.VITE_API_URL)}/api/booking${availabilityPath(slug, GUEST_SLOTS_TIMEZONE, BOOKING_HORIZON_DAYS, Date.now())}`;
+}
+
+export function getGuestAvailability(slug: string): Promise<Result<Slot[]>> {
+  return getAvailability(slug, GUEST_SLOTS_TIMEZONE, BOOKING_HORIZON_DAYS);
+}
+
 export async function getAvailability(
   slug: string,
   tz: string,
   days = 14,
 ): Promise<Result<Slot[]>> {
-  const start = new Date().toISOString().slice(0, 10);
-  const end = new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
   try {
-    const data = await apiFetch<Slot[]>(
-      `/availability?slug=${encodeURIComponent(slug)}&start_date=${start}&end_date=${end}&tz=${encodeURIComponent(tz)}`,
-    );
+    const data = await apiFetch<Slot[]>(availabilityPath(slug, tz, days, Date.now()));
     return { data, source: "api" };
   } catch (error) {
     if (!demoEnabled) throw error;
-    return { data: fixtureSlots(slug), source: "fixture" };
+    return { data: fixtureSlots(slug, days), source: "fixture" };
   }
 }
 

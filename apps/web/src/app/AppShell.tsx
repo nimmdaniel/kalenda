@@ -53,7 +53,7 @@ export function AppShell() {
         >
           Menü
         </button>
-        <Link to="/app" className="kalenda-shell-brand">
+        <Link to="/app" className="kalenda-shell-brand kalenda-shell-brand-top">
           {brandName}
         </Link>
         <div className="kalenda-shell-top-actions">
@@ -133,6 +133,9 @@ export function AppShell() {
           id="kalenda-sidebar"
           className={menuOpen ? "kalenda-sidebar kalenda-sidebar-open" : "kalenda-sidebar"}
         >
+          <Link to="/app" className="kalenda-shell-brand kalenda-sidebar-brand">
+            {brandName}
+          </Link>
           <nav className="kalenda-stack-sm" aria-label="App">
             {APP_NAV.map((item) => {
               const active = pathActive(pathname, item.to);

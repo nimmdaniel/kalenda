@@ -75,6 +75,7 @@ coverage.xml
 .scratch/
 .playwright-cli/
 .vercel
+.env.vercel.local
 .env*
 !.env.example
 !apps/web/.env.example

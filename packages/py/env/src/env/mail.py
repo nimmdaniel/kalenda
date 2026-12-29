@@ -4,6 +4,7 @@ from env._base import BaseEnv
 
 
 class Env(BaseEnv):
+    gmail_api_enabled: bool = False
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_from: str = ""
