@@ -1,14 +1,10 @@
 import { BookingApiError } from "./types";
 
-/**
- * When kalenda's own API is down (5xx or no answer), guests are sent to another booking page:
- * first the local opencalendar behind the Tailscale funnel, then opencalendar on Cloud Run
- * (termin.vitalos.at). `VITE_FALLBACK_URLS` (comma separated, in this order) overrides the list.
- * The last target is used without a probe, so a guest always lands somewhere.
- */
+// The public gateway checks Cloud Run and the local standby server-side.
+// Never send guests straight to a stale database snapshot.
 export const DEFAULT_FALLBACKS = [
-  "https://ideapad.tail7a15d6.ts.net:10000/dani",
   "https://termin.vitalos.at/dani",
+  "mailto:kontakt@vitalos.at?subject=Terminanfrage",
 ];
 
 /** A guest who opened the page with `?nofallback` stays here (for testing the error screen). */
@@ -27,11 +23,11 @@ export const fallbackTargets = (raw: string | undefined = import.meta.env.VITE_F
 export const isOutage = (error: unknown): boolean =>
   error instanceof BookingApiError ? error.status >= 500 : true;
 
-/** True when the target answers at all. `no-cors` hides the status, so only a dead host fails. */
+/** Transport check only. The gateway handles HTTP errors and calendar readiness. */
 export const reachable = async (target: string, timeoutMs = 4000): Promise<boolean> => {
   try {
     const { origin } = new URL(target);
-    await fetch(`${origin}/api/health`, {
+    await fetch(`${origin}/anfrage`, {
       mode: "no-cors",
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
@@ -68,7 +64,15 @@ export const goToFallback = async (
   const target = await pickFallback(fallbackTargets(), location.host);
   if (target === null) return false;
 
-  location.replace(target);
+  const dest = new URL(target);
+  const path = "pathname" in location ? String(location.pathname) : "";
+  const slug = /^\/b\/([a-z0-9-]+)\/?$/.exec(path)?.[1];
+  if (slug && dest.hostname === "termin.vitalos.at" && dest.pathname === "/dani") {
+    dest.pathname = ["erstgespraech", "gym-check", "advent-erstgespraech"].includes(slug)
+      ? "/dani/" + slug
+      : "/anfrage";
+  }
+  location.replace(dest.href);
 
   return true;
 };

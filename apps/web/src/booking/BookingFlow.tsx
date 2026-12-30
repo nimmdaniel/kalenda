@@ -18,6 +18,7 @@ import { BookingInviteeForm } from "./BookingInviteeForm";
 import { addMonths, isoDayToUtcDate, monthStart, parseIsoDay, todayIsoDay } from "./calendar";
 import type { BookingFlowSearch } from "./bookingSearch";
 import { clearFormDraft } from "./formDraft";
+import { goToFallback } from "./fallback";
 import { BOOKING_HORIZON_DAYS, getBookingByToken, getEventType, getGuestAvailability } from "./data";
 import {
   formatDateTime,
@@ -135,6 +136,8 @@ export function BookingFlow({
       }
       setError(e instanceof Error ? e.message : String(e));
       setSlots([]);
+      const query = new URLSearchParams(window.location.search);
+      if (!query.has("token") && !query.has("step") && !query.has("slot")) void goToFallback(e);
     }
   }, [slug]);
 
