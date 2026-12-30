@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { Analytics } from "@vercel/analytics/react";
 import type { ReactNode } from "react";
+import { Toaster } from "sonner";
 
 import { DEFAULT_APP_NAME } from "../app-name";
 import { useRootTexts } from "../root-screens";
@@ -34,12 +35,19 @@ const RootDocument = ({ children }: { children: ReactNode }) => {
   const { lang, dir } = useRootTexts();
 
   return (
-    <html lang={lang} dir={dir} suppressHydrationWarning>
+    <html lang={lang} dir={dir} data-theme="light" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
         {children}
+        <Toaster
+          position="bottom-center"
+          richColors
+          closeButton
+          visibleToasts={3}
+          toastOptions={{ className: "kalenda-toast" }}
+        />
         <Analytics />
         <Scripts />
       </body>
@@ -61,7 +69,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         name: "apple-mobile-web-app-title",
         content: match.context.appName ?? DEFAULT_APP_NAME,
       },
-      { name: "theme-color", content: WEB_APP_BACKGROUND },
+      {
+        name: "theme-color",
+        content: WEB_APP_BACKGROUND,
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

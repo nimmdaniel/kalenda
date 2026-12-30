@@ -1,0 +1,60 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --workspaces=false --ignore-scripts --no-audit --no-fund",
+  "buildCommand": "npm run generate",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/booking/eventtypes/gym-check",
+      "destination": "https://vos-kalenda.vercel.app/api/booking/eventtypes/gym-check"
+    },
+    {
+      "source": "/api/booking/availability",
+      "has": [
+        {
+          "type": "query",
+          "key": "slug",
+          "value": "gym-check"
+        }
+      ],
+      "destination": "/api/gym-check?route=booking/availability"
+    },
+    {
+      "source": "/api/public/event-types/gym-check/bookings",
+      "destination": "/api/gym-check?route=public/event-types/gym-check/bookings"
+    },
+    {
+      "source": "/api/public/bookings/:token(ord_[a-zA-Z0-9_-]{32})",
+      "destination": "/api/gym-check?route=public/bookings/:token"
+    },
+    {
+      "source": "/api/public/bookings/:token(ord_[a-zA-Z0-9_-]{32})/ics",
+      "destination": "/api/gym-check?route=public/bookings/:token/ics"
+    },
+    {
+      "source": "/api/booking/bookings/:token(ord_[a-zA-Z0-9_-]{32})",
+      "destination": "/api/gym-check?route=booking/bookings/:token"
+    },
+    {
+      "source": "/api/booking/bookings/:token(ord_[a-zA-Z0-9_-]{32})/cancel",
+      "destination": "/api/gym-check?route=booking/bookings/:token/cancel"
+    },
+    {
+      "source": "/b/gym-check",
+      "destination": "/gym-check-preview.html"
+    },
+    {
+      "source": "/api/booking/:path*",
+      "destination": "/api/preview?previewPath=booking/:path*"
+    },
+    {
+      "source": "/api/public/:path*",
+      "destination": "/api/preview?previewPath=public/:path*"
+    },
+    {
+      "source": "/b/erstgespraech",
+      "destination": "/erstgespraech-preview.html"
+    }
+  ]
+}

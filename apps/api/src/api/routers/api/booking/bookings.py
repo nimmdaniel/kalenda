@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -18,9 +19,12 @@ from env.video import env as video_env
 
 from api import calendar as cal
 from api import espocrm, mail, payments, roundrobin
+from . import ws as booking_ws
 from ._session import get_session
 
 router = APIRouter()
+
+_BOOKING_LOCK_KEY = int.from_bytes(b"kalenda", "big")
 
 
 class BookingCreate(BaseModel):
@@ -28,6 +32,7 @@ class BookingCreate(BaseModel):
     start: datetime
     guest_name: str
     guest_email: EmailStr
+    guest_phone: str | None = None
     notes: str = ""
     tz: str = "Europe/Vienna"  # guest IANA timezone, validated; windows stay in business tz
     answers: dict[str, str] = Field(default_factory=dict)  # intake answers, keyed by field key
@@ -39,28 +44,51 @@ class BookingPublic(BaseModel):
     end: datetime
     guest_name: str
     guest_email: str
+    guest_phone: str | None = None
+    guest_timezone: str = "Europe/Vienna"
     status: str
     cancel_token: str
+    public_token: str = ""  # Epic 13: same as cancel_token for confirmation URLs
+    event_type_slug: str = ""
     video_url: str | None = None
     payment_status: str = "none"
     checkout_url: str | None = None  # set for paid bookings: the guest pays via Stripe Checkout
     trainer_name: str | None = None  # epic #22: assigned trainer, if any
+    confirmation_email_sent: bool | None = None
 
 
-def _to_public(booking: Booking, checkout_url: str | None = None, trainer_name: str | None = None) -> BookingPublic:
+def _to_public(
+    booking: Booking,
+    checkout_url: str | None = None,
+    trainer_name: str | None = None,
+    event_type_slug: str = "",
+    confirmation_email_sent: bool | None = None,
+) -> BookingPublic:
     return BookingPublic(
         id=str(booking.id),
         start=booking.start,
         end=booking.end,
         guest_name=booking.guest_name,
         guest_email=booking.guest_email,
+        guest_phone=booking.guest_phone,
+        guest_timezone=booking.guest_timezone,
         status=booking.status,
         cancel_token=booking.cancel_token,
+        public_token=booking.cancel_token,
+        event_type_slug=event_type_slug,
         video_url=booking.video_url,
         payment_status=booking.payment_status,
         checkout_url=checkout_url,
         trainer_name=trainer_name,
+        confirmation_email_sent=confirmation_email_sent,
     )
+
+
+async def _event_type_slug(session: AsyncSession, booking: Booking) -> str:
+    et = (
+        await session.execute(select(EventType).where(EventType.id == booking.event_type_id))
+    ).scalar_one_or_none()
+    return et.slug if et else ""
 
 
 async def _trainer_name(session: AsyncSession, booking: Booking) -> str | None:
@@ -131,6 +159,13 @@ async def create_booking(
     if start < earliest:
         raise HTTPException(status_code=422, detail=f"slot is too soon; earliest bookable is {earliest.isoformat()}")
 
+    if event_type.price_cents and not stripe_env.stripe_enabled:
+        raise HTTPException(status_code=503, detail="payments not configured (STRIPE_SECRET_KEY missing)")
+
+    # Serialize the availability check and calendar write across workers, including different
+    # event types sharing one calendar. The DB releases this lock at commit or rollback.
+    await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _BOOKING_LOCK_KEY})
+
     # Round-robin (epic #22): pick the eligible trainer with the fewest bookings today; None in
     # solo setups (no trainers configured), which keeps the shared-calendar behavior.
     buffer = timedelta(minutes=event_type.buffer_minutes)
@@ -180,9 +215,12 @@ async def create_booking(
         end=end,
         guest_name=payload.guest_name,
         guest_email=payload.guest_email,
+        guest_phone=(payload.guest_phone or "").strip() or None,
+        guest_timezone=payload.tz,
         notes=payload.notes,
         answers=payload.answers,
         trainer_id=trainer.id if trainer else None,
+        coaching_status="open" if not (event_type.price_cents or 0) else "none",
     )
     session.add(booking)
     await session.flush()
@@ -200,6 +238,20 @@ async def create_booking(
     video_link = event_type.video_link or video_env.default_video_link
     if provider in ("meet", "zoom") and cal_env.calendar_backend != "gcal":
         provider = "link" if video_link else "none"
+
+    # Payment (epic #19): paid event types create a Stripe Checkout Session; the confirmation
+    # mails are held back until the webhook marks the booking paid.
+    checkout_url: str | None = None
+    if event_type.price_cents:
+        session_id, checkout_url = await payments.create_checkout_session(
+            booking_id=str(booking.id),
+            event_type_slug=event_type.slug,
+            title=event_type.title,
+            price_cents=event_type.price_cents,
+            guest_email=payload.guest_email,
+        )
+        booking.payment_status = "pending"
+        booking.stripe_session_id = session_id
 
     summary = f"{event_type.title} — {payload.guest_name}"
     if trainer is not None:
@@ -219,26 +271,10 @@ async def create_booking(
         await session.rollback()
         raise HTTPException(status_code=502, detail="could not create calendar event")
 
-    # Payment (epic #19): paid event types create a Stripe Checkout Session; the confirmation
-    # mails are held back until the webhook marks the booking paid.
-    checkout_url: str | None = None
-    if event_type.price_cents:
-        if not stripe_env.stripe_enabled:
-            await session.rollback()
-            raise HTTPException(status_code=503, detail="payments not configured (STRIPE_SECRET_KEY missing)")
-        session_id, checkout_url = await payments.create_checkout_session(
-            booking_id=str(booking.id),
-            event_type_slug=event_type.slug,
-            title=event_type.title,
-            price_cents=event_type.price_cents,
-            guest_email=payload.guest_email,
-        )
-        booking.payment_status = "pending"
-        booking.stripe_session_id = session_id
-
     await session.commit()
+    confirmation_email_sent = None
     if checkout_url is None:
-        await mail.send_booking_mails(
+        confirmation_email_sent = await mail.send_booking_mails(
             guest_name=booking.guest_name,
             guest_email=booking.guest_email,
             start_iso=booking.start.isoformat(),
@@ -248,6 +284,9 @@ async def create_booking(
             answers=payload.answers,
             video_url=booking.video_url,
             trainer_name=trainer.name if trainer else None,
+            event_title=event_type.title,
+            booking_id=str(booking.id),
+            location=event_type.location_text if event_type.location_kind == "in_person" else "",
         )
     # EspoCRM (epic #24): best-effort sync of contact + opportunity; never fails the booking.
     await espocrm.sync_booking_created(
@@ -258,7 +297,15 @@ async def create_booking(
         price_cents=event_type.price_cents if booking.payment_status == "paid" else None,
         notes=description,
     )
-    return _to_public(booking, checkout_url, trainer.name if trainer else None)
+    # Live availability feed: wake subscribers of this event type so slots refresh.
+    await booking_ws.publish_availability(event_type.slug)
+    return _to_public(
+        booking,
+        checkout_url,
+        trainer.name if trainer else None,
+        event_type.slug,
+        confirmation_email_sent=confirmation_email_sent,
+    )
 
 
 class WaitlistCreate(BaseModel):
@@ -277,7 +324,7 @@ class WaitlistCreate(BaseModel):
 async def join_waitlist(
     payload: WaitlistCreate,
     session: Annotated[AsyncSession, Depends(get_session)],
-) -> dict:
+) -> dict[str, str | bool]:
     result = await session.execute(
         select(EventType).where(EventType.slug == payload.event_type_slug, EventType.active.is_(True))
     )
@@ -323,10 +370,19 @@ async def get_booking(
     booking = result.scalar_one_or_none()
     if booking is None:
         raise HTTPException(status_code=404, detail="booking not found")
-    return _to_public(booking, trainer_name=await _trainer_name(session, booking))
+    return _to_public(
+        booking,
+        trainer_name=await _trainer_name(session, booking),
+        event_type_slug=await _event_type_slug(session, booking),
+    )
 
 
-async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
+async def cancel_booking_row(
+    booking: Booking,
+    session: AsyncSession,
+    *,
+    cancel_reason: str | None = None,
+) -> None:
     """Cancel a booking: delete its calendar event, mark it, notify the guest.
 
     Shared by the public cancel-token endpoint and the admin cancel endpoint.
@@ -340,6 +396,8 @@ async def cancel_booking_row(booking: Booking, session: AsyncSession) -> None:
         except Exception:
             raise HTTPException(status_code=502, detail="could not delete calendar event")
     booking.status = "cancelled"
+    booking.cancel_reason = (cancel_reason or "").strip() or None
+    booking.cancelled_at = datetime.now(timezone.utc)
     await session.commit()
     await mail.send_booking_mails(
         guest_name=booking.guest_name,
@@ -395,8 +453,17 @@ async def cancel_booking(
     booking = result.scalar_one_or_none()
     if booking is None:
         raise HTTPException(status_code=404, detail="booking not found")
+    slug = await _event_type_slug(session, booking)
     if booking.status == "cancelled":
-        return _to_public(booking, trainer_name=await _trainer_name(session, booking))
+        return _to_public(
+            booking,
+            trainer_name=await _trainer_name(session, booking),
+            event_type_slug=slug,
+        )
 
     await cancel_booking_row(booking, session)
-    return _to_public(booking, trainer_name=await _trainer_name(session, booking))
+    return _to_public(
+        booking,
+        trainer_name=await _trainer_name(session, booking),
+        event_type_slug=slug,
+    )

@@ -4,13 +4,21 @@ import { useRootScreens } from "./root-screens";
 import type { NotFoundScreenProps } from "./root-screens";
 
 const PlainNotFound = ({ texts }: NotFoundScreenProps) => (
-  <div className="flex flex-col items-start gap-2 p-8">
-    <h1 className="font-semibold">{texts.notFound}</h1>
-    <p>{texts.notFoundDescription}</p>
-    <Link to="/" className="underline underline-offset-4">
-      {texts.home}
-    </Link>
-  </div>
+  <main className="kalenda kalenda-page" style={{ maxWidth: "28rem", justifyContent: "center" }}>
+    <h1 className="kalenda-display">{texts.notFound}</h1>
+    <p className="kalenda-body">{texts.notFoundDescription}</p>
+    <div className="kalenda-row">
+      <Link to="/app" className="kalenda-btn kalenda-btn-primary">
+        Zur App
+      </Link>
+      <Link to="/" className="kalenda-btn kalenda-btn-secondary">
+        {texts.home}
+      </Link>
+      <Link to="/login" className="kalenda-btn kalenda-btn-secondary">
+        Anmelden
+      </Link>
+    </div>
+  </main>
 );
 
 /**

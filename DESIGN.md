@@ -2,8 +2,8 @@
 name: kalenda
 description: Self-hostbares Termin-Buchungssystem — ruhige, klare Buchungsseite für 1:1-Termine
 colors:
-  primary: "#b8422e"
-  primary-hover: "#9a3625"
+  primary: "#B8956C"
+  primary-hover: "#9A7A55"
   neutral-bg: "#ffffff"
   neutral-text: "#0a0a0a"
   neutral-border: "#e5e5e5"
@@ -25,8 +25,9 @@ typography:
     fontWeight: 400
     lineHeight: 1.4
 rounded:
-  sm: "0.25rem"
-  md: "0.5rem"
+  control: "0.75rem"
+  panel: "1.25rem"
+  pill: "999px"
 spacing:
   sm: "0.5rem"
   md: "1rem"
@@ -35,32 +36,32 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.neutral-bg}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.pill}"
     padding: "8px 16px"
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
     textColor: "{colors.neutral-bg}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.pill}"
     padding: "8px 16px"
   slot-button:
     backgroundColor: "{colors.neutral-bg}"
     textColor: "{colors.neutral-text}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.pill}"
     padding: "4px 12px"
   slot-button-selected:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.neutral-bg}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.pill}"
     padding: "4px 12px"
   input-field:
     backgroundColor: "{colors.neutral-bg}"
     textColor: "{colors.neutral-text}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.control}"
     padding: "8px 12px"
   card:
     backgroundColor: "{colors.neutral-bg}"
     textColor: "{colors.neutral-text}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.panel}"
     padding: "24px"
 ---
 
@@ -83,12 +84,17 @@ kalenda ist eine ruhige, aufgeräumte Buchungsfläche: Der Gast soll einen Termi
 Die Palette ist bewusst schlank: ein einzelner Akzent auf neutralem Grund. Die incumbent Implementierung nutzt Schwarz als Akzent; die bestätigte Richtung ist ein **warmes Sand/Gold** als primärer Akzent (exakter Hex-Wert bei Implementierung auflösen — `[to be resolved during implementation]`).
 
 ### Primary
-- **Warm Sand / Gold** (`[hex to be resolved]`): Akzent für Primär-Buttons, ausgewählte Slots, Bestätigungszustand. Darf auf ≤10 % einer Fläche stehen — seine Seltenheit ist der Punkt.
+- **Warm Sand / Gold** (`#B8956C`, Hover `#9A7A55`): Akzent für Primär-Buttons, ausgewählte Slots, Bestätigungszustand. Darf auf ≤10 % einer Fläche stehen — seine Seltenheit ist der Punkt. Aufgelöst 2026-12-13.
 
 ### Neutral
-- **Reines Weiß** (#ffffff): Seiten- und Kartenhintergrund.
-- **Tinten-Schwarz** (#0a0a0a): Primärtext, incumbent Akzent (Primary-Button, selektierter Slot).
-- **Helles Grau** (#e5e5e5): Ränder von Karten, Inputs und Slot-Chips.
+- **Reines Weiß** (#ffffff): Seiten- und Kartenhintergrund (hell).
+- **Tinten-Schwarz** (#0a0a0a): Primärtext (hell).
+- **Helles Grau** (#e5e5e5): Ränder von Karten, Inputs und Slot-Chips (hell).
+
+### Dark (auto via `prefers-color-scheme`, Owner 2026-12-14)
+- **Nacht-Grund** (#121212) / **Tinte** (#f5f5f4) / **Rand** (#2a2a2a).
+- Akzent etwas heller: `#C4A574` / Hover `#D4B584`, Accent-Ink auf dem Button = Nacht-Grund.
+- Kein manueller Toggle nötig für v1 — OS entscheidet; `data-theme` bleibt für Override.
 
 ### Named Rules
 **The One Accent Rule.** Genau eine Akzentfarbe pro Screen. Sie erscheint nur auf primären Aktionen und dem ausgewählten Zustand — nie als Dekoration.
@@ -120,23 +126,25 @@ Die Palette ist bewusst schlank: ein einzelner Akzent auf neutralem Grund. Die i
 
 ## Shapes
 
-- Eckradien klein und funktional: `rounded` (4px) für Buttons, Inputs, Slot-Chips; `rounded-lg` (8px) für Karten.
-- Keine Verzierungen, keine Verläufe, keine Clipping-Formen.
+- Tage im Kalender sind Kreise. Knöpfe, Uhrzeiten und Status sind Pillen. Felder 12px. Karten 20px.
+- Owner 2026-12-14: „mir ist das runde lieber.“ (nach „calendly ist relativ rund und kalenda ist kantig as fuck“).
+- Owner 2026-12-15: „Die runden Ecken gelten ab jetzt auch für alle künftigen Epics, statt 4 und 8 Pixel.“
+- Keine Verzierungen, keine Verläufe.
 
 ## Components
 
 ### Buttons
-- **Primary:** Akzent-Hintergrund, weiße Schrift, radius 4px, padding 8px 16px; Hover: abgedunkelter Akzent; Disabled: 50 % Deckkraft.
-- **Slot-Chip:** weißer Grund, 1px-Rand, radius 4px, padding 4px 12px; ausgewählter Zustand: Akzent-Hintergrund, weiße Schrift.
+- **Primary:** Akzent-Hintergrund, weiße Schrift, Pille, padding 8px 16px; Hover: abgedunkelter Akzent; Disabled: 50 % Deckkraft.
+- **Slot-Chip:** weißer Grund, 1px-Rand, Pille, padding 4px 12px; ausgewählter Zustand: Akzent-Hintergrund, weiße Schrift.
 
 ### Cards / Containers
-- **Corner Style:** 8px (rounded-lg).
+- **Corner Style:** 20px (`--radius-panel`).
 - **Background:** Weiß.
 - **Border:** 1px #e5e5e5, kein Schatten im Ruhezustand.
 - **Internal Padding:** 24px.
 
 ### Inputs / Fields
-- **Style:** 1px-Rand #e5e5e5, weißer Grund, radius 4px, padding 8px 12px.
+- **Style:** 1px-Rand #e5e5e5, weißer Grund, radius 12px, padding 8px 12px. Felder bleiben keine Pille, damit ein mehrzeiliges Feld benutzbar bleibt.
 - **Focus:** Browser-Default-Ring (in Implementierung konsistent auf Akzentfarbe setzen).
 - **Error:** rote Fehlermeldung über dem Formular (Text #dc2626), nie nur über Farbe.
 

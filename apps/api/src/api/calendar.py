@@ -1,13 +1,4 @@
-"""Calendar backend dispatch: calcurse by default, Google Calendar as an optional addon.
-
-Set ``CALENDAR_BACKEND=gcal`` plus ``GCAL_SERVICE_ACCOUNT_FILE`` to use Google Calendar instead of
-(or, for freebusy, in addition to — see the routers) calcurse. With ``calcurse`` (default) no
-external service is needed at all.
-
-Epic #22 (multi-trainer): every function takes an optional ``trainer``; a trainer with their own
-``calcurse_data_dir`` / ``gcal_calendar_id`` gets their own calendar, otherwise the instance-wide
-backend config is used.
-"""
+"""Dispatch to calcurse, local gog (gcal), or hosted Google OAuth (google_api)."""
 
 from datetime import datetime
 from typing import TYPE_CHECKING
@@ -27,7 +18,9 @@ class BusySlot:
 
 
 def _backend():
-    # "gcal" goes through the gog CLI (the user's existing Google login); "calcurse" is default.
+    if cal_env.calendar_backend == "google_api":
+        from . import google_api
+        return google_api
     return gog_backend if cal_env.calendar_backend == "gcal" else calcurse_backend
 
 
@@ -42,6 +35,8 @@ async def freebusy(time_min: datetime, time_max: datetime, trainer: "Trainer | N
     """Busy intervals of the active backend. With gcal, calcurse is still consulted as a fallback
     source so locally entered appointments block slots too."""
     data_dir, calendar_id = _trainer_cal(trainer)
+    if cal_env.calendar_backend == "google_api":
+        return await _backend().freebusy(time_min, time_max, calendar_id)
     if cal_env.calendar_backend == "gcal":
         slots = await gog_backend.freebusy(time_min, time_max, calendar_id)
         # The instance calcurse dir still blocks (unless the trainer owns one).
@@ -59,7 +54,7 @@ async def create_event(
     meet/zoom (gcal backend) or the static ``video_link`` (provider "link")."""
     data_dir, calendar_id = _trainer_cal(trainer)
     backend = _backend()
-    if backend is gog_backend:
+    if backend is not calcurse_backend:
         return await backend.create_event(
             summary, description, start, end, guest_email, video_provider, video_link, calendar_id
         )
@@ -71,7 +66,7 @@ async def create_event(
 async def delete_event(event_id: str, trainer: "Trainer | None" = None) -> None:
     data_dir, calendar_id = _trainer_cal(trainer)
     backend = _backend()
-    if backend is gog_backend:
+    if backend is not calcurse_backend:
         await backend.delete_event(event_id, calendar_id)
     else:
         await backend.delete_event(event_id, data_dir)

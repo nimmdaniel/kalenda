@@ -40,8 +40,12 @@ ENV UV_PYTHON_PREFERENCE=only-system \
     XDG_CACHE_HOME=/tmp \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH="/app/.venv/bin:${PATH}"
-RUN groupadd -g 1000 app && \
-    useradd -u 1000 -g 1000 -m -s /usr/sbin/nologin app
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends calcurse tzdata && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd -g 1000 app && \
+    useradd -u 1000 -g 1000 -m -s /usr/sbin/nologin app && \
+    install -d -o 1000 -g 1000 -m 0700 /var/lib/kalenda/calendar
 COPY --from=build --chown=1000:1000 /app /app
 USER 1000:1000
 

@@ -25,6 +25,9 @@ dependencies = [
     # Mirrors the toolkit's `[fastapi]` extra: the CLI installs toolkits without extras.
     "pydantic>=2.14.1",
     "uvicorn[standard]>=0.54",
+    "pillow>=11.0",
+    "httpx>=0.28.1",
+    "python-dotenv>=1",
 ]
 
 [build-system]
@@ -33,7 +36,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
+    "pytest>=9.2.0",
 ]
 
 [tool.uv.sources]

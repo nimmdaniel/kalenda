@@ -1,3 +1,4 @@
+import { apiOrigin } from "../api-origin";
 import { env } from "../env";
 import type { CreateClientConfig } from "./generated/client.gen";
 
@@ -6,5 +7,5 @@ import type { CreateClientConfig } from "./generated/client.gen";
 // base URL defaults to same-origin and only needs overriding for remote development.
 export const createClientConfig: CreateClientConfig = (config) => ({
   ...config,
-  baseUrl: env.VITE_API_URL.replace(/\/+$/u, ""),
+  baseUrl: apiOrigin(env.VITE_API_URL),
 });

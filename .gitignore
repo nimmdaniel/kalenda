@@ -74,3 +74,14 @@ coverage.xml
 .sisyphus/
 .scratch/
 .playwright-cli/
+.vercel
+.env.vercel.local
+.env*
+!.env.example
+!apps/web/.env.example
+!apps/web/.env.production
+
+# Session worklogs — commits are the change log
+/RESULTS.md
+/NEXT.md
+*.bak*
