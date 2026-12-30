@@ -7,6 +7,7 @@ import { chromeFromHost, type GuestChrome } from "../branding/types";
 import { BrandChrome } from "../app/branding/BrandChrome";
 import { getSession } from "../auth/session";
 import { listEventTypes } from "./data";
+import { goToFallback } from "./fallback";
 import { formatDuration, formatPrice } from "./format";
 import type { BookingSource, EventTypePublic } from "./types";
 
@@ -43,6 +44,7 @@ export function EventList() {
       .catch((e) => {
         setError(e instanceof Error ? e.message : String(e));
         void loadBranding();
+        void goToFallback(e);
       });
   }, []);
 
