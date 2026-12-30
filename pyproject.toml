@@ -53,5 +53,6 @@ members = [
     "apps/api",
     "packages/py/*",
 ]
-# `apps/web` is the only non-Python app matched by `apps/*`.
-exclude = ["apps/web"]
+# Keep non-Python applications out of uv's workspace. `booking-node` has its own npm lockfile and
+# install lifecycle; its Nx target is installed separately by the web CI job.
+exclude = ["apps/web", "apps/booking-node"]

@@ -28,7 +28,7 @@ Stand: 2026-12-15. GitHub: [#428](https://github.com/nimmdaniel/kalenda/issues/4
 | Thema | Kanon | Duplikate |
 |--------|--------|-----------|
 | Admin Preis/Intake/Regeln | **#301** #304 #305 | Gate #399; nicht zweites Epic |
-| Fixture Prod | **#264** | Gate #400; PR **#272** = gleicher Inhalt → ein Merge |
+| Fixture Prod | **#264 / #400 closed** | PR #272 merged; Produktions-Fixture-Fallback aus; Live-API und Build verifiziert |
 | Coaching Conversion | **#273** | #284–#292 = Subs, kein zweites Epic |
 | Analytics | **#29** bis Abnahme | #66 Vision; Abnahme **#427** |
 | Round-Robin | **#22** bis Abnahme | **#426**; #319 Solo-UI |
@@ -71,7 +71,7 @@ Stand: 2026-12-15. GitHub: [#428](https://github.com/nimmdaniel/kalenda/issues/4
 
 ```mermaid
 flowchart LR
-  P0[#302 PR 250/272]
+  P0[#297 manuelle Gast+Admin-QA-Checkliste]
   V[#426 #427 verify]
   G[#214 #259 Gast]
   D[#274 Daniel]

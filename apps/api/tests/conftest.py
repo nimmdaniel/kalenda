@@ -32,3 +32,65 @@ def build_app(
 @pytest.fixture
 def client() -> TestClient:
     return TestClient(build_app())
+
+
+class MetricReader:
+    """Reads the metrics the process records, counting only what this test added."""
+
+    def __init__(self, reader) -> None:
+        self._reader = reader
+        self._baseline = self._totals()
+
+    def _data(self):
+        data = self._reader.get_metrics_data()
+        for resource in getattr(data, "resource_metrics", []) or []:
+            for scope in resource.scope_metrics:
+                yield from scope.metrics
+
+    @staticmethod
+    def _amount(point) -> float:
+        return getattr(point, "count", None) if hasattr(point, "count") else point.value
+
+    def _totals(self) -> dict:
+        totals: dict = {}
+        for metric in self._data():
+            for point in metric.data.data_points:
+                key = (metric.name, tuple(sorted((point.attributes or {}).items())))
+                totals[key] = totals.get(key, 0) + self._amount(point)
+        return totals
+
+    def total(self, name: str, attributes: dict | None = None) -> float:
+        wanted = (attributes or {}).items()
+        now = self._totals()
+        return sum(
+            value - self._baseline.get((n, attrs), 0)
+            for (n, attrs), value in now.items()
+            if n == name and all(item in attrs for item in wanted)
+        )
+
+    def points(self, name: str, attributes: dict | None = None) -> list:
+        wanted = (attributes or {}).items()
+        return [
+            point
+            for metric in self._data()
+            if metric.name == name
+            for point in metric.data.data_points
+            if all(point.attributes.get(k) == v for k, v in wanted)
+        ]
+
+
+_METRIC_READER = None
+
+
+@pytest.fixture
+def metric_reader() -> MetricReader:
+    """One in-memory reader on the process's meter provider, set once because OpenTelemetry allows that."""
+    global _METRIC_READER
+    if _METRIC_READER is None:
+        from opentelemetry import metrics
+        from opentelemetry.sdk.metrics import MeterProvider
+        from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+
+        _METRIC_READER = InMemoryMetricReader()
+        metrics.set_meter_provider(MeterProvider(metric_readers=[_METRIC_READER]))
+    return MetricReader(_METRIC_READER)

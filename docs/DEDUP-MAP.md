@@ -14,7 +14,7 @@ Jede Zeile: **Behalten** | **Nur verlinken / Gate** | **Nach Abnahme schließen*
 | #259 | #252–#258 | Subs von #259, #308 Rollup |
 | #241 + epic-20-ergaenzung | #245–#249 | SSOT Datei; Issues bleiben als Checkboxen |
 | #268–#271 | #401 #296 | Wenn PR #272 merged, Polish schließen |
-| #264 | PR #272 | Ein Merge, #264 schließen |
+| #264 closed | PR #272 merged | Fixture-Fallback im Produktionsbuild aus; #400 nach Live-API- und Build-Verifikation geschlossen; QA-Checkliste #297 in PR #440 |
 | #273 | #284–#292 | Subs — schon Parent #273 |
 | #322 | #58–#70 | Vision-Mapping |
 | #359 Epic 37 (Wettbewerb) | #37 Einmal-Links Epic | **Nummernkollision** — in Issues immer Titel |
